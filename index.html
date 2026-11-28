@@ -449,6 +449,11 @@ label.f.note-l{display:block;margin-top:4px}
 .scan-b[hidden]{display:none!important}
 .scan-b{border:0;border-radius:999px;padding:14px 20px;font:700 16px var(--body);background:rgba(255,255,255,.92);color:#111}
 .scan-b[aria-pressed="true"]{background:#f6c445}
+.scan-ayar{position:absolute;left:12px;right:12px;bottom:calc(172px + env(safe-area-inset-bottom,0px));display:grid;gap:10px;padding:12px 14px;border-radius:18px;background:rgba(0,0,0,.62);backdrop-filter:blur(6px);color:#fff;max-width:460px;margin:0 auto}
+.scan-ayar[hidden]{display:none}
+.scan-ayar label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;font:700 14px var(--body)}
+.scan-ayar input[type=range]{width:100%;accent-color:#f6c445;height:28px}
+.scan-ayar small{font:600 12.5px var(--body);opacity:.85;text-align:center}
 .who small{display:block;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
 .staff{background:#eef4ff;color:#244a8f;border-radius:8px;padding:3px 8px}
 .prefs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -1036,8 +1041,14 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
   <p id="scanMsg" class="scan-msg">Kamera açılıyor…</p>
   <div class="scan-bar">
     <button id="scanFener" class="scan-b" aria-pressed="false" hidden onclick="fenerDegistir()">🔦 Fener</button>
+    <button id="scanAyarB" class="scan-b" aria-pressed="false" hidden onclick="isikPaneli()">☀️ Işık ayarı</button>
     <label id="scanFotoB" class="scan-b" style="cursor:pointer" hidden>📷 Fotoğrafla okut<input type="file" id="scanFoto" accept="image/*" capture="environment" hidden onchange="fotoIleOku(this)"></label>
     <button class="scan-b" onclick="taramaKapat()">Kapat</button>
+  </div>
+  <div id="scanAyar" class="scan-ayar" hidden>
+    <label id="ayarParlak" hidden>☀️ Parlaklık<input type="range" id="rParlak" oninput="isikUygula('parlak', this.value)"><span id="vParlak"></span></label>
+    <label id="ayarYakin" hidden>🔍 Yakınlaştır<input type="range" id="rYakin" oninput="isikUygula('yakin', this.value)"><span id="vYakin"></span></label>
+    <small>Fener yansıması varsa parlaklığı azaltın, telefonu biraz uzaklaştırıp yakınlaştırın ya da hafif yana eğin.</small>
   </div>
   <button id="scanTekrar" class="scan-b" hidden onclick="taramaKapat(true);taramaAc()" style="position:absolute;left:50%;top:58%;transform:translateX(-50%)">🔄 Tekrar dene</button>
 </div>
@@ -4788,6 +4799,7 @@ async function taramaAc(){
   const track = TARA.stream.getVideoTracks()[0];
   const caps = track && track.getCapabilities ? track.getCapabilities() : {};
   $("#scanFener").hidden = false; $("#scanFener").setAttribute("aria-pressed", TARA.fener);   // her telefonda göster; desteklemeyende flaşlı fotoğrafa yönlendirir
+  isikHazirla(track, caps);
   if ("BarcodeDetector" in window && !TARA.det){ try { TARA.det = new BarcodeDetector({formats:["qr_code"]}); } catch(e){ TARA.det = null; } }
   if (!TARA.det) await jsqrYukle();
   $("#scanMsg").textContent = "QR kodu çerçevenin içine getirin";
@@ -4823,7 +4835,7 @@ async function taramaAc(){
   TARA.raf = requestAnimationFrame(dongu);
 }
 function taramaKapat(hemen){
-  cancelAnimationFrame(TARA.raf);
+  cancelAnimationFrame(TARA.raf); $("#scanAyar").hidden = true; $("#scanAyarB").setAttribute("aria-pressed", false);
   $("#scan").hidden = true; $("#scanTekrar").hidden = true;
   if (TARA.fener){ const t = TARA.stream && TARA.stream.getVideoTracks()[0]; if (t) t.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}); TARA.fener = false; }
   const birak = () => { if (TARA.stream){ TARA.stream.getTracks().forEach(t=>t.stop()); TARA.stream = null; } const v = $("#scanVideo"); if (v) v.srcObject = null; };
@@ -4858,13 +4870,48 @@ async function fotoIleOku(inp){
     $("#scanMsg").textContent = txt ? "Bu QR bir devriye noktasına ait değil" : "Fotoğrafta QR bulunamadı. Biraz daha yakından, net çekin.";
   } catch(e){ $("#scanMsg").textContent = "Fotoğraf okunamadı, tekrar deneyin."; }
 }
+
+/* Işık ayarı: tarayıcılar fenerin gücünü ayarlatmaz; bunun yerine kameranın parlaklığı (pozlama) düşürülür ve
+   yakınlaştırma açılır → telefon QR'a dik ve çok yakın tutulmadan okunur, fener yansıması (parlama) azalır.
+   Seçilen ayar bu telefonda hatırlanır. Desteklemeyen telefonda (iPhone) yalnızca öneri yazısı görünür. */
+const ISIK = { track:null, caps:{} };
+const isikOku = () => { try { return JSON.parse(localStorage.getItem("bz1-isik") || "{}"); } catch(e){ return {}; } };
+const isikYaz = v => { try { localStorage.setItem("bz1-isik", JSON.stringify({...isikOku(), ...v})); } catch(e){} };
+function isikHazirla(track, caps){
+  ISIK.track = track; ISIK.caps = caps || {};
+  const ec = ISIK.caps.exposureCompensation, zm = ISIK.caps.zoom, kay = isikOku();
+  const rp = $("#rParlak"), ry = $("#rYakin");
+  $("#ayarParlak").hidden = !ec; $("#ayarYakin").hidden = !(zm && zm.max > zm.min);
+  if (ec){ rp.min = ec.min; rp.max = Math.min(ec.max, 0); rp.step = ec.step || 0.1; const st = (track.getSettings && track.getSettings().exposureCompensation) ?? 0; rp.value = st; $("#vParlak").textContent = isikEt("parlak", st); }
+  if (zm && zm.max > zm.min){ ry.min = zm.min; ry.max = Math.min(zm.max, Math.max(zm.min*4, 4)); ry.step = zm.step || 0.1; const z = kay.yakin && kay.yakin <= ry.max ? kay.yakin : ((track.getSettings && track.getSettings().zoom) || zm.min); ry.value = z; $("#vYakin").textContent = isikEt("yakin", z); if (kay.yakin) isikUygula("yakin", z, true); }
+  $("#scanAyarB").hidden = false;
+  if (TARA.fener) isikFener(true);
+}
+const isikEt = (tur, v) => tur === "parlak" ? (+v === 0 ? "normal" : (+v > 0 ? "+" : "") + (+v).toFixed(1)) : (+v).toFixed(1) + "×";
+async function isikUygula(tur, v, sessiz){
+  const t = ISIK.track; if (!t) return; v = +v;
+  try {
+    if (tur === "parlak"){ await t.applyConstraints({advanced:[{exposureMode:"continuous", exposureCompensation:v}]}).catch(() => t.applyConstraints({advanced:[{exposureCompensation:v}]})); $("#vParlak").textContent = isikEt("parlak", v); if (!sessiz && TARA.fener) isikYaz({parlakFener:v}); }
+    else { await t.applyConstraints({advanced:[{zoom:v}]}); $("#vYakin").textContent = isikEt("yakin", v); if (!sessiz) isikYaz({yakin:v}); }
+  } catch(e){}
+}
+function isikFener(acik){
+  const ec = ISIK.caps.exposureCompensation; if (!ec) return;
+  // fener açılınca: bu telefonda daha önce seçilen değer, yoksa pozlamanın yarısı kadar azalt (yansımayı bastırır)
+  const kay = isikOku(), v = acik ? (kay.parlakFener ?? Math.max(ec.min, ec.min/2)) : 0;
+  $("#rParlak").value = v; isikUygula("parlak", v, true);
+}
+function isikPaneli(){
+  const p = $("#scanAyar"), ac = p.hidden; p.hidden = !ac; $("#scanAyarB").setAttribute("aria-pressed", ac);
+  if (ac && $("#ayarParlak").hidden && $("#ayarYakin").hidden) p.querySelector("small").innerHTML = "Bu telefon kamera ışık ayarına izin vermiyor.<br>Yansıma olursa telefonu <b>hafif yana eğin</b> ve biraz <b>uzaktan</b> okutun.";
+}
 /* Fener: Android'de kameranın ışığı (torch) açılır; arka kamera ışıksızsa ışıklı arka kamera aranır.
    iPhone'da tarayıcı canlı feneri çoğu zaman desteklemez → telefonun kendi kamerasıyla flaşlı fotoğraf çekilir. */
 async function fenerDegistir(){
   const btn = $("#scanFener"), t = TARA.stream && TARA.stream.getVideoTracks()[0]; if (!t) return;
   const ac = !TARA.fener;
   const dene = async tr => { try { await tr.applyConstraints({advanced:[{torch:ac}]}); const st = tr.getSettings ? tr.getSettings() : {}; return st.torch === undefined ? !!(tr.getCapabilities && tr.getCapabilities().torch) : st.torch === ac; } catch(e){ return false; } };
-  const ayarla = v => { TARA.fener = v; btn.setAttribute("aria-pressed", v); btn.textContent = v ? "🔦 Feneri kapat" : "🔦 Fener"; };
+  const ayarla = v => { TARA.fener = v; btn.setAttribute("aria-pressed", v); btn.textContent = v ? "🔦 Feneri kapat" : "🔦 Fener"; isikFener(v); };
   if (await dene(t)){ ayarla(ac); return; }
   if (!ac){ ayarla(false); return; }
   if (!SES_IOS){
