@@ -1105,7 +1105,7 @@ function turBol(liste){   // liste: zamana göre artan okutmalar → turlar
   const out = []; let t = null;
   liste.forEach(k => {
     const say = t ? Object.keys(t.set).length : 0;
-    const yeni = !t || t.bitti || k.gorevli !== t.gorevli || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10);
+    const yeni = !t || t.bitti || k.gorevli !== t.gorevli || donemBasi(k.ts) !== donemBasi(t.son) || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10);   // tur gece/gündüz sınırını (21:00, 07:00) geçmez
     if (yeni){ t = {gorevli:k.gorevli, vardiya:k.vardiya, bas:k.ts, son:k.ts, set:{}, liste:[], bitti:false}; out.push(t); }
     if (!t.set[k.nokta]) t.set[k.nokta] = k.ts; t.son = k.ts; t.sonNokta = k.nokta; t.liste.push(k);
     if (Object.keys(t.set).length >= NOKTA_SAYI) t.bitti = true;
