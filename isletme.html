@@ -178,6 +178,7 @@ window.FB_CONFIG = {
   appId: "1:947168663247:web:de355a52058ff2ce4109ba"
 };
 const TEKNISYEN = ["teknisyenzeynel91@gmail.com"];
+const ONIZLEME_ADLAR = ["tuğrul", "ali"];   // yönetim koduyla girip deneme sürümünü görebilenler (ilk ad)
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yerel = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || "null"); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch(e){ return null; } };
@@ -316,11 +317,20 @@ function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; ciz(); }
   $("#kilit").hidden = false; $("#kilitYazi").textContent = "Kontrol ediliyor…";
   try {
     const U = "https://www.gstatic.com/firebasejs/10.12.2/";
-    const [app, au] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-auth.js")]);
-    const auth = au.getAuth(app.initializeApp(cfg));
+    const [app, au, fsm] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-auth.js"), import(U+"firebase-firestore.js")]);
+    const ap = app.initializeApp(cfg), auth = au.getAuth(ap), db = fsm.getFirestore(ap);
+    /* Önizleme izni: teknisyen (e-posta) ya da yönetim koduyla giren davetliler (kod sunucuda doğrulanır) */
+    const yerelKod = () => { for (const t of ["personel","guvenlik"]){ try { const v = JSON.parse(localStorage.getItem("bz1-kod-" + t) || "null"); if (v && v.kod) return String(v.kod); } catch(e){} } return null; };
+    const kodIzin = async () => { const kod = yerelKod(); if (!kod) return null; try { const r = await fsm.getDoc(fsm.doc(db, "kod", kod)); if (!r.exists()) return null; const k = r.data();
+      return k.tip === "yonetim" && k.aktif !== false && ONIZLEME_ADLAR.includes(String(k.ad||"").trim().toLocaleLowerCase("tr").split(/\s+/)[0]) ? k.ad : null; } catch(e){ return null; } };
     $("#kilitForm").onsubmit = async e => { e.preventDefault(); $("#kHata").textContent = ""; try { await au.signInWithEmailAndPassword(auth, $("#kE").value.trim(), $("#kS").value); } catch(_){ $("#kHata").textContent = "E-posta veya şifre hatalı."; } };
-    au.onAuthStateChanged(auth, u => { const ok = u && !u.isAnonymous && TEKNISYEN.includes((u.email||"").toLowerCase());
-      if (ok){ if ($("#uyg").hidden) baslat(); } else { $("#uyg").hidden = true; $("#kilit").hidden = false; $("#kilitYazi").textContent = u && !u.isAnonymous ? "Bu önizleme şimdilik yalnızca teknisyende açık." : "Teknisyen hesabınla giriş yap."; } });
+    const kilitle = m => { $("#uyg").hidden = true; $("#kilit").hidden = false; $("#kilitYazi").textContent = m; };
+    au.onAuthStateChanged(auth, async u => {
+      if (u && !u.isAnonymous && TEKNISYEN.includes((u.email||"").toLowerCase())){ if ($("#uyg").hidden) baslat(); return; }
+      if (u && !u.isAnonymous){ kilitle("Bu önizleme şimdilik yalnızca davetlilere açık."); return; }
+      if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce Bizimevler 1 uygulamasına yönetim kodunla gir."); return; }
+      const ad = await kodIzin();
+      if (ad){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık. Yönetim kodunla giriş yaptıysan teknisyene haber ver."); });
   } catch(e){ $("#kilitYazi").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; }
 })();
 </script>

@@ -3091,7 +3091,7 @@ function vPersonelIc(){
   }
   if (!p.kod && (S.kodZorunlu || p.kodGir)) return `${kurBanner(appAdi("B1 Personel"))}${kodGirisEkrani("personel")}`;
   const kimlik = p.kod
-    ? `<section class="step who"><div><small>Bildiren</small><b>${esc(p.name)}</b> · ${esc(p.rol)}</div><button class="pill-btn" data-act="kodCikis" data-v="personel">Kodu değiştir</button></section>`
+    ? `<section class="step who"><div><small>Bildiren</small><b>${esc(p.name)}</b> · ${esc(p.rol)}</div><button class="pill-btn" data-act="kodCikis" data-v="personel">Kodu değiştir</button></section>${onizlemeKart()}`
     : p.kayitli && p.name && p.rol && !p.kimlikAc
     ? `<section class="step who"><div><small>Bildiren</small><b>${esc(p.name)}</b> · ${esc(p.rol)}</div><button class="pill-btn" data-act="pKimlik">Değiştir</button></section>`
     : `<section class="step"><h2><span>👷</span>Siz kimsiniz?</h2>
@@ -4664,6 +4664,7 @@ function vDevriyeIc(){
   const son = d.son && Date.now() - d.son.ts < 3*6e4 ? d.son : null;
   return `
   <section class="step who"><div><small>${esc(d.kim.vardiya)}</small><b>${esc(d.kim.ad)}</b></div>${d.kim.kod ? `<button class="pill-btn" data-act="kodCikis" data-v="guvenlik">Kodu değiştir</button>` : `<button class="pill-btn" data-act="dKimAc">Değiştir</button>`}</section>
+  ${onizlemeKart()}
   ${son ? `<section class="okundu">
       <div class="ok-ic">✓</div>
       <div><b>${son.no}. ${esc(son.ad)}</b><small>${saatStr(son.ts)} · ${son.kuyrukta==="telefon"?"internet yok · telefona kaydedildi, internet gelince otomatik gönderilecek":son.kuyrukta?"gönderilemedi, tekrar denenecek":"merkeze iletildi ✓"}</small></div>
@@ -6172,6 +6173,15 @@ document.addEventListener("click", async e => {
 /* Her personelin 6 haneli kişisel kodu var. Kod Firebase'de kontrol edilir; pasif yapılınca gönderim durur. */
 const KOD = { liste:[], un:null, form:{tip:"personel", ad:"", rol:"Temizlik", vardiya:"1. Vardiya", yRol:"Güvenlik Amiri"}, yeni:null };
 const YON_ROLLER = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
+/* Sakin Uygulaması deneme sürümü: yönetim kodlu davetliler (ilk ad). Sayfa açılırken kod ayrıca sunucuda doğrulanır. */
+const ONIZLEME_ADLAR = ["tuğrul", "ali"];
+function onizlemeYetki(){ const ilk = ad => String(ad||"").trim().toLocaleLowerCase("tr").split(/\s+/)[0];
+  if (S.p && S.p.kod && YON_ROLLER.includes(S.p.rol) && ONIZLEME_ADLAR.includes(ilk(S.p.name))) return true;
+  if (S.d && S.d.kim && S.d.kim.kod && YON_ROLLER.includes(S.d.kim.vardiya) && ONIZLEME_ADLAR.includes(ilk(S.d.kim.ad))) return true;
+  return false; }
+const onizlemeKart = () => onizlemeYetki() ? `<section class="step" style="border:1.5px solid #7b5cf0;background:linear-gradient(135deg,rgba(123,92,240,.12),rgba(123,92,240,.03))">
+  <h2><span>🏠</span>Sakin Uygulaması · Deneme sürümü</h2><p class="hint" style="margin:0 0 10px">Size özel önizleme. Veriler örnektir; deneme numarası 532 111 11 12, kod ekranda SMS gibi çıkar.</p>
+  <div class="prefs"><a class="pref" href="sakin.html" style="text-decoration:none">🏠 Sakin Uygulaması</a><a class="pref" href="isletme.html" style="text-decoration:none">🏪 İşletme Paneli</a></div></section>` : "";
 const kodSakla = (tip, v) => yerel("bz1-kod-" + tip, v);
 const kodAl = tip => yerel("bz1-kod-" + tip);
 /* Yanlış kod denemesi sınırı: 5 yanlışta 5 dk, 8'de 15 dk, 10 ve üstünde 1 saat bekleme (bu telefonda) */
