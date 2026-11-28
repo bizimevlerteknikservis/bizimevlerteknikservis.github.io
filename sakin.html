@@ -889,7 +889,8 @@ function ortakCek(haber){ if (!V.oturum) return; const o = ortak(), d = benimDai
 function ortakYaz(fn){ const o = ortak(); fn(o); yerel(ORTAK, o); ortakCek(false); }
 addEventListener("storage", e => { if (e.key === ORTAK) ortakCek(true); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) ortakCek(true); });
-const marketAcik = () => acikMi(ISL.market) && !ortak().marketKapali;
+let DENEME_SAAT = false; // deneme: çalışma saati dışında da sipariş verilebilsin
+const marketAcik = () => (DENEME_SAAT || acikMi(ISL.market)) && !ortak().marketKapali;
 const dk = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
 const acikMi = (x, d = new Date()) => !x.kapali.includes(d.getDay()) && (d.getHours()*60+d.getMinutes()) >= dk(x.acilis) && (d.getHours()*60+d.getMinutes()) < dk(x.kapanis);
 const MSIRA = ["alindi","hazirlaniyor","yolda","teslim"], MSIRA_AD = {alindi:"Alındı", hazirlaniyor:"Hazırlanıyor", yolda:"Yolda", teslim:"Teslim edildi", red:"İptal edildi"};
@@ -908,6 +909,7 @@ S.market = () => { const m = V.market, acik = m.siparis.filter(x=>!["teslim","re
     <label class="alan" style="margin-top:16px"><span>Teslimat</span></label><div class="secim" id="mTeslim" style="margin:-4px 0 14px">${["Kapıma getirsin","Gelip alacağım"].map(t=>`<button type="button" data-mteslim="${t}" aria-pressed="${m.teslim===t}">${t}</button>`).join("")}</div>
     <label class="alan"><span>Ödeme</span></label><div class="secim" id="mOdeme" style="margin:-4px 0 18px">${["Kapıda nakit","Kapıda kart"].map(t=>`<button type="button" data-modeme="${t}" aria-pressed="${m.odeme===t}">${t}</button>`).join("")}</div>
     <button class="bt" ${ac?"":"disabled"}>${ac ? "Siparişi gönder" : ortak().marketKapali ? "Market şu an sipariş almıyor" : `Market şu an kapalı · ${ISL.market.acilis}'de açılır`}</button>
+    ${!ac && !ortak().marketKapali ? `<button type="button" class="bt metin" data-denemesaat>Deneme: saat dışında da sipariş ver</button>` : ""}
     <p class="not" style="margin:10px 0 0">Siparişiniz ${esc(V.oturum.blok)} Blok · Daire ${V.oturum.daire} adına markete iletilir.</p></form></section>
   ${gecmis.length ? `<div class="bolum">Geçmiş siparişler</div><section class="kart">${gecmis.map(x=>`<div class="satir"><span class="ik ${x.durum==="red"?"kirmizi":""}">${ic("bag",1)}</span><div class="m"><b>${esc(x.liste)}</b><small>${gunAd(x.ts)} ${saat(x.ts)}${x.durum==="red"?` · İptal edildi${x.sebep?": "+esc(x.sebep):""}`:""}</small></div><button class="bt ikincil kucuk" data-mtekrar="${x.id}">Tekrarla</button></div>`).join("")}</section>` : ""}
   </main>`; };
@@ -965,6 +967,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.yeni === "misafir"){ misafirFormu(); return; }
   if (b.dataset.yeni === "ariza"){ arizaFormu(); return; }
   if (b.dataset.urun){ const t = $("#mListe"); t.value = (t.value.trim() ? t.value.trim().replace(/,?$/,", ") : "") + "1 " + b.dataset.urun.toLowerCase(); V.market.sepet = t.value; t.focus(); return; }
+  if (b.hasAttribute("data-denemesaat")){ DENEME_SAAT = true; toast("Deneme: market açık sayıldı", "store"); uygCiz(); return; }
   if (b.dataset.mteslim){ V.market.teslim = b.dataset.mteslim; $("#mTeslim").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); return; }
   if (b.dataset.modeme){ V.market.odeme = b.dataset.modeme; $("#mOdeme").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); return; }
   if (b.dataset.msil){ ortakYaz(o => { o.siparis = o.siparis.filter(x=>x.id!==b.dataset.msil); }); toast("Sipariş iptal edildi"); uygCiz(); return; }
