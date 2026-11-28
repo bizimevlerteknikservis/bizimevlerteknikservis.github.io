@@ -4637,9 +4637,13 @@ function vDevriyeIc(){
     </section>`;
   }
   const gec = devGecmis();
-  /* Bu tur: kendi okutmalarınız, arada 20 dk'dan uzun boşluk olmadan (tur 40 dk, ara 15 dk; önceki tur sayılmaz) */
-  const tur = {}; { const sir = gec.filter(k => k.ts > Date.now() - 2*36e5).sort((x,y) => y.ts - x.ts); let onceki = Date.now();
-    for (const k of sir){ if (onceki - k.ts > 20*6e4) break; if (!tur[k.nokta] || k.ts > tur[k.nokta]) tur[k.nokta] = k.ts; onceki = k.ts; } }
+  /* Bu tur (süre yok): ilk QR'la başlar; 21 nokta tamamlanınca biter ve liste boşalır; turun ortasında baştan okutmaya başlarsanız yeni tur */
+  let tur = {}; { const nb = (()=>{ const d = new Date(), h = d.getHours(); if (h >= 21) { d.setHours(21,0,0,0); } else if (h < 7) { d.setDate(d.getDate()-1); d.setHours(21,0,0,0); } else d.setHours(7,0,0,0); return d.getTime(); })();
+    let son = null, bitti = false;
+    gec.filter(k => k.ts >= nb).sort((x,y) => x.ts - y.ts).forEach(k => { const say = Object.keys(tur).length;
+      if (bitti || (tur[k.nokta] && k.nokta !== son && say >= 10)) { tur = {}; bitti = false; }
+      tur[k.nokta] = k.ts; son = k.nokta; if (Object.keys(tur).length >= DEV_NOKTA.length) bitti = true; });
+    if (bitti) tur = {}; }
   const kuyruk = devKuyruk().length;
   const son = d.son && Date.now() - d.son.ts < 3*6e4 ? d.son : null;
   return `
@@ -4664,7 +4668,7 @@ function vDevriyeIc(){
   ${!navigator.onLine ? `<p class="kuyruk">📵 İnternet yok. Okutmaya devam edin, hepsi telefonda saklanıyor ve internet gelince kendiliğinden gönderilecek.</p>` : ""}
   ${kuyruk ? `<p class="kuyruk">📶 ${kuyruk} okutma henüz gönderilmedi, otomatik tekrar denenecek.${S.d.hata?`<br><b>${esc(S.d.hata)}</b>`:""}</p>` : ""}
   <section class="step"><h2><span>🔁</span>Bu tur <em class="turnum">${Object.keys(tur).length}/21</em></h2>
-    <p class="hint">Bu turda okuttuğunuz noktalar yeşil. 20 dakika okutma yapılmazsa yeni tur başlar.</p>
+    <p class="hint">Bu turda okuttuğunuz noktalar yeşil. Tur ilk QR'la başlar, ${DEV_NOKTA.length} nokta bitince liste sıfırlanır.</p>
     <div class="nlist">${DEV_NOKTA.map(n=>`<div class="nrow${tur[n.id]?" on":""}"><i>${n.no}</i><span>${esc(n.ad)}</span><em>${tur[n.id]?saatStr(tur[n.id]):""}</em></div>`).join("")}</div>
   </section>
 

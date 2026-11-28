@@ -1095,8 +1095,23 @@ function canliGorevli(yeniler){
 }
 /* Atlanan nokta: aynı görevli sırayla giderken arada kalan noktayı okutmadıysa */
 const ATLA_ARA_DK = 20, TUR_BOSLUK_DK = 12;   // aynı görevlinin okutmaları arasında 12 dk'dan uzun boşluk = yeni tur (noktalar arası ~2 dk, tur arası ara 15 dk)
-const turMaksDk = () => 56;   // tur başından 56 dk sonra harita gri (40 dk tur + 15 dk ara → sıradaki görevli çıkar)
-const turGorunur = (bas, son, simdi = Date.now()) => simdi - bas < turMaksDk()*6e4 && simdi - son < ATLA_ARA_DK*6e4;   // 56 dk dolunca ya da 20 dk okutma olmazsa gri; sıradaki görevli okutunca onun turu
+/* Tur süreye bağlı DEĞİL: görevli ilk QR'ı okutunca başlar; 21 nokta tamamlanınca biter (harita gri).
+   Başka görevli okutmaya başlarsa ya da aynı görevli turun ortasında tekrar baştan okutmaya başlarsa yeni tur sayılır.
+   Dönem: gece 21:00–07:00 (gündüz testleri 07:00'den itibaren ayrı dönem). */
+const NOKTA_SAYI = 21;
+function donemBasi(ts = Date.now()){ if (devriyeSaati(ts)) return geceBasi(ts); const d = new Date(ts); d.setHours(TUR.bit,0,0,0); return d.getTime(); }
+function turBol(liste){   // liste: zamana göre artan okutmalar → turlar
+  const out = []; let t = null;
+  liste.forEach(k => {
+    const say = t ? Object.keys(t.set).length : 0;
+    const yeni = !t || t.bitti || k.gorevli !== t.gorevli || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10);
+    if (yeni){ t = {gorevli:k.gorevli, vardiya:k.vardiya, bas:k.ts, son:k.ts, set:{}, liste:[], bitti:false}; out.push(t); }
+    if (!t.set[k.nokta]) t.set[k.nokta] = k.ts; t.son = k.ts; t.sonNokta = k.nokta; t.liste.push(k);
+    if (Object.keys(t.set).length >= NOKTA_SAYI) t.bitti = true;
+  });
+  return out;
+}
+const turGorunur = () => true;   // eski süre kuralı kaldırıldı (geriye dönük uyumluluk)
 const ATLA_ARA_DK_ACIKLAMA = 0;   // aynı görevlinin iki okutması arası bundan uzunsa yeni tur sayılır (tur 40 dk, ara 15 dk)
 function atlamalar(kayit){
   const ok = kayit.filter(k=>k.tip!=="sorun" && N[k.nokta]).sort((a,b)=>a.ts-b.ts);
@@ -1104,7 +1119,7 @@ function atlamalar(kayit){
   const out = [];
   Object.values(kisi).forEach(liste=>{
     // görevlinin okutmalarını turlara böl (arada ATLA_ARA_DK'dan uzun boşluk = yeni tur)
-    const turlarK = []; liste.forEach((k,i)=>{ if (!i || k.ts - liste[i-1].ts > TUR_BOSLUK_DK*6e4) turlarK.push([]); turlarK[turlarK.length-1].push(k); });
+    const turlarK = turBol(liste).map(t => t.liste);
     turlarK.forEach(tur=>{
       const turSon = tur[tur.length-1].ts, turBas = tur[0].ts;
       for (let i=1;i<tur.length;i++){
@@ -1130,7 +1145,8 @@ let ATLA = {}, atlaGorulen = null;   // nokta -> son atlama olayı (henüz okutu
 function atlaGuncelle(){
   if (!LIVE.on) return;
   const simdi = Date.now(), yeni = {};
-  atlamalar(DEV.kayit).filter(o=>turGorunur(o.turBas, o.turSon, simdi)).forEach(o=>o.atlanan.forEach(id=>{ if (!o.sonra(id)) yeni[id] = o; }));
+  const AT = aktifTur();
+  atlamalar(DEV.kayit).filter(o=>AT && o.turBas === AT.bas && o.gorevli === AT.gorevli).forEach(o=>o.atlanan.forEach(id=>{ if (!o.sonra(id)) yeni[id] = o; }));
   if (atlaGorulen) Object.entries(yeni).forEach(([id,o])=>{ if (!atlaGorulen.has(id+o.ts)){
     const n = N[id], a = N[o.onceki], b = N[o.simdiki];
     ticker(`⛔ ${n.no}. nokta atlandı · ${kisaAd(o.gorevli)} ${a.no}→${b.no} gitti`);
@@ -1150,14 +1166,11 @@ function turlar(kayit){
   const kisi = {}; ok.forEach(k=>(kisi[k.gorevli] ||= []).push(k));
   const out = [];
   Object.values(kisi).forEach(liste=>{
-    let t = null;
-    liste.forEach((k,i)=>{
-      const onceki = liste[i-1], no = N[k.nokta].no;
-      // yeni tur: ilk okutma, 12 dk'dan uzun boşluk ya da 21 noktanın hepsi okunduktan sonra yeniden başlama (sıra karışık okutulsa da tur bölünmez)
-      const yeni = !t || (k.ts - onceki.ts > TUR_BOSLUK_DK*6e4) || t.set.size >= 21;
-      if (yeni){ t = {gorevli:k.gorevli, vardiya:k.vardiya, bas:k.ts, son:k.ts, ilkNo:no, sonNo:no, set:new Set(), yon:0}; out.push(t); }
-      else if (!t.yon && no !== N[onceki.nokta].no) t.yon = ((no - N[onceki.nokta].no + 21) % 21) <= 10 ? 1 : -1;
-      t.set.add(k.nokta); t.son = k.ts; t.sonNo = no; if (k.elle) t.elle = (t.elle||0) + 1;
+    // tur: ilk okutmayla başlar, 21 nokta tamamlanınca biter; turun ortasında baştan okutmaya başlanırsa yeni tur (süre yok)
+    turBol(liste).forEach(tb => {
+      const L = tb.liste, ilk = N[L[0].nokta].no, t = {gorevli:tb.gorevli, vardiya:tb.vardiya, bas:tb.bas, son:tb.son, ilkNo:ilk, sonNo:N[L[L.length-1].nokta].no, set:new Set(L.map(k=>k.nokta)), yon:0};
+      for (let i=1;i<L.length && !t.yon;i++){ const a = N[L[i-1].nokta].no, b = N[L[i].nokta].no; if (a !== b) t.yon = ((b - a + 21) % 21) <= 10 ? 1 : -1; }
+      t.elle = L.filter(k=>k.elle).length || undefined; out.push(t);
     });
   });
   out.forEach(t=>{ t.sayi = t.set.size; t.eksik = NOKTA.filter(n=>!t.set.has(n.id)).map(n=>n.no); t.sureDk = Math.round((t.son - t.bas)/6e4);
@@ -1172,15 +1185,13 @@ function okut(g, n){
 }
 /* Devam eden tur: en son okutan görevlinin, arada 20 dk'dan uzun boşluk olmayan okutmaları. Tur bitince (20 dk okutma yok) harita griye döner. */
 function aktifTur(){
-  const ok = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta]).sort((a,b)=>b.ts-a.ts);
-  if (!ok.length) return null;
-  const g = ok[0].gorevli, simdi = Date.now();
-  // en son okutan görevlinin son 3 saatteki okutmalarını turlara böl: 20 dk boşluk ya da tur başından 50 dk → yeni tur
-  const L = ok.filter(k=>k.gorevli===g && simdi - k.ts < 3*36e5).reverse(); let tur = null;
-  L.forEach((k,i)=>{ if (!tur || k.ts - L[i-1].ts > TUR_BOSLUK_DK*6e4) tur = {bas:k.ts, son:k.ts, set:{}}; tur.son = k.ts; if (!tur.set[k.nokta]) tur.set[k.nokta] = k.ts; });
-  if (!tur || !turGorunur(tur.bas, tur.son, simdi)) return null;   // tur bitti → harita gri
-  return {gorevli:g, set:tur.set, bas:tur.bas, sayi:Object.keys(tur.set).length};
+  const bas = donemBasi();
+  const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= bas).sort((a,b)=>a.ts-b.ts);
+  const T = turBol(L), tur = T[T.length-1];
+  if (!tur || tur.bitti) return null;   // hiç okutma yok ya da son tur 21 noktayla tamamlandı → harita gri
+  return {gorevli:tur.gorevli, set:tur.set, bas:tur.bas, sayi:Object.keys(tur.set).length};
 }
+function sonBitenTur(){ const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= donemBasi()).sort((a,b)=>a.ts-b.ts); const T = turBol(L); const t = T[T.length-1]; return t && t.bitti ? t : null; }
 const renkDk = dk => dk < TUR.yesil ? "--ok" : dk < TUR.kirmizi ? "--warn" : "--bad";
 const nRenk = n => {
   if (LIVE.on){ const t = aktifTur(); return t && t.set[n.id] ? "--ok" : "--muted"; }   // canlı: yalnız devam eden tur yeşil, tur bitince gri
@@ -1242,7 +1253,7 @@ function devriyePanel(){
         <div class="kpi"><strong style="color:${kirmizi.length?"var(--bad)":"var(--ok)"}">${kirmizi.length}</strong><span>${LIVE.on ? "Bu turda kalan nokta" : TUR.kirmizi+" dk+ uğranmayan"}</span></div>
       </div>
       <div class="meter" aria-label="Kapsama"><i style="width:${yuzde}%"></i></div>
-      <p class="note">${LIVE.on ? (AT ? `Devam eden tur: <b>${esc(kisaAd(AT.gorevli))}</b> · ${saat(new Date(AT.bas))}'den beri ${AT.sayi}/21 nokta.` : `Şu an devam eden tur yok, harita gri. Görevli ilk QR'ı okutunca tur başlar; ${turMaksDk()} dk sonra harita sıfırlanır.`) : `21 noktanın %${yuzde}'i son ${TUR.kirmizi} dakikada okutuldu.`} Devriye ${TUR.bas}:00–0${TUR.bit}:00, ${TUR.dk} dk tur + ${TUR.ara} dk ara, gece ~${TUR.gece} tur.</p></div>
+      <p class="note">${LIVE.on ? (AT ? `Devam eden tur: <b>${esc(kisaAd(AT.gorevli))}</b> · ${saat(new Date(AT.bas))}'den beri ${AT.sayi}/21 nokta.` : `${(()=>{ const sb = sonBitenTur(); return sb ? `Son tur tamamlandı: <b>${esc(kisaAd(sb.gorevli))}</b> · ${saat(new Date(sb.bas))}–${saat(new Date(sb.son))}. ` : ""; })()}Şu an devam eden tur yok, harita gri. Görevli ilk QR'ı okutunca tur başlar, 21 nokta bitince harita yine gri olur.`) : `21 noktanın %${yuzde}'i son ${TUR.kirmizi} dakikada okutuldu.`} Devriye ${TUR.bas}:00–0${TUR.bit}:00, ${TUR.dk} dk tur + ${TUR.ara} dk ara, gece ~${TUR.gece} tur.</p></div>
     ${ek}
     <div class="card"><h2>Görevdekiler</h2><div class="rows">${gorev}</div></div>
     <div class="card"><h2>En uzun süredir uğranmayan</h2><div class="rows">${sirali.slice(0,5).map(n=>{const dk=n.son?dkOnce(n.son):null;return `<div class="row"><b>${n.no}. ${esc(n.ad)}</b><span class="pill" style="background:${cssv(nRenk(n))}">${dk===null?"okutulmadı":dk>=60?Math.floor(dk/60)+" sa "+(dk%60)+" dk":dk+" dk"}</span></div>`}).join("")}</div>
