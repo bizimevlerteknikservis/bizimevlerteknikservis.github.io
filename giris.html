@@ -116,6 +116,65 @@ main{padding:18px 20px 90px;max-width:1500px;margin:0 auto}
 .kilit h2{font:800 24px var(--display)}
 .kilit input{width:100%;margin-top:10px;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:12px;color:var(--ink);font:600 15px var(--body)}
 .not{font-size:12.5px;color:var(--muted)}
+
+/* ===== v2: kulübe konsolu ===== */
+.duyuru{overflow:hidden;white-space:nowrap;background:linear-gradient(90deg,#1d4ed8,#6d28d9);color:#fff;font:700 13.5px var(--body);padding:7px 0;position:sticky;top:64px;z-index:29}
+.duyuru span{display:inline-block;padding-left:100%;animation:kay 42s linear infinite}
+@keyframes kay{to{transform:translateX(-100%)}}
+.nobet{display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;border-radius:999px;background:var(--panel2);border:1px solid var(--line2);font-weight:700;font-size:13px;white-space:nowrap}
+.nobet i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#16a34a,#0ea5e9);font-style:normal;color:#fff;font-size:12px}
+.nobet small{color:var(--muted);font-weight:600}
+.duzen{display:grid;grid-template-columns:minmax(0,1fr) 370px;gap:16px;max-width:1720px;margin:0 auto;padding:16px 20px 90px}
+.duzen main{padding:0;max-width:none;margin:0;min-width:0}
+aside.ray{position:sticky;top:112px;align-self:start;display:flex;flex-direction:column;gap:12px}
+aside.ray .kart{padding:12px}
+.ray-kutu{overflow:auto;max-height:36vh;display:flex;flex-direction:column;gap:6px}
+.mini{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.025);border:1px solid var(--line);animation:gel .4s}
+:root[data-theme="light"] .mini{background:#fff}
+.mini .plaka{height:26px}.mini .plaka span{font-size:14px;line-height:22px;padding:0 7px}
+.mini .bil{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini time{font:600 11.5px var(--mono);color:var(--muted)}
+.avatar{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 12.5px var(--body);color:#fff;flex:none}
+.hane{display:flex;flex-wrap:wrap;gap:6px}
+.hane button{min-width:50px;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font:700 14px var(--mono)}
+.hane button.oz{font:700 12px var(--body);letter-spacing:.03em}
+.hane button[aria-pressed="true"]{background:linear-gradient(135deg,#1d8bd8,#4f5ff0);color:#fff;border-color:transparent;box-shadow:0 6px 16px -8px #4cc3ff}
+.adim{display:flex;align-items:center;gap:10px;font:800 15px var(--display);margin:6px 0 10px}
+.adim i{width:26px;height:26px;border-radius:50%;border:2px solid var(--accent);display:grid;place-items:center;font:800 12px var(--body);font-style:normal;color:var(--accent)}
+.adim .seg{margin-left:auto}
+.form label{min-width:0}
+.plakagir{display:flex;align-items:stretch;border:2.5px solid #111;border-radius:10px;overflow:hidden;background:#fff;height:60px;width:100%;min-width:0}
+.plakagir i{width:34px;background:#1d4ed8;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:6px;font:700 11px var(--body);font-style:normal;line-height:1.1}
+.plakagir input{flex:1;width:0;border:0!important;outline:0;font:700 30px var(--mono)!important;letter-spacing:.06em;color:#0b0b0b!important;padding:0 14px!important;background:#fff!important;min-width:0;text-transform:uppercase;border-radius:0!important}
+.plakagir button{border:0;background:linear-gradient(135deg,#1d8bd8,#4f5ff0);color:#fff;font-weight:800;padding:0 16px;white-space:nowrap}
+.kisayol{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:12px}
+kbd{font:700 11px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);color:var(--ink)}
+.btn kbd{background:rgba(0,0,0,.2);border-color:rgba(255,255,255,.3);color:inherit;margin-left:6px}
+.goru{padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.03);font-size:13.5px;animation:gel .3s}
+:root[data-theme="light"] .goru{background:#fff}
+.goru b{display:block;margin-bottom:2px}.goru small{color:var(--muted)}
+.goru.iyi{border-color:rgba(34,197,94,.45)}.goru.iyi b{color:#4ade80}
+.goru.bilgi{border-color:rgba(76,195,255,.4)}.goru.bilgi b{color:#7dd3fc}
+.goru.dikkat{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.07)}.goru.dikkat b{color:#fbbf24}
+.goru.kotu{border-color:rgba(239,68,68,.6);background:rgba(239,68,68,.09)}.goru.kotu b{color:#fca5a5}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--panel2);padding:8px 12px;font-weight:700;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--accent);color:#04122b}
+.kayit-izgara{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}
+.palet{position:fixed;inset:0;z-index:80;background:rgba(2,6,14,.55);backdrop-filter:blur(4px);display:none;justify-content:center;padding-top:12vh}
+.palet.g{display:flex}
+.palet .ic{width:min(660px,calc(100% - 24px));background:var(--bg2);border:1px solid var(--line2);border-radius:20px;overflow:hidden;align-self:flex-start;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.palet input{width:100%;padding:18px 20px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);font:700 20px var(--body);outline:0}
+.palet .son{max-height:52vh;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+.nobetEk{max-width:520px;margin:7vh auto;padding:26px}
+.nobetEk h2{font:800 26px var(--display);margin:6px 0 4px}
+.kapisec{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.kapisec button{padding:18px;border-radius:16px;border:1px solid var(--line2);background:var(--panel2);font:800 16px var(--body)}
+.kapisec button[aria-pressed="true"]{background:linear-gradient(135deg,#1d8bd8,#4f5ff0);color:#fff;border-color:transparent}
+.pin{display:flex;gap:10px;justify-content:center;margin-top:8px}
+.pin input{width:56px;height:62px;text-align:center;font:800 26px var(--mono)!important;padding:0!important}
+@media (max-width:1250px){.duzen{grid-template-columns:1fr}aside.ray{position:static}.kayit-izgara{grid-template-columns:1fr}}
+@media (max-width:640px){.duzen{padding:12px 12px 90px}.plakagir input{font-size:22px!important}.nobet small{display:none}.duyuru{top:58px}}
 @media (max-width:1100px){.izgara{grid-template-columns:1fr}.kpi{grid-template-columns:repeat(3,1fr)}}
 @media (max-width:640px){
   .kpi{grid-template-columns:repeat(2,1fr)}.k b{font-size:24px}.kameralar{grid-template-columns:1fr}
@@ -137,13 +196,18 @@ main{padding:18px 20px 90px;max-width:1500px;margin:0 auto}
 <header class="ust">
   <div class="logo"><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10M3 10h2M19 10h2"/></svg></i><div><b>Giriş Kontrol</b><small>Bizimevler 1 · plaka ve ziyaretçi</small></div></div>
   <span class="rozet ornek" id="mod">ÖRNEK MOD</span>
+  <span class="nobet" id="nobetCip"></span>
   <span class="saat" id="saat">--:--:--</span>
+  <button class="ib" id="araBtn" title="Ara (Ctrl+K)">🔎</button>
   <button class="ib" id="tema" title="Tema">🌗</button>
   <button class="ib" id="ses" title="Alarm sesi">🔔</button>
 </header>
+<div class="duyuru" id="duyuru"><span></span></div>
 <nav class="sek" id="sek" role="tablist"></nav>
-<main id="ana"></main>
+<div class="duzen"><main id="ana"></main><aside class="ray" id="ray"></aside></div>
 </div>
+<div id="nobetEk" class="nobetEk kart" hidden></div>
+<div class="palet" id="palet"><div class="ic"><input id="paletAra" placeholder="Plaka, blok/daire ya da isim ara…  (Esc kapat)" autocomplete="off"><div class="son" id="paletSon"></div></div></div>
 <div class="alarm" id="alarm"><span class="ik">🚨</span><div style="flex:1"><b id="alarmB">Yasaklı plaka</b><small id="alarmS"></small></div><button class="btn" id="alarmK" style="background:rgba(0,0,0,.25);border-color:rgba(255,255,255,.35);color:#fff">Gördüm</button></div>
 <div class="modal" id="modal"><div class="ic" id="modalIc"></div></div>
 <div class="bildirim" id="bildirim"></div>
@@ -162,7 +226,13 @@ window.FB_CONFIG = {
 };
 const TEKNISYEN = ["teknisyenzeynel91@gmail.com"];
 const BLOKLAR = ["A1","A2","A3","A4","A5","A6","A7","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","F1","F2"];
-const KAPILAR = [{id:"ana", ad:"Ana Giriş"}, {id:"arka", ad:"Arka Giriş"}];
+const KAPILAR = [{id:"ana", ad:"Alt Kapı"}, {id:"arka", ad:"Üst Kapı"}];
+const OZEL = ["DEPO","GALERİ","KUAFÖR","MARKET","MESCİT","YÖNETİM"];
+const HANELER = [...BLOKLAR, ...OZEL];
+const PERSONEL = ["Güvenlik 1","Güvenlik 2","Güvenlik 3","Güvenlik Amiri"];
+const TIPLER = [["misafir","👤 Misafir"],["kargo","📦 Kargo"],["teslimat","🛵 Teslimat"],["usta","🔧 Usta"],["temizlik","🧹 Temizlik"],["taksi","🚕 Taksi"],["servis","🛠️ Servis"]];
+const TIP_AD = Object.fromEntries(TIPLER.map(([k,a])=>[k,a.slice(a.indexOf(" ")+1)]));
+const TIP_IK = Object.fromEntries(TIPLER.map(([k,a])=>[k,a.split(" ")[0]]));
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const saatYaz = ts => new Date(ts).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
@@ -174,7 +244,9 @@ const plaka = (p, b) => `<span class="plaka${b?" buyuk":""}"><i>TR</i><span>${es
 const SONUC = {sakin:["Sakin aracı","s-sakin"], beklenen:["Beklenen misafir","s-beklenen"], misafir:["Misafir","s-misafir"], kacak:["Tanımsız","s-kacak"], yasakli:["YASAKLI","s-yasakli"], servis:["Servis / Kargo","s-servis"]};
 
 /* ---------------- örnek veri ---------------- */
-const V = { olay:[], iceride:[], beklenen:[], kargo:[], yasak:[], sakinArac:[], sakinBil:[], saatlik:Array(24).fill(0), sesAcik:true, sekme:"kapi", tip:"misafir", saklama:180, maske:true };
+const V = { olay:[], iceride:[], beklenen:[], kargo:[], yasak:[], sakinArac:[], sakinBil:[], saatlik:Array(24).fill(0), sesAcik:true, sekme:"kayit", tip:"misafir", saklama:180, maske:true,
+  nobet:null, kapi:"ana", turnike:[], kayitlar:[], f:{hane:"", daire:"", tip:"misafir", mod:"arac", plaka:"", ad:"", not:"", bildir:true, kaynak:null},
+  duyuru:[{metin:"D1 Blok daire 42: misafir girişleri bu akşam serbest", hane:"D1", daire:42, kim:"Yönetim"},{metin:"C3 Blok asansörü bakımda (09:00–12:00)", kim:"Teknik"},{metin:"Kargo araçları Üst Kapı'dan alınacak", kim:"Yönetim"}] };
 (function ornekKur(){
   for (let i=0;i<140;i++){ const b = rnd(BLOKLAR); V.sakinArac.push({plaka:plakaUret(), blok:b, daire:1+Math.floor(Math.random()*36), onay:true}); }
   V.sakinArac.push({plaka:"34 BZM 101", blok:"A3", daire:12, onay:false, yeni:true});
@@ -188,7 +260,9 @@ const V = { olay:[], iceride:[], beklenen:[], kargo:[], yasak:[], sakinArac:[], 
     {id:"i1", plaka:"34 RT 5521", tip:"misafir", blok:"D2", daire:14, giris:s-38*6e4},
     {id:"i2", plaka:"34 KRG 77", tip:"kargo", blok:"A1", daire:30, giris:s-9*6e4, firma:"Kargo"},
     {id:"i3", plaka:"59 SE 210", tip:"servis", blok:"C4", daire:5, giris:s-3.2*36e5, aciklama:"Tadilat ustası"},
-    {id:"i4", plaka:"", tip:"yaya", blok:"E1", daire:9, giris:s-22*6e4}];
+    {id:"i4", plaka:"", tip:"misafir", mod:"yaya", blok:"F1", daire:9, giris:s-22*6e4},
+    {id:"i5", plaka:"34 GH 6120", tip:"misafir", blok:"B6", daire:27, giris:s-14*36e5},
+    {id:"i6", plaka:"", tip:"teslimat", mod:"yaya", blok:"A2", daire:8, giris:s-31*36e5}];
   V.kargo = [{id:"k1", firma:"Yurtiçi", blok:"A1", daire:30, ts:s-9*6e4, durum:"bildirildi"}, {id:"k2", firma:"Trendyol Express", blok:"B2", daire:16, ts:s-52*6e4, durum:"kulubede"}];
   for (let h=0; h<24; h++) V.saatlik[h] = Math.round(([2,1,1,0,0,1,4,14,22,15,10,9,11,10,9,12,16,24,30,26,18,12,7,4][h]) * (0.85+Math.random()*.3));
   for (let i=0;i<9;i++) V.olay.push(olayUret(s - (i+1)*4.5*6e4, true));
@@ -196,6 +270,8 @@ const V = { olay:[], iceride:[], beklenen:[], kargo:[], yasak:[], sakinArac:[], 
 function olayUret(ts, sessiz){
   const r = Math.random(), kapi = Math.random()<.78 ? KAPILAR[0] : KAPILAR[1], yon = Math.random()<.55 ? "giris" : "cikis";
   let o;
+  const cik = V.iceride.filter(i => i.plaka && Date.now()-i.giris < 8*36e5);
+  if (!sessiz && cik.length && Math.random() < .14){ const i = rnd(cik); return {id:Math.random().toString(36).slice(2,9), ts, kapi:kapi.id, yon:"cikis", guven:96, plaka:i.plaka, sonuc: i.tip==="misafir"?"misafir":"servis", blok:i.blok, daire:i.daire, aciklama:TIP_AD[i.tip]}; }
   if (r < .62){ const a = rnd(V.sakinArac.filter(x=>x.onay)); o = {plaka:a.plaka, sonuc:"sakin", blok:a.blok, daire:a.daire}; }
   else if (r < .74 && V.beklenen.some(b=>b.plaka)){ const b = V.beklenen.find(x=>x.plaka); o = {plaka:b.plaka, sonuc:"beklenen", blok:b.blok, daire:b.daire, beklenenId:b.id}; }
   else if (r < .84){ o = {plaka:plakaUret(), sonuc:"servis", blok:rnd(BLOKLAR), daire:1+Math.floor(Math.random()*36), aciklama:rnd(["Kargo","Market siparişi","Taksi","Su servisi"])}; }
@@ -215,11 +291,14 @@ function yeniOlay(o){
     sakinBildir(`🚗 Misafiriniz geldi`, `${o.plaka} · ${saatYaz(o.ts)} · ${kapiAd(o.kapi)}`);
     bildir(`✅ Beklenen misafir eşleşti · ${o.blok}/${o.daire}`);
   }
-  if (o.sonuc === "kacak") bildir(`⚠️ Tanımsız plaka: ${o.plaka}`);
+  if (o.yon === "cikis"){ const i = V.iceride.find(x => x.plaka && x.plaka === o.plaka); if (i){ V.iceride = V.iceride.filter(x => x !== i); bildir(`🚗 Otomatik çıkış · ${o.plaka} · ${i.blok}/${i.daire}`); } }
+  if (o.sonuc === "kacak") bildir(`⚠️ Tanımsız plaka: ${o.plaka} · ${kapiAd(o.kapi)}`);
   if (o.sonuc === "yasakli") alarmVer(o);
   ciz();
 }
 const kapiAd = id => (KAPILAR.find(k=>k.id===id)||{}).ad || id;
+function turnikeUret(){ const L = ["A","B","C","D","E","F","G","H","İ","K","M","N","S","T","Y","Z"]; const ad = rnd(L)+". "+rnd(L)+".";
+  V.turnike.unshift({ts:Date.now(), kapi:rnd(["Alt Turnike","Alt Turnike","Boy Turnike","Üst Turnike"]), ad, hane:rnd(BLOKLAR)+"/"+(1+Math.floor(Math.random()*36)), yon:Math.random()<.5?"giris":"cikis", renk:rnd(["#2563eb","#7c3aed","#0891b2","#16a34a","#c026d3","#ea580c"])}); V.turnike = V.turnike.slice(0,40); }
 
 /* ---------------- kamera görüntüsü (çizim) ---------------- */
 const KAM = {};
@@ -268,9 +347,10 @@ function bildir(m){ const d = document.createElement("div"); d.textContent = m; 
 function sakinBildir(b, s){ V.sakinBil.unshift({b, s, ts:Date.now()}); V.sakinBil = V.sakinBil.slice(0,6); }
 
 /* ---------------- sekmeler ---------------- */
-const SEK = [["kapi","🎥 Kapı"],["misafir","🧾 Misafir & Kargo"],["iceride","🏠 İçeride"],["beklenen","📅 Beklenen"],["plaka","🚗 Plakalar"],["sakin","📱 Sakin uygulaması"],["rapor","📊 Raporlar"],["ayar","🛡️ Ayarlar & KVKK"]];
+const SEK = [["kayit","🧾 Ziyaretçi Kaydı"],["kapi","🎥 Kameralar"],["iceride","🏠 İçeride"],["beklenen","📅 Beklenen"],["kargo","📦 Kargo"],["plaka","🚗 Plakalar"],["sakin","📱 Sakin"],["rapor","📊 Raporlar"],["ayar","🛡️ Ayarlar & KVKK"]];
 function sekCiz(){ const kac = V.olay.filter(o=>["kacak","yasakli"].includes(o.sonuc)&&o.durum==="acik").length;
-  $("#sek").innerHTML = SEK.map(([id,ad]) => `<button role="tab" data-s="${id}" aria-selected="${V.sekme===id}">${ad}${id==="kapi"&&kac?`<span class="n">${kac}</span>`:""}</button>`).join(""); }
+  const unut = V.iceride.filter(i=>Date.now()-i.giris>12*36e5).length;
+  $("#sek").innerHTML = SEK.map(([id,ad],i) => `<button role="tab" data-s="${id}" aria-selected="${V.sekme===id}" title="Alt+${i+1}">${ad}${id==="kapi"&&kac?`<span class="n">${kac}</span>`:""}${id==="iceride"&&unut?`<span class="n" style="background:var(--warn)">${unut}</span>`:""}</button>`).join(""); }
 $("#sek").onclick = e => { const b = e.target.closest("[data-s]"); if (!b) return; V.sekme = b.dataset.s; ciz(true); };
 
 function kpi(){
@@ -312,9 +392,10 @@ S.misafir = () => `${kpi()}<div class="izgara">
       <button class="btn ana tam" style="padding:14px;font-size:15px">Kaydet ve içeri al</button>
     </form><p class="not" id="fHata" style="color:#fbbf24"></p></section>
   <section class="kart"><h3>📦 Kulübedeki kargolar</h3><div class="liste">${V.kargo.filter(k=>k.durum!=="teslim").map(k=>`<div class="satir"><span style="font-size:22px">📦</span><div class="bil"><b>${esc(k.firma)} → ${k.blok}/${k.daire}</b><small>${saatYaz(k.ts)} geldi · ${k.durum==="bildirildi"?"sakine bildirildi":"kulübede bekliyor"}</small></div><button class="btn ana" data-teslim="${k.id}">Teslim edildi</button></div>`).join("") || `<div class="bos">Bekleyen kargo yok</div>`}</div></section></div>`;
-S.iceride = () => `${kpi()}<section class="kart"><h3>🏠 Şu an site içinde <small>misafir · servis · kargo · yaya</small></h3><div class="liste">${V.iceride.map(i=>{ const ms = Date.now()-i.giris, uzun = ms > 3*36e5 || (new Date().getHours()>=1 && new Date().getHours()<6);
-  return `<div class="satir"><span style="font-size:22px">${{misafir:"👤",kargo:"📦",servis:"🔧",taksi:"🚕",yaya:"🚶",motor:"🏍️"}[i.tip]||"👤"}</span>${i.plaka?plaka(i.plaka):""}<div class="bil"><b>${i.blok}/${i.daire} · ${({misafir:"Misafir",kargo:"Kargo",servis:"Servis",taksi:"Taksi",yaya:"Yaya",motor:"Motor"})[i.tip]}</b><small>${esc(i.aciklama||i.firma||"")} ${saatYaz(i.giris)} giriş</small></div><span class="sure ${uzun?"uzun":""}">${uzun?"⏱ ":""}${sureYaz(ms)}</span><button class="btn" data-cikis="${i.id}">Çıkış</button></div>`; }).join("") || `<div class="bos">İçeride kayıtlı misafir yok</div>`}</div>
-  <p class="not">3 saati geçen servis ve misafirler sarı görünür. Gece 01:00–06:00 arası içeride kalan misafir için güvenliğe hatırlatma gider.</p></section>`;
+S.iceride = () => { const unut = V.iceride.filter(i=>Date.now()-i.giris>12*36e5);
+  return `${kpi()}${unut.length?`<section class="kart" style="border-color:rgba(245,158,11,.5);margin-bottom:16px"><h3>🧹 Çıkışı unutulmuş olabilir <small>12 saati geçen ${unut.length} kayıt</small></h3><p class="not" style="margin:0 0 10px">Çıkış verilmeyen kayıtlar “içeride” sayısını şişirir. Kamera çıkışı görünce kendiliğinden kapanır; yaya ve kameraya yakalanmayanları buradan toplu kapat.</p><button class="btn uyari" data-act="topluKapat">Hepsini “çıkış yapmış” say</button></section>`:""}<section class="kart"><h3>🏠 Şu an site içinde <small>misafir · servis · kargo · yaya</small></h3><div class="liste">${V.iceride.map(i=>{ const ms = Date.now()-i.giris, uzun = ms > 3*36e5 || (new Date().getHours()>=1 && new Date().getHours()<6);
+  return `<div class="satir"><span style="font-size:22px">${i.mod==="yaya"?"🚶":i.mod==="motor"?"🏍️":TIP_IK[i.tip]||"👤"}</span>${i.plaka?plaka(i.plaka):""}<div class="bil"><b>${i.blok}/${i.daire} · ${TIP_AD[i.tip]||i.tip}${i.mod&&i.mod!=="arac"?" · "+i.mod:""}</b><small>${esc(i.aciklama||i.firma||"")} ${saatYaz(i.giris)} giriş</small></div><span class="sure ${uzun?"uzun":""}">${uzun?"⏱ ":""}${sureYaz(ms)}</span><button class="btn" data-cikis="${i.id}">Çıkış</button></div>`; }).join("") || `<div class="bos">İçeride kayıtlı misafir yok</div>`}</div>
+  <p class="not">Araçlı ziyaretçiler kamera çıkışı görünce <b>otomatik</b> kapanır. 3 saati geçenler sarı görünür; gece 01:00–06:00 arası içeride kalan misafir için güvenliğe hatırlatma gider.</p></section>`; };
 S.beklenen = () => `${kpi()}<section class="kart"><h3>📅 Sakinlerin bildirdiği misafirler <small>plaka gelince kendiliğinden eşleşir</small></h3><div class="liste">${V.beklenen.map(b=>`<div class="satir"><span style="font-size:22px">${b.tip==="servis"?"🔧":"👤"}</span>${b.plaka?plaka(b.plaka):`<span class="sonuc s-servis">plakasız</span>`}<div class="bil"><b>${b.blok}/${b.daire} · ${b.tip==="servis"?esc(b.aciklama||"Servis"):"Misafir"}</b><small>yaklaşık ${saatYaz(b.saat)} · sakin uygulamasından bildirildi</small></div><button class="btn" data-gelen="${b.id}">Geldi</button></div>`).join("") || `<div class="bos">Beklenen misafir yok</div>`}</div></section>`;
 S.plaka = () => `<div class="izgara"><section class="kart"><h3>🚗 Sakin araçları <small>${V.sakinArac.filter(a=>a.onay).length} onaylı · ${V.sakinArac.filter(a=>!a.onay).length} onay bekliyor</small></h3>
   <input id="pAra" placeholder="Plaka ya da blok ara…" style="width:100%;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:11px;color:var(--ink);font:600 15px var(--body);margin-bottom:10px">
@@ -351,12 +432,167 @@ S.ayar = () => `<div class="izgara"><section class="kart"><h3>🛡️ Kim neyi g
   <label style="display:flex;flex-direction:column;gap:6px;font-weight:700;color:var(--muted)">Geçiş ve ziyaretçi kayıtları ne kadar saklansın?<select id="saklama" style="background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:11px;color:var(--ink);font:600 15px var(--body)">${[[30,"30 gün"],[90,"3 ay"],[180,"6 ay"],[365,"1 yıl"]].map(([v,a])=>`<option value="${v}" ${V.saklama==v?"selected":""}>${a}</option>`).join("")}</select></label>
   <p class="not">Süresi dolan kayıtlar her gece kendiliğinden silinir. Yasaklı plaka listesi yönetim kaldırana kadar kalır.</p>
   <div class="satir" style="margin-top:10px"><span style="font-size:22px">📄</span><div class="bil"><b>Kapı bilgilendirme yazısı</b><small>“Bu girişte araç plakaları güvenlik amacıyla kaydedilmektedir…” · kapıya asılacak metin hazır</small></div></div>
+  <h3 style="margin-top:18px">📣 Kulübe duyuruları <small>üst bantta kayar</small></h3>
+  <div class="liste">${V.duyuru.map((d,i)=>`<div class="satir"><div class="bil"><b>${esc(d.metin)}</b><small>${esc(d.kim)}${d.hane?` · ${d.hane}${d.daire?"/"+d.daire:""} kaydında da uyarı çıkar`:""}</small></div><button class="btn" data-duyurusil="${i}">Kaldır</button></div>`).join("")}</div>
+  <form id="duyuruForm" class="form" style="margin-top:10px;grid-template-columns:1fr 90px 90px"><label>Duyuru<input id="dMetin" placeholder="Örn. A5/14 taşınma bugün 14:00"></label><label>Hane<input id="dHane" placeholder="A5" style="text-transform:uppercase"></label><label>Daire<input id="dDaire" placeholder="14"></label><button class="btn ana tam">Ekle</button></form>
   <h3 style="margin-top:18px">🔌 Kamera bağlantısı</h3>
   <div class="satir"><span style="font-size:22px">🎥</span><div class="bil"><b>Hikvision plaka kameraları (ISAPI)</b><small>Bekleniyor · kamera modeli ve IP bilgisi gelince güvenlik bilgisayarına küçük bir köprü programı kurulur</small></div><span class="sonuc s-kacak">bağlı değil</span></div>
   <div class="satir"><span style="font-size:22px">📲</span><div class="bil"><b>Telegram ve Kontrol Merkezi</b><small>Yasaklı plaka ve tekrar eden tanımsız girişler anında bildirilir</small></div><span class="sonuc s-sakin">hazır</span></div></section></div>`;
 
+
+/* ===================== ZİYARETÇİ KAYDI (klavye öncelikli) ===================== */
+function hash(t){ let h = 0; for (const c of String(t)) h = (h*31 + c.charCodeAt(0)) >>> 0; return h; }
+function haneSahibi(h, d){ if (OZEL.includes(h)) return {ad:({DEPO:"Site deposu",GALERİ:"Oto galeri",KUAFÖR:"Kuaför",MARKET:"Market",MESCİT:"Mescit",YÖNETİM:"Site yönetimi"})[h], tel:"", arac:0, isletme:true};
+  if (!h || !d) return null; const x = hash(h+"/"+d), L = "ABCDEFGHİKMNOSTYZ";
+  return {ad:`${L[x%L.length]}*** ${L[(x>>5)%L.length]}****`, tel:`05${30+(x%25)} *** ** ${String(10+(x>>9)%90)}`, arac: V.sakinArac.filter(a=>a.blok===h && a.daire==d && a.onay).length, kisi: 1+(x>>3)%5}; }
+const plakaNorm = p => String(p||"").toUpperCase().replace(/\s+/g," ").trim();
+const plakaGecerli = p => /^\d{2}\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}$/.test(plakaNorm(p));
+function goruler(){
+  const f = V.f, p = plakaNorm(f.plaka), out = [];
+  if (f.kaynak) out.push(`<div class="goru bilgi"><b>📷 Kameradan alındı</b><small>${kapiAd(f.kaynak.kapi)} · ${saatYaz(f.kaynak.ts)} · okuma güveni %${f.kaynak.guven}</small></div>`);
+  if (p.length >= 5){
+    const y = V.yasak.find(x=>x.plaka===p); if (y) out.push(`<div class="goru kotu"><b>⛔ YASAKLI PLAKA</b><small>${esc(y.neden)} · ${y.tarih}. İçeri almadan amire haber ver.</small></div>`);
+    const sa = V.sakinArac.find(x=>x.plaka===p); if (sa) out.push(`<div class="goru iyi"><b>✓ Sakin aracı</b><small>${sa.blok}/${sa.daire} · ${sa.onay?"onaylı, misafir kaydına gerek yok":"onay bekliyor"}</small></div>`);
+    const ic = V.iceride.find(x=>x.plaka===p); if (ic) out.push(`<div class="goru dikkat"><b>⚠️ Bu plaka zaten içeride</b><small>${ic.blok}/${ic.daire} · ${saatYaz(ic.giris)} girişte, çıkışı yok (${sureYaz(Date.now()-ic.giris)}). Önceki kaydı kapatayım mı? <button class="btn" data-cikis="${ic.id}" style="margin-left:6px;padding:4px 10px">Çıkış ver</button></small></div>`);
+    const be = V.beklenen.find(x=>x.plaka===p); if (be) out.push(`<div class="goru iyi"><b>📅 Beklenen misafir</b><small>${be.blok}/${be.daire} bu plakayı bildirdi · hane otomatik seçildi</small></div>`);
+    const once = V.olay.filter(o=>o.plaka===p && o.yon==="giris").length + (hash(p)%4);
+    if (!sa && !y && once) out.push(`<div class="goru"><b>🕘 Daha önce gelmiş</b><small>Bu ay ${once} giriş · en son ${rnd(BLOKLAR)}/${1+hash(p)%30} için</small></div>`);
+    if (!sa && !y && !ic && !be && !once) out.push(`<div class="goru"><b>Yeni plaka</b><small>Sistemde kaydı yok · ilk geliş</small></div>`);
+  }
+  if (f.hane){
+    const sh = haneSahibi(f.hane, f.daire);
+    if (sh) out.push(`<div class="goru"><b>🏠 ${f.hane}${f.daire?" / "+f.daire:""} · ${esc(sh.ad)}</b><small>${sh.isletme?"İşletme / ortak alan":`${sh.kisi} kişi · ${sh.tel} · ${sh.arac} kayıtlı araç`}</small></div>`);
+    else out.push(`<div class="goru"><b>🏠 ${f.hane} Blok</b><small>Daire numarasını yaz (ör. 12)</small></div>`);
+    const bk = V.beklenen.filter(x=>x.blok===f.hane && (!f.daire || x.daire==f.daire));
+    bk.forEach(b => out.push(`<div class="goru iyi"><b>📅 Bu hane misafir bekliyor</b><small>${b.plaka?plaka(b.plaka):"plakasız"} · ~${saatYaz(b.saat)} · ${b.tip==="servis"?esc(b.aciklama||"servis"):"misafir"} <button class="btn" data-eslestir="${b.id}" style="margin-left:6px;padding:4px 10px">Bununla eşleştir</button></small></div>`));
+    V.duyuru.filter(d=>d.hane===f.hane && (!d.daire || d.daire==f.daire)).forEach(d => out.push(`<div class="goru dikkat"><b>📣 Yönetim notu</b><small>${esc(d.metin)} — ${esc(d.kim)}</small></div>`));
+    const bugun = V.kayitlar.filter(k=>k.hane===f.hane && k.daire==f.daire).length; if (f.daire && bugun) out.push(`<div class="goru"><b>Bugün bu haneye ${bugun} kayıt</b><small>bu vardiyada</small></div>`);
+  }
+  if (!out.length) out.push(`<div class="goru"><b>Hazır</b><small>Hane seç ya da plaka yaz. <kbd>F9</kbd> kameradaki son plakayı getirir.</small></div>`);
+  return out.join("");
+}
+function kayitParca(){
+  const f = V.f;
+  return {
+    hane: HANELER.map(h=>`<button type="button" data-hane="${h}" class="${OZEL.includes(h)?"oz":""}" aria-pressed="${f.hane===h}">${h}</button>`).join(""),
+    seg: [["arac","🚗 Araç"],["yaya","🚶 Yaya"],["motor","🏍️ Motor"]].map(([k,a])=>`<button type="button" data-mod="${k}" aria-pressed="${f.mod===k}">${a}</button>`).join(""),
+    tip: TIPLER.map(([k,a])=>`<button type="button" data-ktip="${k}" aria-pressed="${f.tip===k}">${a}</button>`).join("")
+  }; }
+function kayitYenile(){ const p = kayitParca(); const q = (id,h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+  q("haneKap", p.hane); q("segKap", p.seg); q("tipKap", p.tip); q("goru", goruler());
+  const pk = document.getElementById("plakaSatir"); if (pk) pk.style.display = V.f.mod==="yaya" ? "none" : "";
+  q("sonKayit", sonKayitlar()); }
+function sonKayitlar(){ return V.kayitlar.slice(0,8).map(k=>`<div class="mini"><span style="font-size:18px">${TIP_IK[k.tip]||"👤"}</span>${k.plaka?plaka(k.plaka):`<span class="sonuc s-servis">${k.mod==="motor"?"motor":"yaya"}</span>`}<div class="bil"><b style="color:var(--ink)">${k.hane}${k.daire?"/"+k.daire:""}</b> · ${esc(k.ad||TIP_AD[k.tip])}${k.bildirildi?" · 🔔":""}</div><time>${saatYaz(k.ts)}</time></div>`).join("") || `<div class="bos">Bu vardiyada henüz kayıt yok</div>`; }
+S.kayit = () => { const p = kayitParca(), f = V.f;
+  return `${kpi()}<div class="kayit-izgara" id="kayitAlan">
+  <section class="kart"><h3>🧾 Ziyaretçi kaydı <small>hane seç · ziyaretçiyi yaz · <kbd>Enter</kbd></small></h3>
+    <div class="adim"><i>1</i>Hane</div>
+    <div class="hane" id="haneKap">${p.hane}</div>
+    <div class="form" style="margin-top:12px;grid-template-columns:130px 130px 1fr">
+      <label>Blok<input id="fHane" value="${esc(f.hane)}" placeholder="B4" autocomplete="off" style="font-family:var(--mono);text-transform:uppercase"></label>
+      <label>Daire<input id="fDaire" value="${esc(f.daire)}" placeholder="12" inputmode="numeric" autocomplete="off"></label>
+      <label>Not<input id="fNot" value="${esc(f.not)}" placeholder="isteğe bağlı" autocomplete="off"></label></div>
+    <div class="adim" style="margin-top:16px"><i>2</i>Ziyaretçi <span class="seg" id="segKap">${p.seg}</span></div>
+    <div class="form">
+      <label id="plakaSatir" class="tam" style="${f.mod==="yaya"?"display:none":""}">Plaka<div class="plakagir"><i>★<br>TR</i><input id="fPlaka" value="${esc(f.plaka)}" placeholder="34 ABC 123" autocomplete="off"><button type="button" data-act="plakaCek" title="F9">📷 Plaka çek</button></div></label>
+      <label class="tam">Ad soyad<input id="fAd" value="${esc(f.ad)}" placeholder="${f.tip==="kargo"?"Kargo firması":"Ziyaretçinin adı"}" autocomplete="off"></label></div>
+    <div class="tipler" id="tipKap" style="margin-top:12px">${p.tip}</div>
+    <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="fBildir" ${f.bildir?"checked":""} style="width:20px;height:20px"> Sakine bildir (“${f.tip==="kargo"?"Kargonuz kulübede":"Misafiriniz geldi"}”)</label>
+    <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn" data-act="temizle">Temizle<kbd>Esc</kbd></button><button type="button" class="btn ana" data-act="kaydet" style="flex:1;padding:15px;font-size:16px">Kaydet<kbd>Enter</kbd></button></div>
+    <p class="not" id="fHata" style="color:#fbbf24;min-height:18px;margin:8px 0 0"></p>
+    <div class="kisayol"><span><kbd>Enter</kbd> kaydet</span><span><kbd>Esc</kbd> temizle</span><span><kbd>F2</kbd> kargo</span><span><kbd>F4</kbd> yaya</span><span><kbd>F8</kbd> motor</span><span><kbd>F9</kbd> plaka çek</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> ara</span><span><kbd>Alt</kbd>+<kbd>1–9</kbd> sekmeler</span></div>
+  </section>
+  <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
+    <section class="kart"><h3>🧠 Akıllı kontrol <small>yazdıkça güncellenir</small></h3><div id="goru" style="display:flex;flex-direction:column;gap:8px">${goruler()}</div></section>
+    <section class="kart"><h3>🕘 Bu vardiyadaki kayıtlarım <small>${V.kayitlar.length}</small></h3><div class="ray-kutu" id="sonKayit">${sonKayitlar()}</div></section>
+  </div></div>`; };
+function plakaCek(){
+  const son = V.olay.find(o => o.kapi===V.kapi && o.yon==="giris" && Date.now()-o.ts < 5*6e4 && !o.kayitli && o.sonuc!=="sakin") || V.olay.find(o => o.kapi===V.kapi && o.yon==="giris" && o.sonuc!=="sakin");
+  if (!son){ bildir("Kamerada yeni plaka yok"); return; }
+  V.f.plaka = son.plaka; V.f.kaynak = {kapi:son.kapi, ts:son.ts, guven:son.guven, olayId:son.id}; if (V.f.mod==="yaya") V.f.mod = "arac";
+  const be = V.beklenen.find(x=>x.plaka===son.plaka); if (be){ V.f.hane = be.blok; V.f.daire = String(be.daire); }
+  const i = $("#fPlaka"); if (i) i.value = son.plaka; const h = $("#fHane"); if (h) h.value = V.f.hane; const d = $("#fDaire"); if (d) d.value = V.f.daire;
+  kayitYenile(); bip(1200,.05); (V.f.hane ? $("#fAd") : $("#fHane"))?.focus(); }
+function kaydet(){
+  const f = V.f; f.plaka = plakaNorm(f.plaka); const h = $("#fHata");
+  if (!f.hane){ h.textContent = "Hane seç (ör. B4)."; $("#fHane")?.focus(); return; }
+  if (!OZEL.includes(f.hane) && !f.daire){ h.textContent = "Daire numarasını yaz."; $("#fDaire")?.focus(); return; }
+  if (f.mod!=="yaya" && f.plaka && !plakaGecerli(f.plaka)){ h.textContent = "Plaka biçimi: 34 ABC 123"; $("#fPlaka")?.focus(); return; }
+  if (V.yasak.some(y=>y.plaka===f.plaka) && !confirm("Bu plaka YASAKLI listede. Yine de kaydedilsin mi?")) return;
+  const ts = Date.now(), id = "k"+ts, bildirildi = $("#fBildir")?.checked;
+  const kayit = {id, ts, hane:f.hane, daire:f.daire, tip:f.tip, mod:f.mod, plaka: f.mod==="yaya" ? "" : f.plaka, ad:f.ad.trim(), not:f.not.trim(), bildirildi, personel:V.nobet&&V.nobet.ad, kapi:V.kapi};
+  V.kayitlar.unshift(kayit);
+  if (f.tip === "kargo"){ V.kargo.unshift({id:"kg"+ts, firma:kayit.ad||"Kargo", blok:f.hane, daire:f.daire, ts, durum: bildirildi?"bildirildi":"kulubede"}); if (bildirildi) sakinBildir("📦 Kargonuz kulübede", `${kayit.ad||"Kargo"} · ${saatYaz(ts)}`); }
+  else { V.iceride.unshift({id:"i"+ts, plaka:kayit.plaka, tip:f.tip, mod:f.mod, blok:f.hane, daire:f.daire, aciklama:kayit.ad||kayit.not, giris:ts}); if (bildirildi) sakinBildir(f.tip==="misafir"?"🚶 Misafiriniz geldi":`${TIP_IK[f.tip]} ${TIP_AD[f.tip]} geldi`, `${kayit.plaka||(f.mod==="motor"?"motor":"yaya")} · ${saatYaz(ts)} · ${kapiAd(V.kapi)}`); }
+  V.beklenen = V.beklenen.filter(b => !(b.blok===f.hane && b.daire==f.daire && (!b.plaka || b.plaka===kayit.plaka)));
+  if (f.kaynak && f.kaynak.olayId){ const o = V.olay.find(x=>x.id===f.kaynak.olayId); if (o){ o.kayitli = true; if (o.sonuc==="kacak"){ o.durum = "cozuldu"; o.not = `Ziyaretçi kaydı: ${f.hane}/${f.daire}`; } } }
+  else if (kayit.plaka) V.olay.unshift({id:"m"+ts, ts, kapi:V.kapi, yon:"giris", plaka:kayit.plaka, sonuc: f.tip==="misafir"?"misafir":"servis", blok:f.hane, daire:f.daire, aciklama:kayit.ad||TIP_AD[f.tip], guven:100, kayitli:true});
+  bildir(`✅ Kaydedildi · ${f.hane}${f.daire?"/"+f.daire:""}${bildirildi?" · sakine bildirildi":""}`);
+  temizle(); ciz(true); setTimeout(() => $("#fHane")?.focus(), 30); }
+function temizle(){ const t = V.f.tip; V.f = {hane:"", daire:"", tip:"misafir", mod:"arac", plaka:"", ad:"", not:"", bildir:true, kaynak:null}; ["fHane","fDaire","fNot","fAd","fPlaka"].forEach(i => { const e = document.getElementById(i); if (e) e.value = ""; }); const h = $("#fHata"); if (h) h.textContent = ""; kayitYenile(); }
+
+/* ===================== sağ şerit ===================== */
+function rayCiz(){
+  const r = $("#ray"); if (!r) return; if (innerWidth < 1250 && V.sekme !== "kapi"){ r.innerHTML = ""; return; }
+  r.innerHTML = `<section class="kart"><h3>📷 Plaka akışı <small>iki kapı · canlı</small></h3><div class="ray-kutu">${V.olay.slice(0,14).map(o=>{ const [ad,cls] = SONUC[o.sonuc], acik = ["kacak","yasakli"].includes(o.sonuc) && o.durum==="acik";
+      return `<div class="mini" ${acik?`style="border-color:${o.sonuc==="yasakli"?"rgba(239,68,68,.6)":"rgba(245,158,11,.5)"}"`:""}><span title="${o.yon==="giris"?"giriş":"çıkış"}">${o.yon==="giris"?"⬇️":"⬆️"}</span>${plaka(o.plaka)}<div class="bil"><span class="sonuc ${cls}" style="padding:2px 8px;font-size:11px">${ad}</span> ${kapiAd(o.kapi)}</div>${acik?`<button class="btn ${o.sonuc==="yasakli"?"tehlike":"uyari"}" data-coz="${o.id}" style="padding:4px 9px">Çöz</button>`:""}<time>${saatYaz(o.ts)}</time></div>`; }).join("")}</div></section>
+   <section class="kart"><h3>🚶 Turnikeler <small>yüz görüntüsü gizli · KVKK</small></h3><div class="ray-kutu">${V.turnike.slice(0,12).map(t=>`<div class="mini"><span class="avatar" style="background:${t.renk}">${esc(t.ad.replace(/\s/g,""))}</span><div class="bil"><b style="color:var(--ink)">${esc(t.ad)} · ${t.hane}</b><br>${t.kapi} · ${t.yon==="giris"?"giriş":"çıkış"}</div><time>${saatYaz(t.ts)}</time></div>`).join("")}</div></section>`; }
+
+/* ===================== nöbet (PIN'li giriş) ve vardiya devri ===================== */
+function nobetEkrani(){
+  const e = $("#nobetEk"); $("#uyg").hidden = true; e.hidden = false; let sec = {kapi:"ana"};
+  e.innerHTML = `<div class="logo"><i><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 12h10M3 10h2M19 10h2"/></svg></i><div><b>Giriş Kontrol</b><small>Bizimevler 1</small></div></div>
+   <h2>Nöbete başla</h2><p class="not">Her güvenlik kendi PIN'iyle girer; kim hangi kaydı açtı belli olur.</p>
+   <div class="form" style="grid-template-columns:1fr;margin-top:14px"><label>Personel<select id="nPer">${PERSONEL.map(p=>`<option>${p}</option>`).join("")}</select></label></div>
+   <div style="margin-top:12px;font-weight:700;font-size:13px;color:var(--muted)">KAPI</div>
+   <div class="kapisec" id="nKapi">${KAPILAR.map(k=>`<button type="button" data-k="${k.id}" aria-pressed="${k.id==="ana"}">🚪 ${k.ad}</button>`).join("")}</div>
+   <div style="margin-top:14px;font-weight:700;font-size:13px;color:var(--muted)">PIN</div>
+   <div class="pin form">${[0,1,2,3].map(i=>`<input class="pinH" maxlength="1" inputmode="numeric" type="password" autocomplete="off">`).join("")}</div>
+   <p class="not" style="text-align:center">Örnek mod · PIN: <b>1234</b></p><p class="not" id="nHata" style="color:#fca5a5;text-align:center;min-height:18px"></p>
+   <button class="btn ana" id="nBasla" style="width:100%;padding:14px;font-size:16px">Nöbete başla</button>`;
+  e.querySelectorAll("#nKapi button").forEach(b => b.onclick = () => { sec.kapi = b.dataset.k; e.querySelectorAll("#nKapi button").forEach(x => x.setAttribute("aria-pressed", x===b)); });
+  const H = [...e.querySelectorAll(".pinH")]; H[0].focus();
+  H.forEach((i,k) => { i.oninput = () => { i.value = i.value.replace(/\D/g,""); if (i.value && H[k+1]) H[k+1].focus(); if (H.every(x=>x.value)) $("#nBasla").click(); };
+    i.onkeydown = ev => { if (ev.key==="Backspace" && !i.value && H[k-1]) H[k-1].focus(); }; });
+  $("#nBasla").onclick = () => { if (H.map(x=>x.value).join("") !== "1234"){ $("#nHata").textContent = "PIN hatalı"; H.forEach(x=>x.value=""); H[0].focus(); return; }
+    V.nobet = {ad:$("#nPer").value, kapi:sec.kapi, bas:Date.now()}; V.kapi = sec.kapi; V.kayitlar = []; e.hidden = true; $("#uyg").hidden = false; uygBaslat(); };
+}
+function nobetCip(){ const n = V.nobet; $("#nobetCip").innerHTML = n ? `<i>${esc(n.ad.split(" ").map(x=>x[0]).join(""))}</i>${esc(n.ad)} <small>· ${kapiAd(V.kapi)} · ${saatYaz(n.bas)}'den beri</small> <button class="btn" data-act="devret" style="padding:4px 10px;margin-left:4px">Devret</button>` : ""; }
+function devretAc(){ const n = V.nobet, k = V.kayitlar, bas = n.bas;
+  const kac = V.olay.filter(o=>o.ts>=bas && o.sonuc==="kacak"), coz = kac.filter(o=>o.durum==="cozuldu").length, ack = V.olay.filter(o=>["kacak","yasakli"].includes(o.sonuc)&&o.durum==="acik").length;
+  const m = $("#modalIc");
+  m.innerHTML = `<h4>🔁 Vardiya devri</h4><p class="not">${esc(n.ad)} · ${kapiAd(V.kapi)} · ${saatYaz(bas)} – ${saatYaz(Date.now())}</p>
+   <div class="kpi" style="grid-template-columns:repeat(3,1fr);margin:12px 0">
+    <div class="k"><small>Kayıt</small><b>${k.length}</b><em>${k.filter(x=>x.tip==="kargo").length} kargo</em></div>
+    <div class="k ${ack?"sari":"yesil"}"><small>Tanımsız</small><b>${coz}/${kac.length}</b><em>${ack} çözüm bekliyor</em></div>
+    <div class="k mavi"><small>İçeride</small><b>${V.iceride.length}</b><em>${V.iceride.filter(i=>Date.now()-i.giris>12*36e5).length} unutulmuş</em></div></div>
+   <div class="form" style="grid-template-columns:1fr"><label>Devir notu<textarea id="dNot" rows="3" placeholder="Örn. B6/27 misafiri gece kalacak, sakin haber verdi"></textarea></label></div>
+   <div style="display:flex;gap:10px;margin-top:12px"><button class="btn" onclick="document.getElementById('modal').classList.remove('g')">Vazgeç</button><button class="btn ana" style="flex:1;padding:13px" data-act="devretOnay">Devret ve çık</button></div>
+   <p class="not">Devir özeti yönetime ve Telegram'a gider; sonraki nöbetçi açılışta notu görür.</p>`;
+  $("#modal").classList.add("g"); }
+
+/* ===================== Ctrl+K arama ===================== */
+function paletAc(){ $("#palet").classList.add("g"); const i = $("#paletAra"); i.value = ""; paletAra(""); i.focus(); }
+function paletAra(q){ q = plakaNorm(q); const L = [];
+  if (q.length >= 2){
+    const hm = q.match(/^([A-F]\d)\s*[\/\- ]\s*(\d+)$/);
+    if (hm){ const sh = haneSahibi(hm[1], hm[2]); L.push(`<div class="satir"><span style="font-size:20px">🏠</span><div class="bil"><b>${hm[1]}/${hm[2]} · ${esc(sh?sh.ad:"")}</b><small>${sh?`${sh.kisi} kişi · ${sh.arac} araç · ${sh.tel}`:""}</small></div><button class="btn ana" data-phane="${hm[1]}|${hm[2]}">Kayıt aç</button></div>`);
+      V.sakinArac.filter(a=>a.blok===hm[1] && a.daire==hm[2]).forEach(a => L.push(`<div class="satir">${plaka(a.plaka)}<div class="bil"><b>Hane aracı</b><small>${a.onay?"onaylı":"onay bekliyor"}</small></div></div>`)); }
+    V.yasak.filter(y=>y.plaka.includes(q)).forEach(y => L.push(`<div class="satir">${plaka(y.plaka)}<div class="bil"><b style="color:#fca5a5">⛔ Yasaklı</b><small>${esc(y.neden)}</small></div></div>`));
+    V.iceride.filter(i=>i.plaka && i.plaka.includes(q)).forEach(i => L.push(`<div class="satir">${plaka(i.plaka)}<div class="bil"><b>İçeride · ${i.blok}/${i.daire}</b><small>${saatYaz(i.giris)} giriş · ${sureYaz(Date.now()-i.giris)}</small></div><button class="btn" data-cikis="${i.id}">Çıkış</button></div>`));
+    V.sakinArac.filter(a=>a.plaka.includes(q)).slice(0,6).forEach(a => L.push(`<div class="satir">${plaka(a.plaka)}<div class="bil"><b>Sakin aracı · ${a.blok}/${a.daire}</b><small>${a.onay?"onaylı":"onay bekliyor"}</small></div></div>`));
+    [...new Map(V.olay.filter(o=>o.plaka.includes(q)).map(o=>[o.plaka,o])).values()].slice(0,5).forEach(o => L.push(`<div class="satir">${plaka(o.plaka)}<div class="bil"><b>Son görülme · ${kapiAd(o.kapi)}</b><small>${saatYaz(o.ts)} · ${SONUC[o.sonuc][0]}</small></div></div>`));
+  }
+  $("#paletSon").innerHTML = L.join("") || `<div class="bos">${q.length<2?"Plaka (34 AB…) ya da hane (B4/12) yaz":"Sonuç yok"}</div>`; }
+
+/* ===================== kargo sekmesi ===================== */
+S.kargo = () => `${kpi()}<section class="kart"><h3>📦 Kulübedeki kargolar <small>kayıt ekranında “Kargo” (F2) ile eklenir</small></h3><div class="liste">${V.kargo.filter(k=>k.durum!=="teslim").map(k=>`<div class="satir"><span style="font-size:22px">📦</span><div class="bil"><b>${esc(k.firma)} → ${k.blok}/${k.daire}</b><small>${saatYaz(k.ts)} geldi · ${k.durum==="bildirildi"?"sakine bildirildi":"kulübede bekliyor"} · ${sureYaz(Date.now()-k.ts)}</small></div><button class="btn ana" data-teslim="${k.id}">Teslim edildi</button></div>`).join("") || `<div class="bos">Bekleyen kargo yok</div>`}</div>
+  <h3 style="margin-top:18px">✅ Bugün teslim edilenler</h3><div class="liste">${V.kargo.filter(k=>k.durum==="teslim").map(k=>`<div class="satir"><span style="font-size:22px">✅</span><div class="bil"><b>${esc(k.firma)} → ${k.blok}/${k.daire}</b><small>teslim edildi</small></div></div>`).join("") || `<div class="bos">—</div>`}</div></section>`;
+
+function duyuruCiz(){ const t = V.duyuru.map(d=>`📣 ${d.metin} — ${d.kim}`).join("      •      "); const e = $("#duyuru span"); if (e && e.dataset.t !== t){ e.dataset.t = t; e.textContent = t; } $("#duyuru").style.display = t ? "" : "none"; }
 function ciz(sekmeDegisti){
-  sekCiz();
+  sekCiz(); rayCiz(); nobetCip(); duyuruCiz();
+  if (V.sekme === "kayit" && !sekmeDegisti){ const k = document.querySelector("#ana .kpi"); if (k) k.outerHTML = kpi(); kayitYenile(); return; }
   const a = $("#ana"); const kaydir = sekmeDegisti ? 0 : scrollY;
   const odak = document.activeElement && document.activeElement.id; const deger = {}; a.querySelectorAll("input,select").forEach(i => { if (i.id) deger[i.id] = i.type==="checkbox" ? i.checked : i.value; });
   if (!sekmeDegisti && odak && ["fPlaka","fAd","fDaire","sPlaka","pAra","yPlaka","yNeden"].includes(odak)) return;   // yazarken ekranı yenileme
@@ -367,9 +603,21 @@ function ciz(sekmeDegisti){
 }
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.hane){ V.f.hane = b.dataset.hane; const i = $("#fHane"); if (i) i.value = V.f.hane; kayitYenile(); (OZEL.includes(V.f.hane) ? $("#fAd") : $("#fDaire"))?.focus(); return; }
+  if (b.dataset.mod){ V.f.mod = b.dataset.mod; kayitYenile(); return; }
+  if (b.dataset.ktip){ V.f.tip = b.dataset.ktip; const a = $("#fAd"); if (a) a.placeholder = V.f.tip==="kargo"?"Kargo firması":"Ziyaretçinin adı"; kayitYenile(); return; }
+  if (b.dataset.eslestir){ const x = V.beklenen.find(y=>y.id==b.dataset.eslestir); if (x){ V.f.hane = x.blok; V.f.daire = String(x.daire); if (x.plaka) V.f.plaka = x.plaka; ["fHane","fDaire","fPlaka"].forEach(id=>{ const i=$("#"+id); if(i) i.value = {fHane:V.f.hane,fDaire:V.f.daire,fPlaka:V.f.plaka}[id]; }); kayitYenile(); } return; }
+  if (b.dataset.phane){ const [h,d] = b.dataset.phane.split("|"); $("#palet").classList.remove("g"); V.sekme = "kayit"; V.f.hane = h; V.f.daire = d; ciz(true); setTimeout(()=>$("#fAd")?.focus(),30); return; }
+  if (b.dataset.duyurusil !== undefined){ V.duyuru.splice(+b.dataset.duyurusil, 1); ciz(); return; }
+  if (b.dataset.act === "plakaCek") return plakaCek();
+  if (b.dataset.act === "kaydet") return kaydet();
+  if (b.dataset.act === "temizle") return temizle();
+  if (b.dataset.act === "devret") return devretAc();
+  if (b.dataset.act === "devretOnay"){ const not = $("#dNot").value.trim(); if (not) V.duyuru.unshift({metin:`Devir notu (${V.nobet.ad}): ${not}`, kim:"Vardiya"}); $("#modal").classList.remove("g"); V.nobet = null; bildir("Vardiya devredildi"); nobetEkrani(); return; }
+  if (b.dataset.act === "topluKapat"){ const n = V.iceride.filter(i=>Date.now()-i.giris>12*36e5).length; V.iceride = V.iceride.filter(i=>Date.now()-i.giris<=12*36e5); bildir(`${n} kayıt kapatıldı · not: “çıkış görülmedi, toplu kapatıldı”`); ciz(); return; }
   if (b.dataset.sim){ const s = b.dataset.sim; let o = olayUret(Date.now()); let n = 0; while (o.sonuc !== s && n++ < 200) o = olayUret(Date.now());
     if (s === "beklenen" && o.sonuc !== "beklenen"){ const p = plakaUret(); V.beklenen.unshift({id:Date.now(), plaka:p, blok:"A3", daire:12, tip:"misafir", saat:Date.now()}); o = {...olayUret(Date.now()), plaka:p, sonuc:"beklenen", blok:"A3", daire:12, beklenenId:V.beklenen[0].id, yon:"giris"}; }
-    o.kapi = "ana"; yeniOlay(o); return; }
+    o.kapi = V.kapi; yeniOlay(o); return; }
   if (b.dataset.coz) return cozAc(b.dataset.coz);
   if (b.dataset.tip){ V.tip = b.dataset.tip; ciz(); return; }
   if (b.dataset.teslim){ const k = V.kargo.find(x=>x.id===b.dataset.teslim); k.durum = "teslim"; sakinBildir("📦 Kargonuz teslim edildi", `${k.firma} · ${saatYaz(Date.now())}`); bildir("Kargo teslim edildi"); ciz(); return; }
@@ -378,8 +626,15 @@ document.addEventListener("click", e => {
   if (b.dataset.onay){ const a = V.sakinArac.find(x=>x.plaka===b.dataset.onay); a.onay = true; sakinBildir("✅ Aracınız onaylandı", `${a.plaka} artık kapıda tanınacak`); bildir("Araç onaylandı"); ciz(); return; }
   if (b.dataset.yasakkaldir){ V.yasak = V.yasak.filter(y=>y.plaka!==b.dataset.yasakkaldir); bildir("Yasaklı listeden çıkarıldı"); ciz(); return; }
 });
-document.addEventListener("input", e => { if (e.target.id === "pAra") $("#pListe").innerHTML = plakaListe(e.target.value); if (e.target.id==="fPlaka"||e.target.id==="sPlaka"||e.target.id==="yPlaka") e.target.value = e.target.value.toUpperCase(); });
-document.addEventListener("change", e => { if (e.target.id === "maske"){ V.maske = e.target.checked; ciz(); } if (e.target.id === "saklama") V.saklama = +e.target.value; });
+document.addEventListener("input", e => {
+  const id = e.target.id;
+  if (id === "fHane"){ const v = e.target.value.toUpperCase().replace(/\s/g,""); e.target.value = v; const m = HANELER.find(h=>h===v); V.f.hane = m || ""; kayitYenile(); if (m && !OZEL.includes(m) && v.length===2) $("#fDaire")?.focus(); return; }
+  if (id === "fDaire"){ e.target.value = e.target.value.replace(/\D/g,"").slice(0,3); V.f.daire = e.target.value; kayitYenile(); return; }
+  if (id === "fAd"){ V.f.ad = e.target.value; return; }
+  if (id === "fNot"){ V.f.not = e.target.value; return; }
+  if (id === "fPlaka"){ e.target.value = e.target.value.toUpperCase(); V.f.plaka = e.target.value; V.f.kaynak = null; const be = V.beklenen.find(x=>x.plaka===plakaNorm(V.f.plaka)); if (be && !V.f.hane){ V.f.hane = be.blok; V.f.daire = String(be.daire); $("#fHane").value = be.blok; $("#fDaire").value = be.daire; } kayitYenile(); return; }
+  if (id === "paletAra"){ paletAra(e.target.value); return; } if (e.target.id === "pAra") $("#pListe").innerHTML = plakaListe(e.target.value); if (e.target.id==="fPlaka"||e.target.id==="sPlaka"||e.target.id==="yPlaka") e.target.value = e.target.value.toUpperCase(); });
+document.addEventListener("change", e => { if (e.target.id === "fBildir") V.f.bildir = e.target.checked; if (e.target.id === "maske"){ V.maske = e.target.checked; ciz(); } if (e.target.id === "saklama") V.saklama = +e.target.value; });
 document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target;
   if (f.id === "kayitForm"){ const p = $("#fPlaka").value.trim().toUpperCase(), d = +$("#fDaire").value, bl = $("#fBlok").value, ad = $("#fAd").value.trim();
@@ -390,6 +645,7 @@ document.addEventListener("submit", e => {
     if (p) V.olay.unshift({id:"m"+Date.now(), ts:Date.now(), kapi:"ana", yon:"giris", plaka:p, sonuc: V.tip==="misafir"?"misafir":"servis", blok:bl, daire:d, aciklama:ad||V.tip, guven:100});
     bildir(`Kaydedildi · ${bl}/${d}${$("#fBildir").checked?" · sakine bildirildi":""}`); f.reset(); $("#fHata").textContent = ""; ciz(true); return; }
   if (f.id === "sakinForm"){ const p = $("#sPlaka").value.trim().toUpperCase(), dk = +$("#sSaat").value; V.beklenen.unshift({id:Date.now(), plaka:p, blok:"A3", daire:12, tip:"misafir", saat:Date.now()+dk*6e4, kaynak:"sakin"}); sakinBildir("📅 Güvenliğe bildirildi", `${p||"Plakasız misafir"} · ${dk} dk içinde`); bildir("Sakin misafir bildirdi · Beklenen listesinde"); ciz(true); return; }
+  if (f.id === "duyuruForm"){ const m = $("#dMetin").value.trim(); if (!m) return; V.duyuru.unshift({metin:m, hane:$("#dHane").value.trim().toUpperCase()||undefined, daire:+$("#dDaire").value||undefined, kim:V.nobet?V.nobet.ad:"Teknisyen"}); bildir("Duyuru eklendi"); ciz(); return; }
   if (f.id === "yasakForm"){ const p = $("#yPlaka").value.trim().toUpperCase(); if (!p) return; V.yasak.unshift({plaka:p, neden:$("#yNeden").value.trim()||"Yönetim kararı", tarih:new Date().toLocaleDateString("tr-TR")}); bildir("Yasaklıya eklendi"); ciz(); return; }
   if (f.id === "cozForm"){ const o = V.olay.find(x=>x.id===f.dataset.id), sec = f.dataset.sec, not = ($("#cNot")||{}).value || "";
     o.durum = "cozuldu"; o.not = {misafir:"Misafir olarak kaydedildi", servis:"Servis/kargo", sakin:"Sakin aracı · yönetim onayına gönderildi", yasak:"Yasaklıya eklendi", not:not||"Kontrol edildi"}[sec] + (not && sec!=="not" ? " · " + not : "");
@@ -405,13 +661,35 @@ function cozAc(id){ const o = V.olay.find(x=>x.id===id); const m = $("#modalIc")
   m.querySelectorAll("[data-sec]").forEach(b => b.onclick = () => { const sec = b.dataset.sec, blokGerek = ["misafir","servis","sakin"].includes(sec);
     m.innerHTML = `<h4>${plaka(o.plaka,true)}</h4><form id="cozForm" data-id="${o.id}" data-sec="${sec}" class="form" style="margin-top:14px">${blokGerek?`<label>Blok<select id="cBlok">${BLOKLAR.map(b=>`<option>${b}</option>`).join("")}</select></label><label>Daire<input id="cDaire" type="number" min="1" max="60" placeholder="12"></label>`:""}<label class="tam">Not<input id="cNot" placeholder="${sec==="yasak"?"Neden?":"İsteğe bağlı"}"></label><button class="btn ana tam" style="padding:13px">Kaydet ve kapat</button></form>`; });
   $("#modal").classList.add("g"); }
+
+document.addEventListener("keydown", e => {
+  if ($("#uyg").hidden) return;
+  const palet = $("#palet").classList.contains("g"), modal = $("#modal").classList.contains("g");
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k"){ e.preventDefault(); palet ? $("#palet").classList.remove("g") : paletAc(); return; }
+  if (e.key === "Escape"){ if (palet){ $("#palet").classList.remove("g"); return; } if (modal){ $("#modal").classList.remove("g"); return; } if ($("#alarm").classList.contains("g")){ $("#alarm").classList.remove("g"); return; } if (V.sekme === "kayit"){ e.preventDefault(); temizle(); $("#fHane")?.focus(); } return; }
+  if (palet || modal) return;
+  if (e.altKey && /^[1-9]$/.test(e.key)){ const s = SEK[+e.key-1]; if (s){ e.preventDefault(); V.sekme = s[0]; ciz(true); } return; }
+  if (["F2","F4","F8","F9"].includes(e.key)){ e.preventDefault(); if (V.sekme !== "kayit"){ V.sekme = "kayit"; ciz(true); }
+    if (e.key === "F2"){ V.f.tip = "kargo"; kayitYenile(); $("#fAd")?.focus(); }
+    if (e.key === "F4"){ V.f.mod = "yaya"; kayitYenile(); }
+    if (e.key === "F8"){ V.f.mod = "motor"; kayitYenile(); }
+    if (e.key === "F9") plakaCek();
+    return; }
+  if (e.key === "Enter" && V.sekme === "kayit" && e.target.closest && e.target.closest("#kayitAlan") && e.target.tagName !== "TEXTAREA" && e.target.tagName !== "BUTTON"){ e.preventDefault(); kaydet(); }
+});
+$("#araBtn").onclick = paletAc;
+$("#palet").onclick = e => { if (e.target.id === "palet") $("#palet").classList.remove("g"); };
 $("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.remove("g"); };
 $("#ses").onclick = () => { V.sesAcik = !V.sesAcik; $("#ses").textContent = V.sesAcik ? "🔔" : "🔕"; if (V.sesAcik) bip(660,.08); };
 try { const t = localStorage.getItem("bz1-giris-tema"); if (t) document.documentElement.dataset.theme = t; } catch(e){}
 $("#tema").onclick = () => { const r = document.documentElement, y = r.dataset.theme === "light" ? "dark" : "light"; r.dataset.theme = y; try { localStorage.setItem("bz1-giris-tema", y); } catch(e){} };
 
-function baslat(){
-  $("#kilit").hidden = true; $("#uyg").hidden = false; ciz(true); requestAnimationFrame(kameraCiz);
+let BASLADI = false;
+function baslat(){ $("#kilit").hidden = true; if (V.nobet){ $("#uyg").hidden = false; return; } nobetEkrani(); }
+function uygBaslat(){
+  ciz(true); setTimeout(() => $("#fHane")?.focus(), 50); if (BASLADI) return; BASLADI = true; requestAnimationFrame(kameraCiz);
+  for (let i=0;i<8;i++){ turnikeUret(); V.turnike[0].ts -= (8-i)*95e3; }
+  (function tdongu(){ setTimeout(() => { turnikeUret(); if (innerWidth >= 1250 || V.sekme==="kapi") rayCiz(); tdongu(); }, 3500 + Math.random()*4500); })();
   setInterval(() => { $("#saat").textContent = new Date().toLocaleTimeString("tr-TR"); }, 1000);
   (function dongu(){ setTimeout(() => { if (document.visibilityState === "visible" && !$("#modal").classList.contains("g")) yeniOlay(); dongu(); }, 5000 + Math.random()*5000); })();
   setInterval(() => { if (V.sekme === "iceride" || V.sekme === "kapi") ciz(); }, 30000);
@@ -428,8 +706,8 @@ function baslat(){
     $("#kilitForm").onsubmit = async e => { e.preventDefault(); $("#kHata").textContent = ""; try { await au.signInWithEmailAndPassword(auth, $("#kE").value.trim(), $("#kS").value); } catch(_){ $("#kHata").textContent = "E-posta veya şifre hatalı."; } };
     au.onAuthStateChanged(auth, u => {
       const ok = u && !u.isAnonymous && TEKNISYEN.includes((u.email||"").toLowerCase());
-      if (ok){ if ($("#uyg").hidden) baslat(); }
-      else { $("#uyg").hidden = true; $("#kilit").hidden = false; $("#kilitYazi").textContent = u && !u.isAnonymous ? "Bu bölüm şimdilik yalnızca teknisyende açık." : "Teknisyen hesabınla giriş yap."; }
+      if (ok){ if ($("#uyg").hidden && $("#nobetEk").hidden) baslat(); }
+      else { $("#uyg").hidden = true; $("#nobetEk").hidden = true; $("#kilit").hidden = false; $("#kilitYazi").textContent = u && !u.isAnonymous ? "Bu bölüm şimdilik yalnızca teknisyende açık." : "Teknisyen hesabınla giriş yap."; }
     });
   } catch(e){ $("#kilitYazi").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; }
 })();
