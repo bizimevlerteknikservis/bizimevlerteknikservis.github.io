@@ -1118,6 +1118,13 @@ const MALZEME_LISTE = {
   "Güvenlik": ["El feneri / şarj","Pil","Telsiz / şarj aleti","Yağmurluk / mont","Reflektörlü yelek","Düdük","Nöbet defteri / kalem","Kulübe ısıtıcı / fan","Ampul","Diğer malzeme"],
   [BAHCIVAN]: ["Hortum / bağlantı parçası","Gübre","Tohum / fide / çiçek","Zirai ilaç","Budama makası / testere","Tırmık / kürek / el aleti","Çim biçme yakıtı / yağ","Misina","Eldiven","Diğer malzeme"]
 };
+/* Otomatik (sensörlü) dış kapılar */
+const OTO_KAPI = ["Otomatik kapı açılmıyor","Otomatik kapı kapanmıyor / açık kalıyor","Sensör algılamıyor / geç algılıyor","Kapı kendi kendine açılıp kapanıyor","Kapı takılıyor / yavaş açılıyor","Kapıdan ses / gürültü geliyor","Kapı camı kırık / çatlak","Kapı rayı / alt kılavuz çıkmış","Elektrik kesilince kapı açık / kapalı kaldı"];
+/* Arıza listesi başlıklı gruplar halinde (personel formu) */
+const PGRUP = {
+  p_kapi: [["🚪 Otomatik (sensörlü) dış kapı", x => OTO_KAPI.includes(x)], ["🔑 Diğer kapı / kilit", x => !OTO_KAPI.includes(x)]],
+  p_asansor: [["🛗 Asansör arızası · asansör firmasına bildirilir", x => !KABIN_ARIZA.includes(x) && x !== "Diğer"], ["🔧 Kabin içi donanım · site teknik servisine gider", x => KABIN_ARIZA.includes(x) || x === "Diğer"]]
+};
 /* Asansör kabini içindeki donanım arızaları asansör firmasına (Omak / Tesis) gitmez; site teknik servisine "Asansör kabini" olarak düşer */
 const KABIN_ARIZA = ["Tablet arızalı","İnterkom çalışmıyor","Kabin kamerası kırık / görüntü yok","Ekran kırık","Kabin lambası yanmıyor","Tutunma kolu çıkmış / gevşek","Ayna kırık / çatlak","Kabin duvarı / zemini hasarlı"];
 const pAriza = (cat, rol) => cat === "p_malzeme" && MALZEME_LISTE[rol] ? MALZEME_LISTE[rol] : PARIZA[cat];
@@ -1137,7 +1144,7 @@ const PKAT = [
 ];
 const PARIZA = {
   p_isik:   ["Kat lambası yanmıyor","Merdiven otomatiği çalışmıyor","Giriş / dış aydınlatma yanmıyor","Otopark lambası yanmıyor","Acil çıkış lambası arızalı","Pano / priz arızası","Diğer"],
-  p_kapi:   ["Kapı kolu kopmuş","Bina giriş kapısı kapanmıyor","Kapı hidroliği bozuk","Yangın kapısı arızalı","Kilit / kart okuyucu bozuk","Otopark kapısı / bariyer arızalı","Diğer"],
+  p_kapi:   [...OTO_KAPI, "Kapı kolu kopmuş","Bina giriş kapısı kapanmıyor","Kapı hidroliği bozuk","Yangın kapısı arızalı","Kilit / kart okuyucu bozuk","Otopark kapısı / bariyer arızalı","Diğer"],
   p_asansor:["Asansör çalışmıyor / servis dışı","Asansör kapısı arızalı","Katta düzgün durmuyor","Kat / kabin butonu bozuk","Asansörde ses / sarsıntı","Acil alarm butonu çalışmıyor",
              "Tablet arızalı","İnterkom çalışmıyor","Kabin kamerası kırık / görüntü yok","Ekran kırık","Kabin lambası yanmıyor","Tutunma kolu çıkmış / gevşek","Ayna kırık / çatlak","Kabin duvarı / zemini hasarlı","Diğer"],
   p_kabin:  ["Tablet arızalı","İnterkom çalışmıyor","Kabin kamerası kırık / görüntü yok","Ekran kırık","Kabin lambası yanmıyor","Tutunma kolu çıkmış / gevşek","Ayna kırık / çatlak","Kabin duvarı / zemini hasarlı","Diğer"],
@@ -2936,7 +2943,9 @@ const SES_SOZ = {
   p_isik: {k:["lamba","ampul","ışık","isik","aydınlatma","otomatik","priz","sigorta","pano","elektrik","karanlık"], i:{
     "Kat lambası yanmıyor":["kat lamba","koridor","kat ışı"], "Merdiven otomatiği çalışmıyor":["otomatik","merdiven ışı","merdiven lamba","merdiven"],
     "Giriş / dış aydınlatma yanmıyor":["giriş","dış","kapı önü","bina önü"], "Otopark lambası yanmıyor":["otopark"], "Acil çıkış lambası arızalı":["acil"], "Pano / priz arızası":["priz","pano","sigorta","kablo"]}},
-  p_kapi: {k:["kapı","kapi","kilit","kol","menteşe","hidrolik","bariyer","kart","anahtar"], i:{
+  p_kapi: {k:["kapı","kapi","kilit","kol","menteşe","hidrolik","bariyer","kart","anahtar","sensör","sensor","fotosel","otomatik kapı"], i:{
+    "Otomatik kapı açılmıyor":["otomatik kapı açılmıyor","kapı açılmıyor","açılmıyor"], "Otomatik kapı kapanmıyor / açık kalıyor":["otomatik kapı kapanmıyor","açık kaldı"], "Sensör algılamıyor / geç algılıyor":["sensör","sensor","fotosel","algılamıyor","görmüyor"],
+    "Kapı kendi kendine açılıp kapanıyor":["kendi kendine","kendiliğinden"], "Kapı takılıyor / yavaş açılıyor":["takılıyor","yavaş"], "Kapı camı kırık / çatlak":["camı","cam kırık"], "Kapı rayı / alt kılavuz çıkmış":["ray","kılavuz"],
     "Kapı kolu kopmuş":["kolu","kol "], "Bina giriş kapısı kapanmıyor":["kapanmıyor","açık kalıyor"], "Kapı hidroliği bozuk":["hidrolik","çarpıyor","sert"],
     "Yangın kapısı arızalı":["yangın kapı"], "Kilit / kart okuyucu bozuk":["kilit","kart","şifre","anahtar"], "Otopark kapısı / bariyer arızalı":["bariyer","otopark kapı"]}},
   p_asansor: {k:["asansör","asansor"], i:{
@@ -3112,9 +3121,8 @@ function vPersonelIc(){
   ${p.kod || p.kayitli ? sesKart() : ""}
   <section class="step"><h2><span>1</span>Ne oldu, ne lazım?</h2>
     <div class="cats">${PKAT.filter(k => rolKat(p.rol, k)).map(k => `<button class="cat" data-act="pCat" data-v="${k.id}" aria-pressed="${p.cat===k.id}"><svg viewBox="0 0 24 24">${k.ic}</svg>${k.ad}</button>`).join("")}</div>
-    ${p.cat === "p_asansor" ? (() => { const L = pAriza(p.cat, p.rol), b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}">${esc(x)}</button>`;
-        return `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:8px 0 2px">🛗 Asansör arızası · asansör firmasına bildirilir</div><div class="issues">${L.filter(x => !KABIN_ARIZA.includes(x) && x !== "Diğer").map(b).join("")}</div>
-          <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:12px 0 2px">🔧 Kabin içi donanım · site teknik servisine gider</div><div class="issues">${L.filter(x => KABIN_ARIZA.includes(x) || x === "Diğer").map(b).join("")}</div>`; })()
+    ${p.cat && PGRUP[p.cat] ? (() => { const L = pAriza(p.cat, p.rol), b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}">${esc(x)}</button>`;
+        return PGRUP[p.cat].map(([bas, f], i) => `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:${i ? 12 : 8}px 0 2px">${bas}</div><div class="issues">${L.filter(f).map(b).join("")}</div>`).join(""); })()
       : p.cat ? `<div class="issues" style="margin-top:6px">${pAriza(p.cat, p.rol).map(x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
   </section>
   <section class="step"><h2><span>2</span>${p.cat==="p_malzeme" ? "Nereye lazım?" : "Nerede?"}</h2>
