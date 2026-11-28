@@ -1063,7 +1063,9 @@ document.addEventListener("scroll", () => { const u = document.querySelector(".u
 function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; if (V.oturum){ ortakCek(false); uygCiz(); } else { if (V.talep) V.g.adim = "bekliyor"; girisCiz(); } }
 /* ---------------- yetki: şimdilik yalnızca teknisyen önizler ---------------- */
 (async function kapi(){
-  const cfg = window.FB_CONFIG; if (!cfg){ baslat(); return; }
+  /* Deneme sürümü: e-posta kapısı yok; sakin gibi doğrudan telefon numarasıyla giriş ekranı açılır. Veriler örnektir.
+     Canlıda giriş, yönetimin sakin listesi + SMS koduyla yapılır (postacı). */
+  const DENEME_ACIK = true; const cfg = window.FB_CONFIG; if (DENEME_ACIK || !cfg){ baslat(); return; }
   $("#kilit").hidden = false; $("#kilitYazi").textContent = "Kontrol ediliyor…";
   try {
     const U = "https://www.gstatic.com/firebasejs/10.12.2/";
