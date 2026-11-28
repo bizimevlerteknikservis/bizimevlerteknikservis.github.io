@@ -164,6 +164,18 @@ nav.tab em{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:
 .kilit{max-width:400px;margin:14vh auto;padding:26px;text-align:center}
 .kilit input{width:100%;margin-top:10px;border:1.5px solid var(--line2);border-radius:12px;padding:12px;font-size:16px;background:var(--surface)}
 [hidden]{display:none!important}
+.zsec{display:grid;gap:8px;margin:-4px 0 14px}
+.zsec button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surface)}
+.zsec button i{width:20px;height:20px;border-radius:50%;border:2px solid var(--line2);flex:none;display:grid;place-items:center}
+.zsec button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.zsec button[aria-pressed="true"] i{border-color:var(--accent)}.zsec button[aria-pressed="true"] i::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.zsec button div{flex:1;min-width:0}.zsec b{display:block;font-size:15px}.zsec small{display:block;color:var(--muted);font-size:13px}
+.ucret-bilgi{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--accent-soft);color:var(--ink2);font-size:13.5px;margin-bottom:16px;line-height:1.45}
+.ucret-bilgi svg{flex:none;margin-top:1px;color:var(--accent)}.ucret-bilgi b{color:var(--ink)}
+.ucret-bilgi.yesil{background:var(--ok-soft)}.ucret-bilgi.yesil svg{color:var(--ok)}
+.ucret-k{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:var(--warn-soft);color:var(--ink2);font-size:13.5px;line-height:1.45;margin-bottom:16px}
+.ucret-k>svg{flex:none;color:var(--warn);margin-top:1px}.ucret-k b{display:block;color:var(--ink)}.ucret-k span{display:block}
+.ucret-k label{display:flex;align-items:center;gap:8px;margin-top:10px;font-weight:600;color:var(--ink)}.ucret-k input{width:20px;height:20px;accent-color:var(--accent)}
 /* hızlı bildirim */
 .hizli{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:4px 12px 14px}
 .hizli button{border:1px solid var(--line);background:var(--sunk);border-radius:14px;padding:12px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:7px;font:600 12px/1.2 var(--font);color:var(--ink2)}
@@ -448,9 +460,9 @@ const V = {
   bildirim:[{ik:"package", b:"Kargonuz kulübede", s:"Yurtiçi Kargo · teslim kodu 4821", ts:s0-35*6e4, okundu:false}],
   rzYer:"hali", rzGun:0, rzSaat:null,
   ariza:[
-    {id:"a1", no:"A-2417", kat:"su", baslik:"Banyo lavabo gideri tıkalı", yer:"daire", konum:"", aciklama:"Su çok yavaş gidiyor, iki gündür böyle.", zaman:"Öğleden sonra", foto:[], ts:s0-5*36e5, durum:"atandi",
+    {id:"a1", no:"A-2417", kat:"su", baslik:"Banyo lavabo gideri tıkalı", yer:"daire", konum:"", aciklama:"Su çok yavaş gidiyor, iki gündür böyle.", zk:"ogle", zaman:"Öğleden sonra · 13:00–17:30", ucretli:false, foto:[], ts:s0-5*36e5, durum:"atandi",
      gecmis:[{d:"alindi", ts:s0-5*36e5}, {d:"atandi", ts:s0-4*36e5, not:"Bugün 14:00–17:00 arası dairenize gelinecek"}], puan:null},
-    {id:"a2", no:"A-2391", kat:"elektrik", baslik:"Kat koridorunda lamba yanmıyor", yer:"ortak", konum:"A3 Blok · 3. kat koridoru", aciklama:"", zaman:"", foto:[], ts:s0-3*864e5, durum:"cozuldu",
+    {id:"a2", no:"A-2391", kat:"elektrik", baslik:"Kat koridorunda lamba yanmıyor", yer:"ortak", konum:"A3 Blok · 3. kat koridoru", aciklama:"", zk:"", zaman:"", ucretli:false, foto:[], ts:s0-3*864e5, durum:"cozuldu",
      gecmis:[{d:"alindi", ts:s0-3*864e5}, {d:"atandi", ts:s0-3*864e5+40*6e4}, {d:"calisiyor", ts:s0-2*864e5}, {d:"cozuldu", ts:s0-2*864e5+50*6e4, not:"Armatür değiştirildi"}], puan:null}],
   arizaId:null, arizaFoto:[], arizaPuan:0,
   hizli:[],
@@ -694,7 +706,7 @@ S.duyuru = () => `${ustBar("Duyurular","","daha")}<main><section class="kart">${
   <section class="kart ic anket"><div style="font-weight:700;display:flex;gap:8px;align-items:center">${ic("chart",1)} Anket</div><div style="margin-top:8px;font-weight:600">${esc(V.anket.soru)}</div>${anketCiz()}</section></main>`;
 S.acil = () => `${ustBar("Acil ve rehber","","daha")}<main>
   <section class="kart ic" style="background:var(--bad-soft);border-color:transparent"><div style="display:flex;gap:12px;align-items:center"><span style="color:var(--bad)">${ic("siren")}</span><div><b>Güvenliği çağır</b><div class="not">Nöbetteki görevliye dairenizle birlikte haber gider.</div></div></div><button class="bt tehlike" style="margin-top:14px" data-cagir>Güvenliği çağır</button></section>
-  <section class="kart">${[["shield","Güvenlik kulübesi","7/24"],["wrench","Teknik servis","Hafta içi 08:30–17:30"],["building","Site yönetimi","Hafta içi 09:00–18:00"],["siren","Acil çağrı merkezi","112"],["zap","Elektrik arıza (BEDAŞ)","186"],["drop","Doğalgaz acil (İGDAŞ)","187"]].map(([i,a,b])=>`<div class="satir"><span class="ik">${ic(i,1)}</span><div class="m"><b>${a}</b><small>${b}</small></div><button class="bt ikincil kucuk" data-ara="${a}">${ic("phone",1)} Ara</button></div>`).join("")}</section>
+  <section class="kart">${[["shield","Güvenlik kulübesi","7/24"],["wrench","Teknik servis","Hafta içi 08:30–17:30 · sonrası daire işleri ücretli"],["building","Site yönetimi","Hafta içi 09:00–18:00"],["siren","Acil çağrı merkezi","112"],["zap","Elektrik arıza (BEDAŞ)","186"],["drop","Doğalgaz acil (İGDAŞ)","187"]].map(([i,a,b])=>`<div class="satir"><span class="ik">${ic(i,1)}</span><div class="m"><b>${a}</b><small>${b}</small></div><button class="bt ikincil kucuk" data-ara="${a}">${ic("phone",1)} Ara</button></div>`).join("")}</section>
   <p class="not" style="text-align:center">Deneme modunda arama yapılmaz.</p></main>`;
 S.yaz = () => `${ustBar("Yönetime yaz","","daha")}<main><section class="kart ic"><form id="yazForm">
   <div class="secim" id="yTur" style="margin-bottom:16px">${["Öneri","Şikâyet","Teşekkür","Soru"].map((t,i)=>`<button type="button" data-yt="${t}" aria-pressed="${i===0}">${t}</button>`).join("")}</div>
@@ -713,10 +725,15 @@ S.bildirim = () => { V.bildirim.forEach(b=>b.okundu=true); return `${ustBar("Bil
    ====================================================================== */
 const KAT = { su:{ad:"Su / tesisat", ik:"drop"}, elektrik:{ad:"Elektrik", ik:"zap"}, kapi:{ad:"Kapı / kilit", ik:"key"}, asansor:{ad:"Asansör", ik:"lift"}, ortak:{ad:"Ortak alan", ik:"tree"}, diger:{ad:"Diğer", ik:"wrench"} };
 const ASIRA = ["alindi","atandi","calisiyor","cozuldu"];
+/* Ücret kuralı: ortak alan her saatte ücretsiz; daire içi işler mesai (08:30–17:30) içinde ücretsiz, 17:30'dan sonra ücretli. */
+const MESAI = {bas:8*60+30, bit:17*60+30};
+const ZAMAN = { fark:{ad:"Fark etmez", s:"Mesai içinde, ilk uygun saat", ucretli:false}, sabah:{ad:"Sabah", s:"08:30–12:00", ucretli:false}, ogle:{ad:"Öğleden sonra", s:"13:00–17:30", ucretli:false}, aksam:{ad:"Akşam", s:"17:30 sonrası", ucretli:true} };
+const mesaiDisi = () => { const d = new Date(), m = d.getHours()*60 + d.getMinutes(); return m < MESAI.bas || m >= MESAI.bit; };
+const ucretRozet = a => a.yer === "ortak" ? `<span class="rozet r-yesil">Ücretsiz · ortak alan</span>` : a.ucretli ? `<span class="rozet r-sari">Ücretli · mesai dışı</span>` : `<span class="rozet r-yesil">Ücretsiz · mesai içi</span>`;
 const ADURUM = { alindi:{ad:"Alındı", kisa:"Alındı", alt:"Teknik servise ulaştı"}, atandi:{ad:"Ekip atandı", kisa:"Atandı", alt:"Ziyaret zamanı planlandı"}, calisiyor:{ad:"Çalışılıyor", kisa:"Çalışılıyor", alt:"Ekip arıza üzerinde"}, cozuldu:{ad:"Çözüldü", kisa:"Çözüldü", alt:"İş tamamlandı"} };
 const ilerleme = a => { const n = ASIRA.indexOf(a.durum) + 1; return `<div class="ilerleme ${a.durum==="cozuldu"?"bitti":""}">${ASIRA.map((_,i)=>`<span class="${i<n?"d":""}"></span>`).join("")}</div>`; };
 const yildizK = n => `<span class="yildiz kucuk">${[1,2,3,4,5].map(i=>`<span class="${i<=n?"d":""}">${ic("star")}</span>`).join("")}</span>`;
-function arizaKart(a){ return `<button class="satir" data-ariza="${a.id}" style="align-items:flex-start"><span class="ik ${a.durum==="cozuldu"?"yesil":"kirmizi"}">${ic(KAT[a.kat].ik,1)}</span><div class="m"><b>${esc(a.baslik)}</b><small>${a.no} · ${a.yer==="ortak" ? esc(a.konum||"Ortak alan") : "Dairem"} · ${gunAd(a.ts)}</small>${a.durum!=="cozuldu" ? ilerleme(a) : a.puan ? `<div style="margin-top:6px">${yildizK(a.puan)}</div>` : ""}</div><span class="rozet ${a.durum==="cozuldu" ? (a.puan?"r-gri":"r-sari") : "r-mavi"}">${a.durum==="cozuldu" ? (a.puan?"Tamamlandı":"Puanla") : ADURUM[a.durum].kisa}</span></button>`; }
+function arizaKart(a){ return `<button class="satir" data-ariza="${a.id}" style="align-items:flex-start"><span class="ik ${a.durum==="cozuldu"?"yesil":"kirmizi"}">${ic(KAT[a.kat].ik,1)}</span><div class="m"><b>${esc(a.baslik)}</b><small>${a.no} · ${a.yer==="ortak" ? esc(a.konum||"Ortak alan") : "Dairem"} · ${gunAd(a.ts)}${a.ucretli?" · Ücretli":""}</small>${a.durum!=="cozuldu" ? ilerleme(a) : a.puan ? `<div style="margin-top:6px">${yildizK(a.puan)}</div>` : ""}</div><span class="rozet ${a.durum==="cozuldu" ? (a.puan?"r-gri":"r-sari") : "r-mavi"}">${a.durum==="cozuldu" ? (a.puan?"Tamamlandı":"Puanla") : ADURUM[a.durum].kisa}</span></button>`; }
 S.ariza = () => { const acik = V.ariza.filter(a=>a.durum!=="cozuldu"), biten = V.ariza.filter(a=>a.durum==="cozuldu");
   return `${ustBar("Arızalarım","", "ana")}<main>
   <button class="bt" data-yeni="ariza">${ic("plus",1)} Yeni arıza bildir</button>
@@ -731,7 +748,9 @@ S.arizaDetay = () => { const a = V.ariza.find(x=>x.id===V.arizaId); if (!a) retu
   <section class="kart ic"><div style="display:flex;gap:12px;align-items:flex-start"><span class="ik" style="width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--bad-soft);color:var(--bad);flex:none">${ic(KAT[a.kat].ik)}</span><div style="flex:1;min-width:0"><b style="font-size:17px;display:block">${esc(a.baslik)}</b><div class="not" style="margin-top:2px">${KAT[a.kat].ad} · ${a.yer==="ortak" ? esc(a.konum||"Ortak alan") : `${esc(V.oturum.blok)} Blok · Daire ${V.oturum.daire}`}</div></div><span class="rozet ${a.durum==="cozuldu"?"r-yesil":"r-mavi"}">${ADURUM[a.durum].kisa}</span></div>
     ${a.aciklama ? `<p style="margin:14px 0 0;color:var(--ink2);font-size:14.5px;line-height:1.5">${esc(a.aciklama)}</p>` : ""}
     ${a.foto.length ? `<div class="fotolar" style="margin-top:12px">${a.foto.map(f=>`<figure><img src="${f}" alt=""></figure>`).join("")}</div>` : ""}
-    ${a.zaman && a.yer==="daire" ? `<div class="not" style="margin-top:12px;display:flex;gap:6px;align-items:center">${ic("clock",1)} Uygun zaman: ${esc(a.zaman)}</div>` : ""}</section>
+    ${a.zaman && a.yer==="daire" ? `<div class="not" style="margin-top:12px;display:flex;gap:6px;align-items:center">${ic("clock",1)} Uygun zaman: ${esc(a.zaman)}</div>` : ""}
+    <div style="margin-top:12px">${ucretRozet(a)}</div>
+    ${a.ucretli && a.durum !== "cozuldu" ? `<div class="ucret-k" style="margin-top:12px">${ic("card",1)}<div><b>Mesai dışı · ücretli iş</b><span>Ücret, iş başlamadan önce size bildirilir; onayınız olmadan iş başlamaz.</span></div></div>` : ""}</section>
   <section class="kart"><div class="kbas">Durum</div>${yeniden?`<div class="uyari-k" style="margin:4px 16px 8px">${ic("repeat",1)}<span>${gunAd(yeniden.ts)} ${saat(yeniden.ts)} · sorunun devam ettiğini bildirdiniz</span></div>`:""}<ol class="adimlar">${adim}</ol></section>
   ${a.durum === "cozuldu" ? (a.puan ? `<section class="kart ic" style="text-align:center"><div class="not">Değerlendirmeniz</div><div class="yildiz" style="pointer-events:none">${[1,2,3,4,5].map(i=>`<button class="${i<=a.puan?"d":""}" tabindex="-1">${ic("star")}</button>`).join("")}</div>${a.yorum?`<p style="margin:6px 0 0;color:var(--ink2)">“${esc(a.yorum)}”</p>`:""}<p class="not" style="margin:10px 0 0">Teşekkürler, geri bildiriminiz teknik servise iletildi.</p></section>`
     : `<section class="kart ic" style="text-align:center"><b style="font-size:17px">İş nasıldı?</b><div class="not">Puanınız hizmeti iyileştirmemize yardım eder.</div>
@@ -743,7 +762,8 @@ S.arizaDetay = () => { const a = V.ariza.find(x=>x.id===V.arizaId); if (!a) retu
      <button class="bt metin" data-ilerlet="${a.id}">Deneme: teknik servis sonraki adıma geçirsin</button>`}
   </main>`; };
 function arizaFormu(){ V.arizaFoto = []; sheet(`<div class="tutamak"></div><h3>Arıza bildir</h3><p class="alt">Teknik servise doğrudan ulaşır, her adımı buradan takip edersiniz.</p>
-  <form id="arizaForm" data-kat="su" data-yer="daire" data-zaman="Her zaman">
+  <form id="arizaForm" data-kat="su" data-yer="daire" data-zaman="fark">
+  <div id="aUcretBilgi">${ucretBilgi("daire")}</div>
   <label class="alan"><span>Ne ile ilgili?</span></label><div class="secim" id="aKat" style="margin:-4px 0 16px">${Object.entries(KAT).map(([k,v],i)=>`<button type="button" data-akat="${k}" aria-pressed="${i===0}">${v.ad}</button>`).join("")}</div>
   <div id="aAsansor" hidden><div class="uyari-k">${ic("siren",1)}<span>Asansörde mahsur kalan varsa beklemeyin: <b>Acil</b> bölümünden güvenliği çağırın.</span></div></div>
   <label class="alan"><span>Nerede?</span></label><div class="secim" id="aYer" style="margin:-4px 0 12px"><button type="button" data-ayer="daire" aria-pressed="true">Dairemde</button><button type="button" data-ayer="ortak" aria-pressed="false">Ortak alanda</button></div>
@@ -751,12 +771,16 @@ function arizaFormu(){ V.arizaFoto = []; sheet(`<div class="tutamak"></div><h3>A
   <label class="alan"><span>Kısaca ne oldu?</span><div class="girdi"><input id="aBaslik" required maxlength="80" placeholder="Örn. Mutfak bataryası damlatıyor"></div></label>
   <label class="alan"><span>Açıklama <span style="color:var(--muted);font-weight:500">· isteğe bağlı</span></span><div class="girdi"><textarea id="aAcik" rows="3" style="flex:1;border:0;outline:0;background:transparent;padding:14px;resize:vertical;font-weight:500" placeholder="Ne zamandır, ne fark ettiniz?"></textarea></div></label>
   <label class="alan"><span>Fotoğraf <span style="color:var(--muted);font-weight:500">· en fazla 3</span></span></label><div class="fotolar" id="aFotolar" style="margin:-4px 0 16px"></div>
-  <div id="aZamanAlan"><label class="alan"><span>Ne zaman evdesiniz?</span></label><div class="secim" id="aZaman" style="margin:-4px 0 18px">${["Her zaman","Sabah","Öğleden sonra","Akşam"].map((t,i)=>`<button type="button" data-azaman="${t}" aria-pressed="${i===0}">${t}</button>`).join("")}</div></div>
+  <div id="aZamanAlan"><label class="alan"><span>Ne zaman evdesiniz?</span></label><div class="zsec" id="aZaman">${Object.entries(ZAMAN).map(([k,z])=>`<button type="button" data-azaman="${k}" aria-pressed="${k==="fark"}"><i></i><div><b>${z.ad}</b><small>${z.s}</small></div><span class="rozet ${z.ucretli?"r-sari":"r-yesil"}">${z.ucretli?"Ücretli":"Ücretsiz"}</span></button>`).join("")}</div>
+    <div id="aUcretOnay" class="ucret-k" hidden>${ic("card",1)}<div><b>17:30'dan sonra daire içi işler ücretlidir.</b><span>Ücret, iş başlamadan önce teknik servis tarafından size bildirilir; onayınız olmadan iş başlamaz.</span><label><input type="checkbox" id="aOnay"> Ücretli olduğunu biliyorum</label></div></div></div>
   <button class="bt">Gönder</button></form>`); fotoCiz(); }
+function ucretBilgi(yer){ return yer === "ortak"
+  ? `<div class="ucret-bilgi yesil">${ic("check",1)}<span><b>Ortak alan arızaları ücretsizdir.</b> Saat fark etmez.</span></div>`
+  : `<div class="ucret-bilgi">${ic("clock",1)}<span><b>Daire içi işler:</b> 08:30–17:30 arası ücretsiz, 17:30'dan sonra ücretli.${mesaiDisi() ? " Şu an mesai dışı; ücretsiz seçerseniz ziyaret bir sonraki mesai saatinde yapılır." : ""}</span></div>`; }
 function fotoCiz(){ const k = $("#aFotolar"); if (!k) return; k.innerHTML = V.arizaFoto.map((f,i)=>`<figure><img src="${f}" alt=""><button type="button" data-fotosil="${i}" aria-label="Kaldır">${ic("x",1)}</button></figure>`).join("") + (V.arizaFoto.length < 3 ? `<label class="fotoekle">${ic("camera",1)}Ekle<input type="file" id="aFoto" accept="image/*" multiple></label>` : ""); }
 function fotoKucult(file){ return new Promise(ok => { const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { const m = 900, o = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement("canvas"); c.width = Math.round(im.width*o); c.height = Math.round(im.height*o); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", .78)); }; im.onerror = () => ok(null); im.src = r.result; }; r.onerror = () => ok(null); r.readAsDataURL(file); }); }
 function arizaIlerlet(a){ const i = ASIRA.indexOf(a.durum); if (i >= 3) return; const d = ASIRA[i+1];
-  const not = {atandi: a.yer==="daire" ? `Ziyaret: ${a.zaman==="Akşam"?"bugün 17:00–19:00":a.zaman==="Sabah"?"yarın 09:00–12:00":"bugün 14:00–17:00"}` : "Ekip yönlendirildi", calisiyor:"Ekip yerinde", cozuldu:"İş tamamlandı"}[d];
+  const not = {atandi: a.yer==="daire" ? `Ziyaret: ${a.zk==="aksam" ? "bugün 17:30 sonrası · ücret ekip gelmeden bildirilecek" : a.zk==="sabah" ? "yarın 08:30–12:00" : mesaiDisi() ? "yarın 08:30–17:30 arası" : "bugün 13:00–17:30"}` : "Ekip yönlendirildi", calisiyor:"Ekip yerinde", cozuldu:"İş tamamlandı"}[d];
   a.durum = d; a.gecmis.push({d, ts:Date.now(), not}); bildir(d==="cozuldu"?"check":"wrench", `${a.no} · ${ADURUM[d].ad}`, `${a.baslik}${not?" · "+not:""}`, "ariza"); }
 
 /* ======================================================================
@@ -827,8 +851,8 @@ document.addEventListener("click", async e => {
   if (b.dataset.yeni === "ariza"){ arizaFormu(); return; }
   if (b.dataset.ariza){ V.arizaId = b.dataset.ariza; V.arizaPuan = 0; git("arizaDetay"); return; }
   if (b.dataset.akat){ $("#aKat").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#arizaForm").dataset.kat = b.dataset.akat; $("#aAsansor").hidden = b.dataset.akat !== "asansor"; if (["asansor","ortak"].includes(b.dataset.akat)) document.querySelector('[data-ayer="ortak"]').click(); return; }
-  if (b.dataset.ayer){ $("#aYer").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#arizaForm").dataset.yer = b.dataset.ayer; $("#aKonumAlan").hidden = b.dataset.ayer !== "ortak"; $("#aZamanAlan").hidden = b.dataset.ayer === "ortak"; return; }
-  if (b.dataset.azaman){ $("#aZaman").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#arizaForm").dataset.zaman = b.dataset.azaman; return; }
+  if (b.dataset.ayer){ $("#aYer").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#arizaForm").dataset.yer = b.dataset.ayer; $("#aKonumAlan").hidden = b.dataset.ayer !== "ortak"; $("#aZamanAlan").hidden = b.dataset.ayer === "ortak"; $("#aUcretBilgi").innerHTML = ucretBilgi(b.dataset.ayer); return; }
+  if (b.dataset.azaman){ $("#aZaman").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#arizaForm").dataset.zaman = b.dataset.azaman; $("#aUcretOnay").hidden = !ZAMAN[b.dataset.azaman].ucretli; return; }
   if (b.dataset.fotosil !== undefined){ V.arizaFoto.splice(+b.dataset.fotosil, 1); fotoCiz(); return; }
   if (b.dataset.puan){ V.arizaPuan = +b.dataset.puan; const y = $("#pYorum") ? $("#pYorum").value : ""; uygCiz(); if ($("#pYorum")) $("#pYorum").value = y; return; }
   if (b.dataset.yeniden){ const a = V.ariza.find(x=>x.id===b.dataset.yeniden); a.gecmis.push({d:"yeniden", ts:Date.now()}); a.durum = "atandi"; a.gecmis.push({d:"atandi", ts:Date.now(), not:"Ekip tekrar bakacak"}); toast("Teknik servise iletildi", "repeat"); uygCiz(); return; }
@@ -882,8 +906,9 @@ function uygSubmit(e){ const f = e.target;
   if (f.id === "bkForm"){ V.beklenenKargo.unshift({id:"bk"+Date.now(), firma:$("#bkFirma").value, not:$("#bkNot").value.trim()}); kapat(); toast("Görevli bilgilendirildi"); uygCiz(); return; }
   if (f.id === "aracForm"){ const p = $("#aPlaka").value.trim().toUpperCase(); if (!/^\d{2}\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}$/.test(p)){ toast("Plaka biçimi: 34 ABC 123", "info"); return; } V.arac.push({plaka:p, marka:$("#aMarka").value.trim(), durum:"bekliyor"}); kapat(); toast("Yönetim onayına gönderildi"); uygCiz(); return; }
   if (f.id === "arizaForm"){ const d = f.dataset, no = "A-" + (2418 + V.ariza.length);
-    const a = {id:"a"+Date.now(), no, kat:d.kat, baslik:$("#aBaslik").value.trim(), yer:d.yer, konum: d.yer==="ortak" ? $("#aKonum").value.trim() : "", aciklama:$("#aAcik").value.trim(), zaman: d.yer==="daire" ? d.zaman : "", foto:V.arizaFoto.slice(), ts:Date.now(), durum:"alindi", gecmis:[{d:"alindi", ts:Date.now()}], puan:null};
-    if (!a.baslik) return; V.ariza.unshift(a); V.arizaFoto = []; kapat(); toast(`Arıza kaydınız alındı · ${no}`); V.arizaId = a.id; git("arizaDetay");
+    const a = {id:"a"+Date.now(), no, kat:d.kat, baslik:$("#aBaslik").value.trim(), yer:d.yer, konum: d.yer==="ortak" ? $("#aKonum").value.trim() : "", aciklama:$("#aAcik").value.trim(), zk: d.yer==="daire" ? d.zaman : "", zaman: d.yer==="daire" ? `${ZAMAN[d.zaman].ad} · ${ZAMAN[d.zaman].s}` : "", ucretli: d.yer==="daire" && ZAMAN[d.zaman].ucretli, foto:V.arizaFoto.slice(), ts:Date.now(), durum:"alindi", gecmis:[{d:"alindi", ts:Date.now()}], puan:null};
+    if (!a.baslik) return; if (a.ucretli && !$("#aOnay").checked){ toast("Ücretli olduğunu onaylayın", "info"); $("#aUcretOnay").scrollIntoView({block:"center"}); return; }
+    V.ariza.unshift(a); V.arizaFoto = []; kapat(); toast(`Arıza kaydınız alındı · ${no}`); V.arizaId = a.id; git("arizaDetay");
     setTimeout(() => { if (a.durum !== "alindi") return; arizaIlerlet(a); toast(`${no} · ekip atandı`, "bell"); if (!$("#sheet").classList.contains("g")) uygCiz(); }, 12000); return; }
   if (f.id === "puanForm"){ const a = V.ariza.find(x=>x.id===V.arizaId); if (!a || !V.arizaPuan) return; a.puan = V.arizaPuan; a.yorum = $("#pYorum").value.trim(); V.arizaPuan = 0; toast("Teşekkürler, değerlendirmeniz iletildi", "star"); uygCiz(); return; }
   if (f.id === "hizliForm"){ const d = f.dataset, h = HIZ[d.tur], not = $("#hNot").value.trim();
