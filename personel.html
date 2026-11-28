@@ -782,6 +782,115 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .ses-sonuc{margin-top:12px;padding:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e3e9f2)}.ses-sonuc p{font-weight:700;margin:4px 0 8px}
 .ses-cip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ses-cip span{padding:6px 12px;border-radius:999px;background:#e8f7ee;border:1px solid #2fa36b;font-size:14px;font-weight:700;color:#14532d}
 .ses-cip span.yok{background:#fff3e0;border-color:#e8952b;color:#7a4200}
+
+/* ===== Arıza Yönetim Merkezi ===== */
+.am{--am-bg:#f4f7fb;--am-ink:#0f1b2d;--am-ink2:#41506a;--am-mut:#6b7a90;--am-line:#e3e9f1;--am-acc:#1f6fe0;font-family:var(--body)}
+.am-baslik{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 2px 12px}
+.am-baslik h2{margin:0;font:800 21px/1.2 var(--body);letter-spacing:-.02em;color:var(--am-ink)}
+.am-baslik small{display:block;color:var(--am-mut);font:500 13px var(--body);margin-top:3px}
+.am-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.am-st{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 10px 9px;border-radius:16px;background:#fff;border:1px solid var(--am-line);box-shadow:0 1px 2px rgba(15,27,45,.04);text-align:left;cursor:pointer;min-width:0}
+.am-st i{width:26px;height:26px;border-radius:9px;display:grid;place-items:center;margin-bottom:4px}
+.am-st i svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.am-st b{font:800 21px/1 var(--body);color:var(--am-ink);letter-spacing:-.02em}
+.am-st span{font:600 11.5px/1.2 var(--body);color:var(--am-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.am-st small{font:600 10.5px var(--body);color:#15803d}
+.am-st.kirmizi i{background:#fdecee;color:#e0283c}.am-st.mavi i{background:#e8f0fd;color:#1f6fe0}.am-st.mor i{background:#f0ebfd;color:#7c3aed}.am-st.yesil i{background:#e7f6ec;color:#15803d}
+.am-st[aria-pressed="true"]{border-color:#bcd2f5;box-shadow:0 0 0 3px rgba(31,111,224,.08)}
+.am-sek{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -2px 10px;padding:2px}
+.am-sek::-webkit-scrollbar{display:none}
+.am-sek button{flex:none;display:flex;align-items:center;gap:6px;height:36px;padding:0 13px;border-radius:12px;border:1px solid var(--am-line);background:#fff;color:var(--am-ink2);font:600 13.5px var(--body);cursor:pointer}
+.am-sek button em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#eef2f7;color:var(--am-mut);font:700 11.5px/20px var(--body);text-align:center}
+.am-sek button[aria-selected="true"]{background:#1f6fe0;border-color:#1f6fe0;color:#fff;box-shadow:0 6px 14px -8px rgba(31,111,224,.8)}
+.am-sek button[aria-selected="true"] em{background:rgba(255,255,255,.22);color:#fff}
+.am-ara{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:14px;background:#fff;border:1px solid var(--am-line);margin-bottom:12px}
+.am-ara svg{width:18px;height:18px;flex:none;fill:none;stroke:var(--am-mut);stroke-width:2;stroke-linecap:round}
+.am-ara input{flex:1;min-width:0;border:0;outline:0;background:transparent;font:500 15px var(--body);color:var(--am-ink);padding:0;height:42px}
+.am-grup{display:flex;align-items:center;gap:8px;margin:14px 4px 8px;font:700 12px var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--am-mut)}
+.am-grup span{font:700 11px var(--body);padding:2px 7px;border-radius:8px;background:#eef2f7;letter-spacing:0}
+.am-liste{display:flex;flex-direction:column;gap:8px}
+.am-k{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 10px 12px 12px;border-radius:18px;background:#fff;border:1px solid var(--am-line);box-shadow:0 1px 2px rgba(15,27,45,.04),0 8px 22px -18px rgba(15,27,45,.35);text-align:left;cursor:pointer;color:var(--am-ink);font:inherit}
+.am-k:active{transform:scale(.995)}
+.am-k[data-s="bekliyor"]{border-left:3px solid #1f6fe0}
+.am-k[data-s="tamamlandi"],.am-k[data-s="iptal"]{opacity:.82}
+.am-ic{position:relative;width:46px;height:46px;flex:none;border-radius:14px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c2) 18%,#fff);box-shadow:inset 0 1px 0 #fff}
+.am-ic svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.am-ic em{position:absolute;right:-5px;bottom:-5px;width:20px;height:20px;border-radius:7px;background:#0f1b2d;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
+.am-ic em svg{width:12px;height:12px;stroke-width:2.2}
+.am-ic.buyuk{width:58px;height:58px;border-radius:18px}.am-ic.buyuk svg{width:29px;height:29px}
+.am-g{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.am-ust{display:flex;align-items:center;gap:6px;min-width:0}
+.am-no{flex:1;min-width:0;font:600 12px var(--body);color:var(--am-mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em}
+.am-d{flex:none;display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;font:700 11.5px var(--body);white-space:nowrap}
+.am-d i{width:6px;height:6px;border-radius:50%;background:currentColor}
+.am-d.yeni{background:#e8f0fd;color:#1f6fe0}.am-d.isl{background:#f0ebfd;color:#7c3aed}.am-d.ok{background:#e7f6ec;color:#15803d}.am-d.iptal{background:#eef2f7;color:#6b7a90}
+.am-bas{font:700 15.5px/1.35 var(--body);color:var(--am-ink);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;letter-spacing:-.005em}
+.am-alt{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12.5px var(--body);color:var(--am-ink2)}
+.am-alt span{display:inline-flex;align-items:center;gap:4px;min-width:0;max-width:100%}
+.am-alt svg,.am-surec svg,.am-yer svg{width:14px;height:14px;flex:none;fill:none;stroke:var(--am-mut);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.am-surec{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.am-surec span{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:8px;background:#e7f6ec;color:#15803d;font:600 11.5px var(--body)}
+.am-surec svg{stroke:#15803d}
+.am-ok{align-self:center;color:#a4b0c2}.am-ok svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.am-bos{display:flex;flex-direction:column;align-items:center;gap:6px;padding:32px 16px;border-radius:18px;border:1.5px dashed var(--am-line);color:var(--am-mut);text-align:center;font:500 14px var(--body)}
+.am-bos svg{width:28px;height:28px;fill:none;stroke:#9fb0c7;stroke-width:1.8}.am-bos b{color:var(--am-ink2);font-size:15px}
+/* detay (alttan açılır) */
+.am-sheet{position:fixed;inset:0;z-index:300;background:rgba(10,20,40,.45);display:flex;align-items:flex-end;justify-content:center;animation:amFade .18s ease}
+@keyframes amFade{from{opacity:0}}@keyframes amUp{from{transform:translateY(40px);opacity:.6}}
+.am-sh{position:relative;width:min(640px,100%);max-height:92vh;overflow:auto;overscroll-behavior:contain;background:#f7f9fc;border-radius:26px 26px 0 0;padding:10px 16px calc(20px + env(safe-area-inset-bottom));animation:amUp .22s cubic-bezier(.2,.8,.2,1);color:#0f1b2d;font-family:var(--body)}
+@media (min-width:760px){ .am-sheet{align-items:center} .am-sh{border-radius:26px;max-height:88vh} }
+.am-tut{width:42px;height:5px;border-radius:3px;background:#cfd8e4;margin:0 auto 10px}
+.am-kapat{position:absolute;top:12px;right:12px;width:36px;height:36px;border-radius:12px;border:1px solid #e3e9f1;background:#fff;display:grid;place-items:center;cursor:pointer;color:#41506a}
+.am-kapat svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.am-sh-bas{display:flex;gap:14px;align-items:flex-start;padding:6px 40px 14px 0}
+.am-sh-bas>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.am-sh-bas h3{margin:0;font:800 19px/1.3 var(--body);letter-spacing:-.015em}
+.am-yer{display:inline-flex;align-items:center;gap:5px;font:600 13.5px var(--body);color:#41506a}
+.am-adim{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:14px 8px;border-radius:18px;background:#fff;border:1px solid #e3e9f1;margin-bottom:12px;position:relative}
+.am-adim div{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;position:relative;min-width:0}
+.am-adim div:not(:last-child)::after{content:"";position:absolute;top:17px;left:calc(50% + 20px);right:calc(-50% + 20px);height:2px;background:#e3e9f1}
+.am-adim div.ok:not(:last-child)::after{background:#1f6fe0}
+.am-adim i{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#eef2f7;color:#9fb0c7;position:relative;z-index:1}
+.am-adim i svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.am-adim .ok i{background:#1f6fe0;color:#fff}.am-adim .su i{box-shadow:0 0 0 4px rgba(31,111,224,.18)}
+.am-adim b{font:700 11.5px/1.2 var(--body);color:#41506a}.am-adim small{font:600 11.5px var(--body);color:#6b7a90}
+.am-iptal{display:flex;gap:8px;align-items:center;padding:12px 14px;border-radius:14px;background:#eef2f7;color:#41506a;font:600 14px var(--body);margin-bottom:12px}.am-iptal svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
+.am-bilgi{background:#fff;border:1px solid #e3e9f1;border-radius:18px;padding:4px 14px;margin-bottom:12px}
+.am-sat{display:grid;grid-template-columns:20px 104px 1fr;align-items:center;gap:10px;padding:11px 0;border-top:1px solid #eef2f7;font:500 14px var(--body)}
+.am-sat:first-child{border-top:0}
+.am-sat svg{width:18px;height:18px;fill:none;stroke:#6b7a90;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.am-sat span{color:#6b7a90}.am-sat b{font-weight:600;color:#0f1b2d;min-width:0;overflow-wrap:anywhere}
+.am-blok{display:block;background:#fff;border:1px solid #e3e9f1;border-radius:18px;padding:12px 14px;margin-bottom:12px}
+.am-blok h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:700 14px var(--body);color:#0f1b2d}
+.am-blok h4 svg{width:17px;height:17px;fill:none;stroke:#1f6fe0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.am-blok p{margin:0;font:500 15px/1.5 var(--body);color:#1f2d44;white-space:pre-wrap}
+.am-not input{width:100%;height:46px;border-radius:12px;border:1px solid #d5deea;background:#f7f9fc;padding:0 12px;font:500 15px var(--body);color:#0f1b2d;outline:0}
+.am-not input:focus{border-color:#1f6fe0;box-shadow:0 0 0 3px rgba(31,111,224,.12);background:#fff}
+.am-foto{display:flex;align-items:center;gap:10px;width:100%;height:50px;padding:0 14px;border-radius:14px;border:1px solid #e3e9f1;background:#fff;font:600 14.5px var(--body);color:#0f1b2d;cursor:pointer;margin-bottom:12px}
+.am-foto svg{width:20px;height:20px;fill:none;stroke:#1f6fe0;stroke-width:2}.am-foto span{margin-left:auto;color:#1f6fe0;font-size:13.5px}
+.am-iki{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.am-eylem{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.am-b{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 12px;border-radius:14px;border:1px solid #d5deea;background:#fff;color:#0f1b2d;font:700 14.5px var(--body);text-decoration:none;cursor:pointer;text-align:center}
+.am-b svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.am-b.ana{background:#1f6fe0;border-color:#1f6fe0;color:#fff;box-shadow:0 10px 20px -12px rgba(31,111,224,.9)}
+.am-b.wa{background:#1fa855!important;border-color:#1fa855!important;color:#fff!important}
+.am-b.sil{color:#c81e3a;border-color:#f3c9d0;background:#fff7f8}
+.am-b.sil.armed{background:#c81e3a;color:#fff;border-color:#c81e3a}
+.am-eylem .am-b.ana{grid-column:1 / -1}
+.am .as-akis,.am-blok .as-akis{margin:0}
+body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
+.am-sh h3,.am-sh h4{color:#0f1b2d!important}.am-sh{color:#0f1b2d!important}
+.am-not input{background:#f7f9fc!important;color:#0f1b2d!important;border:1px solid #d5deea!important}
+.am-ara input{background:transparent!important;color:var(--am-ink)!important;border:0!important;box-shadow:none!important}
+.am-k .am-bas{color:#0f1b2d!important}
+/* modern alt menü */
+.d-alt{left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:0;border-radius:22px;background:rgba(255,255,255,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #e3e9f1;box-shadow:0 14px 34px -14px rgba(15,27,45,.35)}
+.d-alt-ic{padding:5px}
+.d-alt a{padding:8px 0 7px;border-radius:16px;color:#6b7a90;font:600 11.5px/1 var(--body);gap:4px}
+.d-alt a svg{width:23px;height:23px}
+.d-alt a[aria-current="page"]{color:#1f6fe0;background:#eaf2fe}.d-alt a[aria-current="page"] svg{stroke:#1f6fe0}
+.d-alt a[aria-current="page"]::after{bottom:-3px;width:22px;height:3px;background:#1f6fe0}
+.d-alt em{top:2px;box-shadow:0 0 0 2px #fff}
 </style>
 <style id="masaStil">
 /* ===== Masaüstü yönetim ve operasyon merkezi (sadece ≥1100 px, yönetim/teknisyen hesapları). Telefon görünümü bu bloktan etkilenmez. ===== */
@@ -4028,7 +4137,7 @@ function vDashGovde(tech, tiles, son, isler, ayar, yeni){
       <div class="d-foto" style="background-image:url(harita-hd.jpg)"><span>${ic("pin")}Bizimevler 1</span></div>
     </a>`}
     <a class="d-canli" href="#kontrol"><b>CANLI</b><span class="d-ayr"></span>${son ? `${ic("alert","d-ui")}<span class="d-m">${esc(son.m)}</span><time>${son.t}</time>` : `<span class="d-m" style="opacity:.75">Son 24 saatte yeni arıza bildirimi yok</span>`}<i class="d-ses">${ic("ses")}</i></a>
-    ${isler ? `<section id="isler" class="d-bolum"><div class="d-bas"><h2>Arıza işleri</h2></div>${isler}</section>` : ""}
+    ${isler ? `<section id="isler" class="d-bolum">${isler.includes('class="am"') ? "" : `<div class="d-bas"><h2>Arıza işleri</h2></div>`}${isler}</section>` : ""}
     <section id="ayarlar" class="d-bolum"><div class="d-bas"><h2>Ayarlar</h2></div>
       ${bildirimKart()}
       ${ayar || ""}
@@ -4988,6 +5097,103 @@ function vRandevularim(){
           ${gecmis.length?`<div class="group-h">Geçmiş</div><div class="list">${gecmis.map(a=>fis(a,false)).join("")}</div>`:""}`;
 }
 
+
+/* ======================================================================
+   ARIZA YÖNETİM MERKEZİ (teknisyen) · kompakt kartlar + detay sayfası (alttan açılır)
+   İş mantığı aynı: tüm düğmeler mevcut eylemleri (durum, not, iptal, foto, asWa, asAdim) kullanır.
+   ====================================================================== */
+const AM_RENK = {elektrik:["#f08c00","#ffc93c"],p_isik:["#f08c00","#ffc93c"],su:["#1d6ff2","#5aa8ff"],p_su:["#1d6ff2","#5aa8ff"],kombi:["#e5482c","#ff9a5a"],kapi:["#7c3aed","#a98bfa"],p_kapi:["#7c3aed","#a98bfa"],
+  asansor:["#0e9f9a","#34d3c6"],p_asansor:["#0e9f9a","#34d3c6"],p_kabin:["#0e9f9a","#34d3c6"],p_hasar:["#e11d48","#ff6b85"],p_bahce:["#15a34a","#4ade80"],p_malzeme:["#c2620c","#f6a43a"],p_temiz:["#d1338c","#f47ec4"]};
+const amRenk = c => AM_RENK[c] || ["#475569","#94a3b8"];
+const AM_D = {bekliyor:["Yeni","yeni"], onaylandi:["İlgileniliyor","isl"], tamamlandi:["Çözüldü","ok"], iptal:["İptal","iptal"]};
+const AM_SVG = {
+  ara:'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>', pin:'<path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  kisi:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>', saat:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', foto:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  sag:'<path d="m9 6 6 6-6 6"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>', uyari:'<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  arti:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>', isl:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>', ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/>',
+  tel:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/>', etiket:'<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/>',
+  takvim:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', not:'<path d="M4 4h12l4 4v12H4z"/><path d="M8 12h8M8 16h5"/>', bina:'<path d="M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M3 21h18M8 7h4M8 11h4M8 15h4"/>'
+};
+const amIc = (k, c) => `<svg viewBox="0 0 24 24" class="${c||""}" aria-hidden="true">${AM_SVG[k]}</svg>`;
+const amZaman = ts => { if (!ts) return ""; const d = new Date(ts), b = new Date(); const s = d.toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
+  if (d.toDateString() === b.toDateString()) return "Bugün · " + s; const dun = new Date(Date.now()-864e5); if (d.toDateString() === dun.toDateString()) return "Dün · " + s;
+  return d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"}) + " · " + s; };
+const amYer = a => a.src==="personel" ? yerAd(a) : `${a.block} Blok · Daire ${a.flat}`;
+const amBaslik = a => { const t = String(a.desc || "").trim() || (a.issues||[]).join(", ") || catOf(a.cat).ad; return t; };
+const amDurum = a => { const [ad, c] = AM_D[a.status] || [a.status, "iptal"]; return `<span class="am-d ${c}"><i></i>${esc(ad)}</span>`; };
+const amArama = a => [fisNo(a), catOf(a.cat).ad, a.desc, a.name, a.rol, amYer(a), (a.issues||[]).join(" ")].join(" ").toLocaleLowerCase("tr");
+function amKart(a){
+  const k = catOf(a.cat), [c1, c2] = amRenk(a.cat), tk = a.cat === "p_asansor" ? asTesisKaydi(a) : null;
+  const surec = tk ? `<div class="am-surec">${[["Firmaya bildirildi",tk.bildirildi],["Servis geldi",tk.geldi]].filter(x=>x[1]).map(([t,v])=>`<span>${amIc("ok")}${t} · ${new Date(v).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</span>`).join("")}</div>` : "";
+  return `<button class="am-k" data-act="amDetay" data-id="${a.id}" data-s="${a.status}">
+    <span class="am-ic" style="--c:${c1};--c2:${c2}"><svg viewBox="0 0 24 24">${k.ic}</svg>${a.fotoSayi ? `<em title="Fotoğraf var">${amIc("foto")}</em>` : ""}</span>
+    <span class="am-g">
+      <span class="am-ust"><span class="am-no">${fisNo(a)} · ${esc(k.ad)}</span>${a.sample ? `<span class="am-d iptal">Örnek</span>` : ""}${amDurum(a)}</span>
+      <b class="am-bas">${esc(amBaslik(a))}</b>
+      <span class="am-alt"><span>${amIc("pin")}${esc(amYer(a))}</span><span>${amIc("kisi")}${esc(a.src==="personel" ? (a.name || a.rol || "Personel") : (a.name || "Sakin"))}</span><span>${amIc("saat")}${amZaman(a.createdAt)}</span></span>
+      ${surec}
+    </span>
+    <span class="am-ok">${amIc("sag")}</span></button>`;
+}
+function amListe(gruplar, bos){
+  const q = String(S.amAra || "").trim().toLocaleLowerCase("tr");
+  const G = gruplar.map(g => ({b:g.b, l: q ? g.l.filter(a => amArama(a).includes(q)) : g.l})).filter(g => g.l.length);
+  if (!G.length) return `<div class="am-bos">${amIc(q ? "ara" : "ok")}<b>${q ? "Aramaya uyan arıza yok" : "Bu filtrede iş yok"}</b><span>${q ? "Başka bir kelime deneyin." : bos}</span></div>`;
+  return G.map(g => `${G.length > 1 || S.filter==="acik" ? `<div class="am-grup">${esc(g.b)}<span>${g.l.length}</span></div>` : ""}<div class="am-liste">${g.l.map(amKart).join("")}</div>`).join("");
+}
+function arizaMerkez(all, gruplar, ad){
+  const say = {acik: all.filter(acik).length, yeni: all.filter(a=>a.status==="bekliyor").length, isleniyor: all.filter(a=>a.status==="onaylandi").length,
+    personel: all.filter(a=>a.src==="personel" && acik(a)).length, tamam: all.filter(a=>a.status==="tamamlandi").length, tumu: all.length};
+  const bugun = ymd(new Date()), bugunBiten = all.filter(a => a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
+  const stat = (k, i, renk, n, t, alt) => `<button class="am-st ${renk}" data-act="filtre" data-v="${k}" aria-pressed="${S.filter===k}"><i>${amIc(i)}</i><b>${n}</b><span>${t}</span>${alt ? `<small>${alt}</small>` : ""}</button>`;
+  const sek = {acik:"Açık işler", yeni:"Yeni", isleniyor:"İlgilenilen", personel:"Personelim", tamam:"Çözülen", tumu:"Tümü"};
+  const a = S.amDetay && all.find(x => x.id === S.amDetay);
+  return `<section class="am">
+    <div class="am-baslik"><div><h2>Arıza Yönetim Merkezi</h2><small>${say.acik ? `${say.acik} açık iş · en eskisi üstte` : "Açık iş yok"}</small></div></div>
+    <div class="am-stats">${stat("acik","uyari","kirmizi",say.acik,"Açık arıza")}${stat("yeni","arti","mavi",say.yeni,"Yeni")}${stat("isleniyor","isl","mor",say.isleniyor,"İlgilenilen")}${stat("tamam","ok","yesil",say.tamam,"Çözülen", bugunBiten ? `bugün ${bugunBiten}` : "")}</div>
+    <div class="am-sek" role="tablist">${Object.keys(sek).map(k=>`<button role="tab" data-act="filtre" data-v="${k}" aria-selected="${S.filter===k}">${sek[k]}<em>${say[k]}</em></button>`).join("")}</div>
+    <label class="am-ara">${amIc("ara")}<input id="amAra" type="search" placeholder="Arıza no, blok, kişi ya da kelime ara" value="${esc(S.amAra||"")}" autocomplete="off"></label>
+    <div id="amListe">${amListe(gruplar, "Sakinler ve personel arıza bildirdikçe burada görünür.")}</div>
+  </section>${a ? amDetay(a) : ""}`;
+}
+function amDetay(a){
+  const k = catOf(a.cat), [c1, c2] = amRenk(a.cat), armed = S.armed === a.id, tk = a.cat === "p_asansor" ? asTesisKaydi(a) : null;
+  const sa = v => v ? new Date(v).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"}) : "";
+  const adim = tk ? [["Bildirildi","not",a.createdAt],["Firmaya bildirildi","tel",tk.bildirildi],["Servis geldi","isl",tk.geldi],["Çözüldü","ok",tk.cozuldu || (a.status==="tamamlandi" ? a.completedAt : null)]]
+    : [["Bildirildi","not",a.createdAt],["İlgileniliyor","isl",a.onayTs || (a.status!=="bekliyor" && a.status!=="iptal" ? true : null)],["Çözüldü","ok",a.status==="tamamlandi" ? (a.completedAt || true) : null]];
+  const sonIdx = adim.reduce((m, x, i) => x[2] ? i : m, 0);
+  const satir = (i, t, v) => v ? `<div class="am-sat">${amIc(i)}<span>${t}</span><b>${v}</b></div>` : "";
+  return `<div class="am-sheet" data-act="amKapat"><div class="am-sh" role="dialog" aria-label="Arıza detayı">
+    <div class="am-tut"></div><button class="am-kapat" data-act="amKapat" aria-label="Kapat">${amIc("x")}</button>
+    <div class="am-sh-bas"><span class="am-ic buyuk" style="--c:${c1};--c2:${c2}"><svg viewBox="0 0 24 24">${k.ic}</svg></span>
+      <div><div class="am-ust"><span class="am-no">${fisNo(a)} · ${esc(k.ad)}</span>${amDurum(a)}</div><h3>${esc(amBaslik(a))}</h3><span class="am-yer">${amIc("pin")}${esc(amYer(a))}</span></div></div>
+    ${a.status === "iptal" ? `<div class="am-iptal">${amIc("x")}Bu bildirim iptal edildi</div>` : `<div class="am-adim">${adim.map((x,i)=>`<div class="${x[2] ? "ok" : ""}${i===sonIdx && a.status!=="tamamlandi" ? " su" : ""}"><i>${amIc(x[1])}</i><b>${x[0]}</b><small>${x[2] && x[2] !== true ? sa(x[2]) : x[2] ? "✓" : "—"}</small></div>`).join("")}</div>`}
+    <div class="am-bilgi">
+      ${satir("kisi","Bildiren", esc([a.name, a.src==="personel" ? (a.rol||"Personel") : "Sakin"].filter(Boolean).join(" · ")))}
+      ${satir("takvim","Bildirim", esc(gonderimZamani(a.createdAt)))}
+      ${satir("bina", a.src==="personel" ? "Yer" : "Blok / daire", esc(amYer(a)))}
+      ${satir("etiket","Kategori", esc(k.ad))}
+      ${a.completedAt && a.status==="tamamlandi" ? satir("ok","Çözüldü", esc(gonderimZamani(a.completedAt))) : ""}
+    </div>
+    ${a.src==="personel" ? kimlikSatir(a) : ""}
+    ${a.phone ? `<div class="am-iki"><a class="am-b" href="tel:${esc(String(a.phone).replace(/[^\d+]/g,""))}" title="${esc(a.phone)}">${amIc("tel")}Ara</a><a class="am-b wa" href="${esc(waLink(a))}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}
+    <div class="am-blok"><h4>${amIc("not")}Arıza açıklaması</h4><p>${esc(a.desc || "Açıklama yok")}</p></div>
+    ${a.fotoSayi ? `<button class="am-foto" data-act="foto" data-id="${a.id}">${amIc("foto")}Fotoğrafı gör${a.fotoSayi>1 ? ` (${a.fotoSayi})` : ""}<span>Büyüt</span></button>` : ""}
+    ${a.note && a.karan && a.karan !== "Teknisyen" ? `<div class="am-blok"><h4>${amIc("kisi")}${esc(a.karan)} notu</h4><p>${esc(a.note)}</p></div>` : ""}
+    ${tk ? `<div class="am-blok"><h4>${amIc("tel")}Asansör firması</h4>${asAkis(a)}</div>` : ""}
+    <label class="am-blok am-not"><h4>${amIc("not")}Teknisyen notu</h4><input type="text" id="note-${a.id}" data-note="${a.id}" value="${esc(S.notes[a.id] ?? a.note ?? "")}" placeholder="Sakinin göreceği not (ör. Yarın öğleden sonra geliyorum)"></label>
+    <div class="am-eylem">
+      ${a.status==="bekliyor" ? `<button class="am-b ana" data-act="durum" data-id="${a.id}" data-v="onaylandi">${amIc("isl")}İlgileniyorum</button>` : ""}
+      ${a.status==="onaylandi" ? `<button class="am-b ana" data-act="durum" data-id="${a.id}" data-v="tamamlandi">${amIc("ok")}Tamamlandı</button>` : ""}
+      ${asWaBtn(a, "am-b wa")}
+      <button class="am-b" data-act="not" data-id="${a.id}">${amIc("not")}Notu kaydet</button>
+      ${acik(a) ? `<button class="am-b sil ${armed ? "armed" : ""}" data-act="iptal" data-id="${a.id}">${amIc("x")}${armed ? "Eminim, iptal et" : "İptal et"}</button>` : `<button class="am-b" data-act="durum" data-id="${a.id}" data-v="bekliyor">Yeniden aç</button>`}
+    </div></div></div>`;
+}
+document.addEventListener("input", e => { if (e.target && e.target.id === "amAra"){ S.amAra = e.target.value; const L = document.getElementById("amListe"); if (L && AM_SON) L.innerHTML = amListe(AM_SON, "Sakinler ve personel arıza bildirdikçe burada görünür."); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && S.amDetay){ S.amDetay = null; render(); } });
+let AM_SON = null;
+
 function vPanel(){
   if (!store.isTech() && store.isYetkili && store.isYetkili()) return vDash();
   if (!store.isTech() && store.isYetkili && store.isYetkili() && false){
@@ -5026,18 +5232,11 @@ function vPanel(){
   const ekle = (baslik, a) => { let g = gruplar.find(x => x.b === baslik); if (!g){ g = {b: baslik, l: []}; gruplar.push(g); } g.l.push(a); };
   if (S.filter==="acik"){
     list.filter(a=>a.status==="bekliyor").forEach(a => ekle("Yeni bildirimler", a));
-    list.filter(a=>a.status==="onaylandi").forEach(a => ekle("İlgilenilenler", a));
+    list.filter(a=>a.status==="onaylandi").forEach(a => ekle("İlgilenilenler", a));   // grup başlıkları kartların üstünde ince satır
   } else list.forEach(a => ekle(ad[S.filter], a));
   const bugunBiten = all.filter(a => a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
-  if (!S.panelEski) return vDash(`
-    <div class="summary">
-      <div class="sum"><strong style="color:var(--wait)">${all.filter(a=>a.status==="bekliyor").length}</strong><span>Yeni</span></div>
-      <div class="sum"><strong style="color:var(--ok)">${all.filter(a=>a.status==="onaylandi").length}</strong><span>İlgilenilen</span></div>
-      <div class="sum"><strong style="color:var(--done)">${bugunBiten}</strong><span>Bugün biten</span></div>
-    </div>
-    <div class="filters">${Object.keys(ad).map(k=>`<button class="pill-btn" data-act="filtre" data-v="${k}" aria-current="${S.filter===k}">${ad[k]}</button>`).join("")}</div>
-    ${list.length ? gruplar.map(g=>`<div class="group-h">${esc(g.b)}</div><div class="list">${g.l.map(a=>fis(a,true)).join("")}</div>`).join("")
-      : `<div class="empty"><strong>Bu filtrede iş yok</strong>Sakinler arıza bildirdikçe burada görünür.</div>`}`, `
+  AM_SON = gruplar;
+  if (!S.panelEski) return vDash(arizaMerkez(all, gruplar, ad), `
     ${yedekKart()}
     <details class="card t-ayar" id="rolKart" ${S.rolAcik?"open":""}><summary><b>👥 Yönetim erişimi</b> · Kontrol Merkezi'ne kim girebilir</summary>
       <p class="hint">Buraya yazılan e-postalar <b>sadece Canlı Kontrol Merkezi'ni</b> görebilir (personel bildirimleri, devriye, tesis durumu, raporlar). <b>Daire arızalarını ve bu paneli göremezler.</b> Her satıra bir e-posta.</p>
@@ -6424,6 +6623,7 @@ document.addEventListener("change", e => { if (S.view === "personel"){ syncForm(
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
+  if (act === "amKapat" && e.target.closest(".am-sh") && !e.target.closest(".am-kapat")) return;   // detay içinde boş yere dokunuş
   const find = arr => arr.find(a => a.id === id);
   if (act !== "iptal" && act !== "iptalBenim") S.armed = null;
   S.err = "";
@@ -6742,7 +6942,9 @@ document.addEventListener("click", async e => {
       try { await store.setRoller({yonetim: L, tesis: TL}); S.roller = L; S.rolTesis = TL; $("#rolListe").value = L.join("\n"); $("#rolTesis").value = TL.join("\n"); toast(`${L.length} yönetim · ${TL.length} tesis hesabı kaydedildi`); render(); } catch(err){ console.error(err); toast("Kaydedilemedi: Firebase kurallarını kontrol edin"); }
     }
     else if (act==="filtre"){ syncForm(); S.filter = v; render(); }
-    else if (act==="durum"){ syncForm(); const a = find(S.all); const patch = {status: v}; try { localStorage.setItem("bz1-son-islem", JSON.stringify({id, ts:Date.now()})); } catch(e){} if (v==="tamamlandi") patch.completedAt = Date.now(); if (S.notes[id] !== undefined && String(S.notes[id]).trim() !== String(a.note||"").trim()) patch.note = S.notes[id];
+    else if (act==="amDetay"){ syncForm(); S.amDetay = id; S.armed = null; render(); }
+    else if (act==="amKapat"){ if (e.target.closest(".am-sh") && !e.target.closest(".am-kapat")) return; syncForm(); S.amDetay = null; S.armed = null; render(); }
+    else if (act==="durum"){ syncForm(); const a = find(S.all); const patch = {status: v}; try { localStorage.setItem("bz1-son-islem", JSON.stringify({id, ts:Date.now()})); } catch(e){} if (v==="tamamlandi") patch.completedAt = Date.now(); if (v==="onaylandi") patch.onayTs = Date.now(); if (S.notes[id] !== undefined && String(S.notes[id]).trim() !== String(a.note||"").trim()) patch.note = S.notes[id];
       if (a.src === "personel" && v !== "iptal"){ patch.guncelTs = Date.now(); if (patch.note !== undefined) patch.karan = "Teknisyen"; } await store.update(a, patch); if (patch.guncelTs) bildirimTetik("arizaGuncel", a.id); toast(DURUM[v] + " olarak işaretlendi"); if (v==="tamamlandi") asTesisKapat(a); }
     else if (act==="not"){ syncForm(); const a = find(S.all); const yeniNot = String(S.notes[id] ?? "").trim(); const patch = {note: yeniNot};
       const bildir = a.src === "personel" && yeniNot && yeniNot !== String(a.note||"").trim(); if (bildir){ patch.guncelTs = Date.now(); patch.karan = "Teknisyen"; }
