@@ -696,8 +696,9 @@ function uygBaslat(){
 }
 /* ---------------- yetki: yalnızca teknisyen ---------------- */
 (async function kapi(){
-  const cfg = window.FB_CONFIG;
-  if (!cfg){ baslat(); return; }   // yerel deneme
+  /* Deneme sürümü: veriler örnek, gerçek kayıt yok → e-posta kapısı kapalı, link bilen açabilir (PIN ekranı ile başlar). */
+  const DENEME_ACIK = true; const cfg = window.FB_CONFIG;
+  if (DENEME_ACIK || !cfg){ baslat(); return; }
   $("#kilit").hidden = false; $("#kilitYazi").textContent = "Kontrol ediliyor…";
   try {
     const U = "https://www.gstatic.com/firebasejs/10.12.2/";
