@@ -3493,6 +3493,8 @@ function yanMenuCiz(){
       ${L("#ik", "users", "Personel İşleri", v==="ik")}
       ${L("#tasinma", "building", "Taşınma & Tadilat", v==="tasinma")}
       ${L("bizkontrol.html", "chart", "Raporlar")}
+      ${hsiYetkili() ? L("#halisaha", "lamba", "Halı Saha", v==="halisaha") : ""}
+      ${tech ? L("giris.html", "shield", "Giriş Kontrol") : ""}
       ${tech ? L("muhasebe.html", "wallet", "Muhasebe") : ""}
       ${L("#panel", "gear", "Ayarlar", v==="panel" && dash && S.masaBolum==="ayarlar", "masaBolum\" data-v=\"ayarlar")}
     </nav>
