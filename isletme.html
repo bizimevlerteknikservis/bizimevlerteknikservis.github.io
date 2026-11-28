@@ -256,7 +256,7 @@ function marketCiz(){ const o = ortak(), bugun = tarihS(0), S = o.siparis.slice(
   <div class="mobil-sek">${[["yeni","Yeni",yeni],["haz","Hazırlanıyor",haz],["yol","Yolda",yol]].map(([k,a,l])=>`<button data-msek="${k}" aria-pressed="${V.mSek===k}">${a}<em>${l.length}</em></button>`).join("")}</div>
   <div class="kolonlar">${kol("yeni","Yeni siparişler",yeni,"Yeni sipariş yok. Gelince sesli uyarı verilir.")}${kol("haz","Hazırlanıyor",haz,"Hazırlanan sipariş yok.")}${kol("yol","Yolda / hazır",yol,"Yolda sipariş yok.")}</div>
   <details class="teslim" ${bitti.length?"":"hidden"}><summary>Tamamlanan siparişler (${bitti.length})</summary><div class="kart">${bitti.map(x=>`<div class="tsatir"><b>${esc(x.daire.replace("/"," · "))}</b><span>${esc(x.liste)}</span><small>${x.durum==="red" ? "Reddedildi" : saat(x.ts)}</small></div>`).join("")}</div></details>
-  <p class="not" style="margin-top:18px">Sakinin telefon numarası gösterilmez; "Ara" düğmesi canlıda görüşmeyi site santrali üzerinden bağlar.</p>`; }
+  <p class="not" style="margin-top:18px">Sakinin telefon numarası işletmeye gösterilmez. Canlıda "Ara" düğmesi numarayı göstermeden sakine "market sizi arıyor" bildirimi gönderir, sakin dokununca markete bağlanır.</p>`; }
 
 /* ---- kuaför ---- */
 function kuaforCiz(){ const o = ortak(), x = ISL.kuafor, tr = tarihS(V.kGun), gunR = o.randevu.filter(r=>r.tarih===tr).sort((a,b)=>a.saat.localeCompare(b.saat)), simdi = new Date().getHours()*60+new Date().getMinutes();
@@ -296,7 +296,7 @@ document.addEventListener("click", e => { const b = e.target.closest("button"); 
   if (b.dataset.sebep){ b.parentElement.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); return; }
   if (b.dataset.redok){ const s = $("#sebep [aria-pressed=true]").dataset.sebep, n = $("#sebepNot").value.trim(); ortakYaz(o => { const x = o.siparis.find(y=>y.id===b.dataset.redok); if (x){ x.durum = "red"; x.sebep = s + (n ? ` (${n})` : ""); } }); kapat(); toast("Reddedildi · sakine bildirildi"); return; }
   if (b.hasAttribute("data-kapat")){ kapat(); return; }
-  if (b.hasAttribute("data-ara")){ toast("Canlıda sakine santral üzerinden bağlanır (deneme)", "phone"); return; }
+  if (b.hasAttribute("data-ara")){ toast("Sakine \"market sizi arıyor\" bildirimi gider (deneme)", "phone"); return; }
   if (b.dataset.kgun !== undefined){ V.kGun = +b.dataset.kgun; ciz(); return; }
   if (b.dataset.kkapat){ ortakYaz(o => o.kuaforKapali.push(b.dataset.kkapat)); toast("Saat kapatıldı · sakinlere dolu görünür", "lock"); return; }
   if (b.dataset.kac){ ortakYaz(o => { o.kuaforKapali = o.kuaforKapali.filter(z=>z!==b.dataset.kac); }); toast("Saat açıldı"); return; }
