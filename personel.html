@@ -4814,11 +4814,16 @@ async function taramaAc(){
       mesgul = true;
       let txt = null;
       try {
-        if (TARA.det){ const r = await TARA.det.detect(v); if (r[0]) txt = r[0].rawValue; }
-        else if (window.jsQR){
+        // kamera ayarı olmayan telefonda her karede farklı koyuluk denenir (kullanıcı ayarı + otomatik -60/-80): parlamalı QR da okunur
+        const SV = ISIK.yazilim ? [...new Set([ISIK.seviye||0, 0, -60, -80])] : [0], lv = SV[(ISIK.tur = ((ISIK.tur||0) + 1) % SV.length)], yaz = lv < 0;
+        if (TARA.det && !yaz){ const r = await TARA.det.detect(v); if (r[0]) txt = r[0].rawValue; }
+        if (!txt && (yaz || !TARA.det) && (window.jsQR || TARA.det)){
           const w = Math.min(640, v.videoWidth), h = Math.round(v.videoHeight * w / v.videoWidth);
           cv.width = w; cv.height = h; cx.drawImage(v,0,0,w,h);
-          const r = jsQR(cx.getImageData(0,0,w,h).data, w, h, {inversionAttempts:"dontInvert"}); if (r) txt = r.data;
+          const id = cx.getImageData(0,0,w,h);
+          if (yaz) isikIsle(id.data, lv);
+          if (TARA.det){ if (yaz) cx.putImageData(id,0,0); const r = await TARA.det.detect(cv); if (r[0]) txt = r[0].rawValue; }
+          else { const r = jsQR(id.data, w, h, {inversionAttempts:"dontInvert"}); if (r) txt = r.data; }
         }
       } catch(e){}
       mesgul = false;
@@ -4835,7 +4840,7 @@ async function taramaAc(){
   TARA.raf = requestAnimationFrame(dongu);
 }
 function taramaKapat(hemen){
-  cancelAnimationFrame(TARA.raf); $("#scanAyar").hidden = true; $("#scanAyarB").setAttribute("aria-pressed", false);
+  cancelAnimationFrame(TARA.raf); $("#scanAyar").hidden = true; if ($("#scanVideo")) $("#scanVideo").style.filter = ""; $("#scanAyarB").setAttribute("aria-pressed", false);
   $("#scan").hidden = true; $("#scanTekrar").hidden = true;
   if (TARA.fener){ const t = TARA.stream && TARA.stream.getVideoTracks()[0]; if (t) t.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}); TARA.fener = false; }
   const birak = () => { if (TARA.stream){ TARA.stream.getTracks().forEach(t=>t.stop()); TARA.stream = null; } const v = $("#scanVideo"); if (v) v.srcObject = null; };
@@ -4881,29 +4886,37 @@ function isikHazirla(track, caps){
   ISIK.track = track; ISIK.caps = caps || {};
   const ec = ISIK.caps.exposureCompensation, zm = ISIK.caps.zoom, kay = isikOku();
   const rp = $("#rParlak"), ry = $("#rYakin");
-  $("#ayarParlak").hidden = !ec; $("#ayarYakin").hidden = !(zm && zm.max > zm.min);
+  $("#ayarParlak").hidden = false; $("#ayarYakin").hidden = !(zm && zm.max > zm.min);
+  ISIK.yazilim = !ec;
+  if (!ec){ rp.min = -80; rp.max = 0; rp.step = 5; const sv = kay.yazilim ?? 0; rp.value = sv; isikUygula("parlak", sv, true); }   // iPhone vb.: görüntü yazılımla koyulaştırılır
   if (ec){ rp.min = ec.min; rp.max = Math.min(ec.max, 0); rp.step = ec.step || 0.1; const st = (track.getSettings && track.getSettings().exposureCompensation) ?? 0; rp.value = st; $("#vParlak").textContent = isikEt("parlak", st); }
   if (zm && zm.max > zm.min){ ry.min = zm.min; ry.max = Math.min(zm.max, Math.max(zm.min*4, 4)); ry.step = zm.step || 0.1; const z = kay.yakin && kay.yakin <= ry.max ? kay.yakin : ((track.getSettings && track.getSettings().zoom) || zm.min); ry.value = z; $("#vYakin").textContent = isikEt("yakin", z); if (kay.yakin) isikUygula("yakin", z, true); }
   $("#scanAyarB").hidden = false;
   if (TARA.fener) isikFener(true);
 }
-const isikEt = (tur, v) => tur === "parlak" ? (+v === 0 ? "normal" : (+v > 0 ? "+" : "") + (+v).toFixed(1)) : (+v).toFixed(1) + "×";
+const isikEt = (tur, v) => tur === "parlak" ? (+v === 0 ? "normal" : ISIK.yazilim ? "%" + Math.abs(+v) + " koyu" : (+v > 0 ? "+" : "") + (+v).toFixed(1)) : (+v).toFixed(1) + "×";
+/* Kamera pozlama ayarı vermeyen telefonlar (iPhone): parlak bölgeler yazılımla bastırılır.
+   Seviye arttıkça açık tonlar aşağı çekilir → yansımanın altında kalan siyah kareler yeniden ayrışır. */
+function isikIsle(d, sv){ const lo = Math.round(-sv * 2), k = 255 / (255 - lo);
+  for (let i = 0; i < d.length; i += 4){ const y = (d[i]*77 + d[i+1]*150 + d[i+2]*29) >> 8, o = y <= lo ? 0 : Math.min(255, (y - lo) * k); d[i] = d[i+1] = d[i+2] = o; } }
 async function isikUygula(tur, v, sessiz){
   const t = ISIK.track; if (!t) return; v = +v;
   try {
+    if (tur === "parlak" && ISIK.yazilim){ ISIK.seviye = v; const vd = $("#scanVideo"); if (vd) vd.style.filter = v < 0 ? `brightness(${(1 + v/160).toFixed(2)}) contrast(${(1 - v/80).toFixed(2)})` : ""; $("#vParlak").textContent = isikEt("parlak", v); if (!sessiz) isikYaz({yazilim:v}); return; }
     if (tur === "parlak"){ await t.applyConstraints({advanced:[{exposureMode:"continuous", exposureCompensation:v}]}).catch(() => t.applyConstraints({advanced:[{exposureCompensation:v}]})); $("#vParlak").textContent = isikEt("parlak", v); if (!sessiz && TARA.fener) isikYaz({parlakFener:v}); }
     else { await t.applyConstraints({advanced:[{zoom:v}]}); $("#vYakin").textContent = isikEt("yakin", v); if (!sessiz) isikYaz({yakin:v}); }
   } catch(e){}
 }
 function isikFener(acik){
-  const ec = ISIK.caps.exposureCompensation; if (!ec) return;
+  const ec = ISIK.caps.exposureCompensation;
+  if (!ec){ if (acik && !(isikOku().yazilim < 0)){ $("#rParlak").value = -60; isikUygula("parlak", -60, true); } return; }
   // fener açılınca: bu telefonda daha önce seçilen değer, yoksa pozlamanın yarısı kadar azalt (yansımayı bastırır)
   const kay = isikOku(), v = acik ? (kay.parlakFener ?? Math.max(ec.min, ec.min/2)) : 0;
   $("#rParlak").value = v; isikUygula("parlak", v, true);
 }
 function isikPaneli(){
   const p = $("#scanAyar"), ac = p.hidden; p.hidden = !ac; $("#scanAyarB").setAttribute("aria-pressed", ac);
-  if (ac && $("#ayarParlak").hidden && $("#ayarYakin").hidden) p.querySelector("small").innerHTML = "Bu telefon kamera ışık ayarına izin vermiyor.<br>Yansıma olursa telefonu <b>hafif yana eğin</b> ve biraz <b>uzaktan</b> okutun.";
+  if (ac && ISIK.yazilim) p.querySelector("small").innerHTML = "Bu telefonda parlaklık görüntü üzerinden ayarlanır. Yansıma varsa sola çekin, telefonu <b>hafif yana eğin</b> ve biraz <b>uzaktan</b> okutun.";
 }
 /* Fener: Android'de kameranın ışığı (torch) açılır; arka kamera ışıksızsa ışıklı arka kamera aranır.
    iPhone'da tarayıcı canlı feneri çoğu zaman desteklemez → telefonun kendi kamerasıyla flaşlı fotoğraf çekilir. */
