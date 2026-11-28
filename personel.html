@@ -783,6 +783,7 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .ses-cip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ses-cip span{padding:6px 12px;border-radius:999px;background:#e8f7ee;border:1px solid #2fa36b;font-size:14px;font-weight:700;color:#14532d}
 .ses-cip span.yok{background:#fff3e0;border-color:#e8952b;color:#7a4200}
 
+.tr-tum{display:block;width:100%;margin-top:8px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--sunk,#f3f6fa);color:var(--accent,#1f6fe0);font:700 14px var(--body);cursor:pointer}
 /* ===== Panel arıza kartları (tam kart, işlemler üstünde) ===== */
 .pn-sayac{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
 .pn-sy{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:11px 12px;border-radius:16px;border:1px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:pointer;text-align:left}
@@ -4474,9 +4475,14 @@ function tekrarKart(tech){
   const as = (store.isTech() || (store.isTesis && store.isTesis())) && T.kayitGeldi ? kronikler() : [];
   if (!L.length && !as.length) return "";
   const once = t => gunOnce(t) === 0 ? "bugün" : gunOnce(t) + " gün önce";
+  const satirlar = [
+    ...L.map(o => ({n:o.n, h:`<div class="tr-s"><em>${o.n}×</em><div><b>${esc(o.yer)} — ${esc(catOf(o.cat).ad)}</b><small>Son bildirim ${once(o.son)}${o.acik ? " · şu an açık" : ""}. Sürekli tekrarlıyorsa parça değişimi ya da kalıcı çözüm gerekebilir.</small></div></div>`})),
+    ...as.map(([eid, n]) => ({n, h:`<div class="tr-s"><em>${n}×</em><div><b>🛗 ${esc(asAd(eid))}</b><small>${KRONIK_GUN} günde ${n} kez arızalandı. ${esc(firmaAd())} ile kalıcı çözüm konuşulmalı.</small></div></div>`}))
+  ].sort((a, b) => b.n - a.n);   // en çok tekrar eden üstte
+  const ILK = 2, gizli = satirlar.length - ILK;
   return `<section class="d-kart tr-kart"><div class="d-bas"><h2>♻️ Tekrar eden arızalar</h2><span class="pb-say">Son 30 gün</span></div>
-    ${L.map(o => `<div class="tr-s"><em>${o.n}×</em><div><b>${esc(o.yer)} — ${esc(catOf(o.cat).ad)}</b><small>Son bildirim ${once(o.son)}${o.acik ? " · şu an açık" : ""}. Sürekli tekrarlıyorsa parça değişimi ya da kalıcı çözüm gerekebilir.</small></div></div>`).join("")}
-    ${as.map(([eid, n]) => `<div class="tr-s"><em>${n}×</em><div><b>🛗 ${esc(asAd(eid))}</b><small>${KRONIK_GUN} günde ${n} kez arızalandı. ${esc(firmaAd())} ile kalıcı çözüm konuşulmalı.</small></div></div>`).join("")}</section>`;
+    ${satirlar.slice(0, S.trAcik ? satirlar.length : ILK).map(x => x.h).join("")}
+    ${gizli > 0 ? `<button class="tr-tum" data-act="trTum">${S.trAcik ? "Daha az göster" : `Tümünü göster (${gizli} tane daha)`}</button>` : ""}</section>`;
 }
 
 /* =================== GÖREV VER (müdür/amir → personel) =================== */
@@ -7006,6 +7012,7 @@ document.addEventListener("click", async e => {
       try { await store.setRoller({yonetim: L, tesis: TL}); S.roller = L; S.rolTesis = TL; $("#rolListe").value = L.join("\n"); $("#rolTesis").value = TL.join("\n"); toast(`${L.length} yönetim · ${TL.length} tesis hesabı kaydedildi`); render(); } catch(err){ console.error(err); toast("Kaydedilemedi: Firebase kurallarını kontrol edin"); }
     }
     else if (act==="filtre"){ syncForm(); S.filter = v; render(); }
+    else if (act==="trTum"){ S.trAcik = !S.trAcik; render(); }
     else if (act==="amDetay"){ syncForm(); S.amDetay = id; S.armed = null; render(); }
     else if (act==="amKapat"){ if (e.target.closest(".am-sh") && !e.target.closest(".am-kapat")) return; syncForm(); S.amDetay = null; S.armed = null; render(); }
     else if (act==="durum"){ syncForm(); const a = find(S.all); const patch = {status: v}; try { localStorage.setItem("bz1-son-islem", JSON.stringify({id, ts:Date.now()})); } catch(e){} if (v==="tamamlandi") patch.completedAt = Date.now(); if (v==="onaylandi") patch.onayTs = Date.now(); if (S.notes[id] !== undefined && String(S.notes[id]).trim() !== String(a.note||"").trim()) patch.note = S.notes[id];
