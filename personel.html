@@ -4655,11 +4655,11 @@ function vDevriyeIc(){
   const gec = devGecmis();
   /* Bu tur (süre yok): ilk QR'la başlar; 21 nokta tamamlanınca biter ve liste boşalır; turun ortasında baştan okutmaya başlarsanız yeni tur */
   let tur = {}; { const nb = (()=>{ const d = new Date(), h = d.getHours(); if (h >= 21) { d.setHours(21,0,0,0); } else if (h < 7) { d.setDate(d.getDate()-1); d.setHours(21,0,0,0); } else d.setHours(7,0,0,0); return d.getTime(); })();
-    let son = null, bitti = false;
+    let son = null, sonTs = 0, bitti = false;   // 20 dk hiç okutma yoksa sonraki okutma yeni tur
     gec.filter(k => k.ts >= nb).sort((x,y) => x.ts - y.ts).forEach(k => { const say = Object.keys(tur).length;
-      if (bitti || (tur[k.nokta] && k.nokta !== son && say >= 10)) { tur = {}; bitti = false; }
-      tur[k.nokta] = k.ts; son = k.nokta; if (Object.keys(tur).length >= DEV_NOKTA.length) bitti = true; });
-    if (bitti) tur = {}; }
+      if (bitti || (sonTs && k.ts - sonTs > 20*6e4) || (tur[k.nokta] && k.nokta !== son && say >= 10)) { tur = {}; bitti = false; }
+      tur[k.nokta] = k.ts; son = k.nokta; sonTs = k.ts; if (Object.keys(tur).length >= DEV_NOKTA.length) bitti = true; });
+    if (bitti || (sonTs && Date.now() - sonTs > 20*6e4)) tur = {}; }
   const kuyruk = devKuyruk().length;
   const son = d.son && Date.now() - d.son.ts < 3*6e4 ? d.son : null;
   return `
