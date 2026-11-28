@@ -422,6 +422,13 @@ Object.assign(P, {
   moon:'<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>'
 });
 const ic = (n, k) => `<svg class="i${k?" k":""}" viewBox="0 0 24 24">${P[n]||""}</svg>`;
+/* Türk plakası: il kodu 01–81 + 1–3 harf + 2–4 rakam. Plakalarda Ç Ğ İ Ö Ş Ü ve Q W X kullanılmaz.
+   Kayıtta boşluksuz tutulur (34ABC123): plaka tanıma kamerası da böyle okur; ekranda 34 ABC 123 gösterilir. */
+const plakaNorm = p => String(p||"").toLocaleUpperCase("tr").replace(/İ/g,"I").replace(/[^A-Z0-9]/g,"");
+const plakaParca = p => plakaNorm(p).match(/^(0[1-9]|[1-7]\d|8[01])([A-PR-VYZ]{1,3})(\d{2,4})$/);
+const plakaGecerli = p => { const m = plakaParca(p); return !!m && (m[2].length + m[3].length) <= 7; };
+const plakaBicim = p => { const m = plakaParca(p); return m ? `${m[1]} ${m[2]} ${m[3]}` : String(p).trim(); };
+const plakaHata = p => /[ÇĞŞÖÜ]/i.test(p) ? "Plakalarda Ç, Ğ, Ş, Ö, Ü harfleri yoktur" : /[QWX]/i.test(p) ? "Plakalarda Q, W, X harfleri yoktur" : "Plaka biçimi: 34 ABC 123";
 const plaka = p => `<span class="plaka"><i></i><span>${esc(p)}</span></span>`;
 function toast(m, ik="check"){ const t = $("#toast"); t.innerHTML = `${ic(ik,1)}${esc(m)}`; t.classList.add("g"); clearTimeout(t._z); t._z = setTimeout(() => t.classList.remove("g"), 2600); }
 function smsGoster(metin){ $("#smsYazi").textContent = metin; $("#sms").classList.add("g"); clearTimeout(smsGoster._z); smsGoster._z = setTimeout(() => $("#sms").classList.remove("g"), 7000); }
@@ -1027,13 +1034,13 @@ document.addEventListener("input", e => { if (e.target.id === "mListe") V.market
 function uygSubmit(e){ const f = e.target;
   if (f.id === "misafirForm"){ const tip = f.dataset.tip || "tek", gn = +$("#mGun").value, [hh,mm] = ($("#mSaat").value||"20:00").split(":").map(Number);
     const bas = new Date(); bas.setDate(bas.getDate()+gn); bas.setHours(hh, mm, 0, 0); const pl = $("#mPlaka").value.trim().toUpperCase();
-    if (pl && !/^\d{2}\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}$/.test(pl)){ toast("Plaka biçimi: 34 ABC 123", "info"); return; }
-    const m = {id:"m"+Date.now(), ad:$("#mAd").value.trim(), plaka:pl, bas:bas.getTime(), bit: tip==="surekli" ? Date.now()+30*864e5 : bas.getTime()+6*36e5, tip, gunler: tip==="surekli" ? "Her gün" : "", durum: tip==="surekli" ? "surekli" : "bekleniyor", kod:Math.random().toString(36).slice(2,8).toUpperCase(), not:$("#mNot").value.trim()};
+    if (pl && !plakaGecerli(pl)){ toast(plakaHata(pl), "info"); return; }
+    const m = {id:"m"+Date.now(), ad:$("#mAd").value.trim(), plaka: pl ? plakaBicim(pl) : "", bas:bas.getTime(), bit: tip==="surekli" ? Date.now()+30*864e5 : bas.getTime()+6*36e5, tip, gunler: tip==="surekli" ? "Her gün" : "", durum: tip==="surekli" ? "surekli" : "bekleniyor", kod:Math.random().toString(36).slice(2,8).toUpperCase(), not:$("#mNot").value.trim()};
     V.misafir.unshift(m); kapat(); toast("Güvenliğe bildirildi"); uygCiz(); setTimeout(() => davetGoster(m.id), 200);
     if (tip === "tek" && gn === 0) setTimeout(() => { if (m.durum !== "bekleniyor") return; m.durum = "iceride"; m.giris = Date.now(); m.kapi = "Alt Kapı"; bildir("walk", `${m.ad} siteye giriş yaptı`, `${saat(m.giris)} · Alt Kapı${m.plaka?" · "+m.plaka:""}`, "misafir"); toast(`${m.ad} siteye giriş yaptı`, "bell"); if (!$("#sheet").classList.contains("g")) uygCiz(); }, 15000);
     return; }
   if (f.id === "bkForm"){ V.beklenenKargo.unshift({id:"bk"+Date.now(), firma:$("#bkFirma").value, not:$("#bkNot").value.trim()}); kapat(); toast("Görevli bilgilendirildi"); uygCiz(); return; }
-  if (f.id === "aracForm"){ const p = $("#aPlaka").value.trim().toUpperCase(); if (!/^\d{2}\s?[A-ZÇĞİÖŞÜ]{1,3}\s?\d{2,4}$/.test(p)){ toast("Plaka biçimi: 34 ABC 123", "info"); return; } V.arac.push({plaka:p, marka:$("#aMarka").value.trim(), durum:"bekliyor"}); kapat(); toast("Yönetim onayına gönderildi"); uygCiz(); return; }
+  if (f.id === "aracForm"){ const p0 = $("#aPlaka").value; if (!plakaGecerli(p0)){ toast(plakaHata(p0), "info"); return; } const p = plakaBicim(p0); if (V.arac.some(a=>plakaNorm(a.plaka)===plakaNorm(p))){ toast("Bu plaka zaten kayıtlı", "info"); return; } V.arac.push({plaka:p, marka:$("#aMarka").value.trim(), durum:"bekliyor"}); kapat(); toast("Yönetim onayına gönderildi"); uygCiz(); return; }
   if (f.id === "arizaForm"){ const d = f.dataset, no = "A-" + (2418 + V.ariza.length);
     const a = {id:"a"+Date.now(), no, kat:d.kat, baslik:$("#aBaslik").value.trim(), yer:d.yer, konum: d.yer==="ortak" ? $("#aKonum").value.trim() : "", aciklama:$("#aAcik").value.trim(), zk: d.yer==="daire" ? d.zaman : "", zaman: d.yer==="daire" ? `${ZAMAN[d.zaman].ad} · ${ZAMAN[d.zaman].s}` : "", ucretli: d.yer==="daire" && ZAMAN[d.zaman].ucretli, foto:V.arizaFoto.slice(), ts:Date.now(), durum:"alindi", gecmis:[{d:"alindi", ts:Date.now()}], puan:null};
     if (!a.baslik) return; if (a.ucretli && !$("#aOnay").checked){ toast("Ücretli olduğunu onaylayın", "info"); $("#aUcretOnay").scrollIntoView({block:"center"}); return; }
