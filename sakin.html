@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bizimevler 1 · Sakin</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0c2747">
+<meta name="theme-color" content="#3a2aa6">
 <link rel="icon" href="icons/sakin-192.png">
 <link rel="manifest" href="manifest-sakinapp.json">
 <link rel="apple-touch-icon" href="icons/sakin-192.png">
@@ -210,6 +210,93 @@ nav.tab em{position:absolute;top:2px;left:calc(50% + 6px);min-width:17px;height:
 .adimno span{font-size:14.5px;padding-top:3px}
 .uyari-k{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;margin-bottom:16px}
 .uyari-k svg{flex:none;margin-top:1px}
+
+/* ================= TEMA v3 · mor degrade, parlak kutular ================= */
+:root{
+  --bg:#f5f4fb; --surface:#ffffff; --sunk:#f7f6fc; --ink:#17142e; --ink2:#3b3757; --muted:#6f6b8b; --line:#ece9f6; --line2:#ddd9ee;
+  --accent:#5b3fd6; --accent-ink:#ffffff; --accent-soft:#efeafd; --hero:#2c2196; --hero2:#7253ea;
+  --btn:linear-gradient(135deg,#7051ea,#4b31c8); --r:24px;
+  --sh:0 1px 2px rgba(40,30,90,.04),0 12px 32px -16px rgba(60,40,160,.24);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0e0c1f; --surface:#18152e; --sunk:#131027; --ink:#eceaf9; --ink2:#c9c5e3; --muted:#9590b5; --line:#262143; --line2:#332d57; --accent:#a690ff; --accent-ink:#130e2c; --accent-soft:rgba(166,144,255,.14); --hero:#1d1658; --hero2:#4a34b8; --btn:linear-gradient(135deg,#8b70ff,#5e44d8); --sh:0 1px 2px rgba(0,0,0,.3),0 12px 30px -16px rgba(0,0,0,.6) } }
+:root[data-theme="dark"]{ --bg:#0e0c1f; --surface:#18152e; --sunk:#131027; --ink:#eceaf9; --ink2:#c9c5e3; --muted:#9590b5; --line:#262143; --line2:#332d57; --accent:#a690ff; --accent-ink:#130e2c; --accent-soft:rgba(166,144,255,.14); --hero:#1d1658; --hero2:#4a34b8; --btn:linear-gradient(135deg,#8b70ff,#5e44d8); --sh:0 1px 2px rgba(0,0,0,.3),0 12px 30px -16px rgba(0,0,0,.6) }
+.logo{background:linear-gradient(150deg,#7a5cf0,#3a27b0);box-shadow:0 18px 40px -16px #5b3fd6}
+.bt{background:var(--btn);color:#fff;box-shadow:0 10px 22px -12px rgba(75,49,200,.7)}
+.bt.ikincil,.bt.metin{box-shadow:none}.bt.tehlike{box-shadow:0 10px 22px -12px rgba(185,28,28,.6)}
+.kart{border-color:var(--line);border-radius:var(--r)}
+/* başlık */
+.bas{position:relative;overflow:hidden;color:#fff;padding:14px 18px 62px;background:
+  radial-gradient(120% 90% at 100% 0%,rgba(160,130,255,.55),transparent 60%),
+  radial-gradient(80% 70% at 0% 100%,rgba(90,60,220,.5),transparent 70%),
+  linear-gradient(160deg,var(--hero),var(--hero2))}
+.bas::before{content:"";position:absolute;right:-70px;top:-90px;width:260px;height:260px;border-radius:50%;border:38px solid rgba(255,255,255,.06)}
+.bas::after{content:"";position:absolute;left:-60px;bottom:10px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.04)}
+.bas>*:not(.dalga){position:relative;z-index:1}
+.bas-ust{display:flex;align-items:center;gap:10px;position:relative}
+.bas-ad{flex:1;min-width:0}.bas-ad b{display:block;font:800 26px/1.15 var(--font);letter-spacing:-.025em}.bas-ad small{display:block;opacity:.85;font:500 14.5px var(--font);margin-top:3px}
+.ib.cam{width:46px;height:46px;border-radius:16px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);color:#fff;backdrop-filter:blur(8px)}
+.ib.cam em{background:#ef4444;box-shadow:0 0 0 2px rgba(60,40,170,.6)}
+.bas .daire{display:inline-flex;align-items:center;gap:6px;margin-top:16px;padding:7px 12px;border-radius:999px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);font:600 13px var(--font);position:relative}
+.bas .durumlar div{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.16);border-radius:16px;backdrop-filter:blur(6px)}
+.dalga{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:46px;fill:var(--bg)}
+.bas + main{margin-top:-34px;position:relative;z-index:2}
+/* parlak ikon kutuları */
+.izgara{padding:18px 10px 14px;row-gap:14px}
+.izgara button{font-size:12.5px;color:var(--ink);gap:9px}
+.izgara i{width:60px;height:60px;border-radius:20px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -3px 8px rgba(0,0,0,.035),0 10px 20px -10px var(--gl)}
+.izgara i svg{width:27px;height:27px;stroke-width:2}
+.izgara button:active i{transform:scale(.95)}
+.t1{--gl:rgba(47,111,228,.55);background:linear-gradient(160deg,#eef4ff,#d5e4ff);color:#2f6fe4}
+.t2{--gl:rgba(224,123,18,.5);background:linear-gradient(160deg,#fff6ea,#ffdfba);color:#e07b12}
+.t3{--gl:rgba(26,154,74,.45);background:linear-gradient(160deg,#ebfaf0,#c7efd5);color:#17914a}
+.t4{--gl:rgba(226,59,78,.45);background:linear-gradient(160deg,#fff0f2,#ffd1d8);color:#e23b4e}
+.t5{--gl:rgba(109,63,224,.45);background:linear-gradient(160deg,#f5f0ff,#e0d4ff);color:#6d3fe0}
+.t6{--gl:rgba(14,148,180,.45);background:linear-gradient(160deg,#eafaff,#c6edf7);color:#0e94b4}
+.t7{--gl:rgba(224,40,122,.45);background:linear-gradient(160deg,#fff0f7,#ffd0e5);color:#e0287a}
+.t8{--gl:rgba(75,59,184,.4);background:linear-gradient(160deg,#f5f3ff,#e2ddf8);color:#4b3bb8}
+:root[data-theme="dark"] .izgara i{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .izgara i{background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03))!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.08)} }
+:root[data-theme="dark"] .t1{color:#7fb0ff}:root[data-theme="dark"] .t2{color:#ffb35c}:root[data-theme="dark"] .t3{color:#5fdc8f}:root[data-theme="dark"] .t4{color:#ff7b8a}:root[data-theme="dark"] .t5{color:#b79cff}:root[data-theme="dark"] .t6{color:#5fd2ec}:root[data-theme="dark"] .t7{color:#ff74b4}:root[data-theme="dark"] .t8{color:#a9a0f0}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .t1{color:#7fb0ff} :root:not([data-theme="light"]) .t2{color:#ffb35c} :root:not([data-theme="light"]) .t3{color:#5fdc8f} :root:not([data-theme="light"]) .t4{color:#ff7b8a} :root:not([data-theme="light"]) .t5{color:#b79cff} :root:not([data-theme="light"]) .t6{color:#5fd2ec} :root:not([data-theme="light"]) .t7{color:#ff74b4} :root:not([data-theme="light"]) .t8{color:#a9a0f0} }
+/* satır ikonları */
+.satir{padding:14px 16px}
+.satir .ik{width:46px;height:46px;border-radius:15px;background:linear-gradient(160deg,var(--sunk),var(--line));border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.7)}
+.satir .ik.mavi{background:linear-gradient(160deg,#eef4ff,#d5e4ff);color:#2f6fe4;box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px rgba(47,111,228,.6)}
+.satir .ik.sari{background:linear-gradient(160deg,#fff6ea,#ffdfba);color:#e07b12;box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px rgba(224,123,18,.6)}
+.satir .ik.yesil{background:linear-gradient(160deg,#ebfaf0,#c7efd5);color:#17914a;box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px rgba(26,154,74,.55)}
+.satir .ik.kirmizi{background:linear-gradient(160deg,#fff0f2,#ffd1d8);color:#e23b4e;box-shadow:inset 0 1px 0 #fff,0 8px 16px -10px rgba(226,59,78,.55)}
+:root[data-theme="dark"] .satir .ik{background:rgba(255,255,255,.07)!important;box-shadow:none!important}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .satir .ik{background:rgba(255,255,255,.07)!important;box-shadow:none!important} }
+.satir .m b{font-size:15.5px}
+/* bölüm başlığı */
+.kbas{padding:16px 16px 6px;font-size:16.5px;letter-spacing:-.01em}
+.kbas:not(.yalin)::before{content:"";width:4px;height:18px;border-radius:2px;background:linear-gradient(var(--hero2),var(--accent));flex:none}
+.kbas .say{margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:5px 12px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font:600 13px var(--font)}
+.r-mavi{background:var(--accent-soft);color:var(--accent)}
+.rozet{padding:5px 11px;font-size:12.5px}
+/* duyuru kartı */
+.duyuru-k{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:16px;border-radius:var(--r);border:1px solid rgba(110,80,230,.18);color:var(--ink);position:relative;overflow:hidden;
+  background:radial-gradient(90% 140% at 100% 0%,rgba(140,110,255,.28),transparent 60%),linear-gradient(120deg,#faf8ff,#efe9ff);box-shadow:var(--sh)}
+:root[data-theme="dark"] .duyuru-k{background:linear-gradient(120deg,#1d1840,#2a2163);border-color:#3a3172}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .duyuru-k{background:linear-gradient(120deg,#1d1840,#2a2163);border-color:#3a3172} }
+.duyuru-k .dk-ik{width:54px;height:54px;border-radius:18px;flex:none;display:grid;place-items:center;position:relative;color:#fff;background:linear-gradient(150deg,#ffc35c,#f08a1c);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 20px -10px rgba(240,138,28,.8)}
+.duyuru-k .dk-ik svg{width:26px;height:26px;stroke-width:2}
+.duyuru-k .dk-ik i{position:absolute;top:-3px;right:-3px;width:11px;height:11px;border-radius:50%;background:var(--accent);border:2px solid #f5f2ff}
+.duyuru-k .m{flex:1;min-width:0}.duyuru-k b{display:block;font-size:16px}.duyuru-k small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink2);font-size:13.5px;margin-top:2px}
+.duyuru-k>svg{color:var(--ink2)}
+/* yüzen alt menü */
+main{padding-bottom:calc(122px + env(safe-area-inset-bottom))}
+nav.tab{bottom:calc(10px + env(safe-area-inset-bottom));width:min(500px,calc(100% - 20px));padding:7px;border:1px solid var(--line);border-radius:28px;background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:0 18px 40px -16px rgba(50,30,140,.35),0 2px 6px rgba(40,30,90,.06)}
+nav.tab button{border-radius:20px;padding:8px 0 7px;font-size:11.5px;transition:background .2s,color .2s}
+nav.tab button[aria-current="true"]{background:var(--accent-soft);color:var(--accent)}
+nav.tab button[aria-current="true"]::after{content:"";position:absolute;bottom:-5px;left:50%;transform:translateX(-50%);width:26px;height:3px;border-radius:2px;background:var(--accent)}
+nav.tab button[aria-current="true"] svg{fill:color-mix(in srgb,var(--accent) 18%,transparent)}
+nav.tab em{box-shadow:0 0 0 2px var(--surface)}
+.toast{bottom:calc(98px + env(safe-area-inset-bottom))}
+.hizli button{border-radius:18px;background:linear-gradient(160deg,var(--surface),var(--sunk))}
+.ipucu{border-radius:var(--r);background:linear-gradient(120deg,var(--accent-soft),color-mix(in srgb,var(--accent-soft) 40%,var(--surface)))}
+.ipucu .ik{background:var(--btn);color:#fff;border-radius:14px}
+.ust-bar h1{font-size:18px}
 </style>
 </head>
 <body>
@@ -504,9 +591,13 @@ S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"),
     ...bek.map(m => `<button class="satir" data-davet="${m.id}"><span class="ik mavi">${ic("clock",1)}</span><div class="m"><b>${esc(m.ad)} bekleniyor</b><small>${gunAd(m.bas)} ${saat(m.bas)}${m.plaka?" · "+esc(m.plaka):""}</small></div><span class="s">${ic("qr",1)}</span></button>`),
     ...rz.map(r => `<button class="satir" data-git="rez"><span class="ik">${ic(YER[r.yer].ik,1)}</span><div class="m"><b>${YER[r.yer].ad}</b><small>${gunAd(Date.now()+r.gun*864e5)} · ${r.saat}</small></div><span class="rozet r-mavi">Rezervasyon</span></button>`)];
   const ond = V.duyuru.find(d=>d.onemli);
-  return `<div class="ust-bar"><h1 style="font-size:15px;color:var(--muted);font-weight:600">Bizimevler 1</h1><button class="ib" data-git="bildirim" aria-label="Bildirimler">${ic("bell")}${okunmamis()?`<em>${okunmamis()}</em>`:""}</button><button class="ib" data-git="profil" aria-label="Profil">${ic("user")}</button></div>
-  <section class="hero"><small>${selam()},</small><b>${esc(o.ad.split(" ")[0])}</b><span class="daire">${ic("building",1)} ${esc(o.blok)} Blok · Daire ${o.daire}</span>
-    <div class="durumlar"><div>Asansör<b><span class="nokta"></span>Çalışıyor</b></div><div>Su<b><span class="nokta"></span>Normal</b></div><div>Güvenlik<b><span class="nokta"></span>Görevde</b></div></div></section>
+  return `<header class="bas">
+    <div class="bas-ust"><div class="bas-ad"><b>Bizimevler 1</b><small>${selam()}, ${esc(o.ad.split(" ")[0])}</small></div>
+      <button class="ib cam" data-git="bildirim" aria-label="Bildirimler">${ic("bell")}${okunmamis()?`<em>${okunmamis()}</em>`:""}</button><button class="ib cam" data-git="profil" aria-label="Profil">${ic("user")}</button></div>
+    <span class="daire">${ic("building",1)} ${esc(o.blok)} Blok · Daire ${o.daire}</span>
+    <div class="durumlar"><div>Asansör<b><span class="nokta"></span>Çalışıyor</b></div><div>Su<b><span class="nokta"></span>Normal</b></div><div>Güvenlik<b><span class="nokta"></span>Görevde</b></div></div>
+    <svg class="dalga" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V30C70 44 140 46 210 30S330 0 400 8v38z"/></svg>
+  </header>
   <main>
     ${ipucuGoster() ? `<section class="ipucu"><span class="ik">${ic("bell",1)}</span><div class="m"><b>Bildirimleri açın</b><small>Kargo, misafir ve arıza haberleri telefonunuza gelsin.</small></div><button class="bt kucuk" data-git="bildAyar">Aç</button><button class="ib" data-ipucukapat aria-label="Kapat">${ic("x",1)}</button></section>` : ""}
     <section class="kart"><div class="izgara">
@@ -519,8 +610,8 @@ S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"),
       <button data-git="acil"><i class="t7">${ic("siren")}</i>Acil</button>
       <button data-git="yaz"><i class="t8">${ic("mail")}</i>Yönetime yaz</button></div></section>
     <section class="kart"><div class="kbas">Kapıya geliyor <small>Güvenlik önceden bilsin</small></div><div class="hizli">${Object.entries(HIZ).map(([k,h]) => `<button data-hizliyeni="${k}">${ic(h.ik)}${h.kisa}</button>`).join("")}</div></section>
-    <section class="kart"><div class="kbas">Şu an <small>${akis.length ? akis.length + " güncel" : ""}</small></div>${akis.join("") || `<div class="bos">Bekleyen bir şey yok.</div>`}</section>
-    ${ond ? `<section class="kart"><button class="satir" data-git="duyuru"><span class="ik sari">${ic(ond.ik,1)}</span><div class="m"><b>${esc(ond.baslik)}</b><small style="white-space:normal">${esc(ond.metin)}</small></div><span class="s">${ic("chev",1)}</span></button></section>` : ""}
+    <section class="kart"><div class="kbas">Şu an ${akis.length ? `<span class="say">${akis.length} güncel</span>` : ""}</div>${akis.join("") || `<div class="bos">Bekleyen bir şey yok.</div>`}</section>
+    ${ond ? `<button class="duyuru-k" data-git="duyuru"><span class="dk-ik">${ic(ond.ik)}<i></i></span><div class="m"><b>${esc(ond.baslik)}</b><small>${esc(ond.metin)}</small></div>${ic("chev",1)}</button>` : ""}
     <section class="kart ic anket"><div style="display:flex;align-items:center;gap:8px;font-weight:700">${ic("chart",1)} Site anketi<small style="margin-left:auto;color:var(--muted);font-weight:500">${V.anket.secenek.reduce((a,b)=>a+b[1],0)} oy</small></div><div style="margin-top:8px;font-weight:600">${esc(V.anket.soru)}</div>${anketCiz()}</section>
     <section class="kart"><a class="satir" href="https://bizimevlersitesi.com" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ik">${ic("card",1)}</span><div class="m"><b>Aidat ve ödemeler</b><small>Site yönetim sayfasında</small></div><span class="s">${ic("ext",1)}</span></a></section>
   </main>`; };
@@ -564,7 +655,7 @@ S.kargo = () => { const kul = V.kargo.filter(k=>k.durum==="kulube"), ges = V.kar
     <div class="teslim"><span class="not">Teslim kodu · görevliye söyleyin</span><b>${k.teslimKod}</b></div>
     <div class="not" style="margin-bottom:8px;font-weight:600;color:var(--ink2)">Teslim şekli</div>
     <div class="secim">${[["kulube","Kulübeden alacağım"],["kapi","Kapıma getirilsin"],["komsu","Komşuma bırakılsın"]].map(([t,a])=>`<button data-tercih="${k.id}|${t}" aria-pressed="${k.tercih===t}">${a}</button>`).join("")}</div></section>`).join("")}
-  <div class="bolum">Beklediğim kargolar</div><section class="kart"><div class="kbas" style="padding-bottom:10px"><span class="not" style="font-weight:500">Önceden yazarsanız görevli kargonun kime ait olduğunu hemen bilir.</span></div>
+  <div class="bolum">Beklediğim kargolar</div><section class="kart"><div class="kbas yalin" style="padding-bottom:10px"><span class="not" style="font-weight:500">Önceden yazarsanız görevli kargonun kime ait olduğunu hemen bilir.</span></div>
    ${V.beklenenKargo.map(b=>`<div class="satir"><span class="ik">${ic("truck",1)}</span><div class="m"><b>${esc(b.firma)}</b><small>${esc(b.not||"—")}</small></div><button class="ib" data-bksil="${b.id}" aria-label="Sil">${ic("trash",1)}</button></div>`).join("")}
    <button class="satir" data-yeni="kargo" style="color:var(--accent)"><span class="ik mavi">${ic("plus",1)}</span><div class="m"><b>Kargo bekliyorum</b></div></button></section>
   <div class="bolum">Teslim edilenler</div><section class="kart">${ges.map(k=>`<div class="satir"><span class="ik yesil">${ic("check",1)}</span><div class="m"><b>${esc(k.firma)}</b><small>${gunAd(k.teslimTs)} ${saat(k.teslimTs)} teslim alındı</small></div></div>`).join("") || `<div class="bos">—</div>`}</section>
