@@ -12,6 +12,7 @@
     if (Array.isArray(k.bloklar) && k.bloklar.filter(Boolean).length) SITE.bloklar = k.bloklar.map(b => String(b).trim().toUpperCase()).filter(Boolean);
     if (Array.isArray(k.hidroforCift)) SITE.hidroforCift = k.hidroforCift;
     if (+k.asansorSayi >= 0 && +k.asansorSayi <= 8 && k.asansorSayi !== "" && k.asansorSayi != null) SITE.asansorSayi = +k.asansorSayi;
+    if (+k.lat && +k.lng){ SITE.lat = +k.lat; SITE.lng = +k.lng; }
     if (+k.haritaW > 0 && +k.haritaH > 0){ SITE.haritaW = +k.haritaW; SITE.haritaH = +k.haritaH; }
     if (Array.isArray(k.noktalar) && k.noktalar.length) SITE.noktalar = k.noktalar.filter(n => n && n.id && n.ad);
     if (Array.isArray(k.vardiya) && k.vardiya.length) SITE.vardiya = k.vardiya;

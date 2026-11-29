@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest-kontrol.json?v=3">
 <link rel="apple-touch-icon" href="icons/kontrol-192.png">
 <link rel="icon" href="icons/kontrol-192.png">
-<title>Bizimevler 1 Canlı Kontrol Merkezi</title>
+<title>Canlı Kontrol Merkezi</title>
 <script src="masa-kabuk.js?v=4"></script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -377,20 +377,15 @@ html.gomulu[data-tema="koyu"]:not([data-mode="afet"]):not([data-mode="gece"]){--
 </style>
 </head>
 <body>
-<script>window.FB_CONFIG = {
-    apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-    authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-    projectId: "bizimevler-teknik-servis",
-    storageBucket: "bizimevler-teknik-servis.firebasestorage.app",
-    messagingSenderId: "947168663247",
-    appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-  };
-window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
+<script>window.FB_CONFIG = MUSTERI.firebase || null;
+window.FB_TEKNISYEN = MUSTERI.teknisyenEpostalari || [];</script>
 <div class="app">
   <header class="bar">
     <div class="brand">
       <div class="mark"><svg viewBox="0 0 24 24"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg></div>
-      <div style="min-width:0"><small>Bizimevler 1 Sitesi · Avcılar, Tahtakale</small>
+      <div style="min-width:0"><small><span data-site="tam"></span> · <span data-site="konum"></span></small>
         <h1>Canlı Kontrol Merkezi <span class="live"><i></i>CANLI</span></h1></div>
     </div>
     <div class="clock" id="clock">--:--:--<small id="date">&nbsp;</small></div>
@@ -412,12 +407,12 @@ window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
 
   <div class="main">
     <section class="mapwrap" aria-label="Site haritası">
-      <div class="maphead"><b id="mapTitle">Arıza haritası</b><span id="mapSub">Bizimevler 1 · kuşbakışı</span><div class="mh-sag"><button class="editbtn g3btn" id="g3Btn" aria-pressed="false" hidden title="2D / 3D görünüm">🧊 3D</button><button class="editbtn" id="edit" aria-pressed="false">Yerleri düzenle</button></div></div>
+      <div class="maphead"><b id="mapTitle">Arıza haritası</b><span id="mapSub"><span data-site="kisa"></span> · kuşbakışı</span><div class="mh-sag"><button class="editbtn g3btn" id="g3Btn" aria-pressed="false" hidden title="2D / 3D görünüm">🧊 3D</button><button class="editbtn" id="edit" aria-pressed="false">Yerleri düzenle</button></div></div>
       <div class="editbar" id="editBar" hidden>
         <span><b>1.</b> Bir blok etiketine ya da numaralı devriye noktasına dokunun (mavi olur). <b>2.</b> Fotoğrafta doğru yere dokunun, oraya gider. Sürükleyerek de taşıyabilirsiniz.</span>
         <button id="copyPos">Konumları kopyala</button><button id="resetPos">Varsayılana dön</button><button id="doneEdit" class="primary">Bitti</button>
       </div>
-      <svg class="map" id="map" viewBox="0 0 1063 661" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Bizimevler 1 kuşbakışı harita"></svg>
+      <svg class="map" id="map" viewBox="0 0 1063 661" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Kuşbakışı harita"></svg>
       <div class="map3d" id="map3d" hidden><div class="g3et" id="g3et"></div><div class="g3yuk" id="g3yuk">3D harita yükleniyor…</div>
         <div class="g3ipucu" id="g3ipucu">Döndür: tek parmak · Yakınlaştır: iki parmak · Binaya dokun: arızalar</div></div>
       <div class="bdetay" id="bdetay" hidden></div>
@@ -441,16 +436,20 @@ window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
 
 <script>
 /* ============ Site verisi: uydu fotoğrafı üzerinde blok konumları ============ */
-const PW = 1063, PH = 661, BW = 52, BH = 34;
+const PW = +SITE.haritaW || 1063, PH = +SITE.haritaH || 661, BW = 52, BH = 34;
 /* Varsayılan yerleşim: fotoğraftaki kulelere tahmini atama. Düzenle modunda sürükleyerek düzeltilir. */
-const VARSAYILAN = {
+const ORNEK_YER = {
   A1:[891,76], A2:[958,220], A3:[1019,383], A4:[649,407], A5:[746,251], A6:[755,91], A7:[752,152],
   B2:[749,38], B3:[170,154], B4:[259,80], B5:[333,52], B6:[381,17],
   C1:[493,111], C2:[510,81], C3:[419,219], C4:[437,183],
   D1:[103,33], D2:[159,31], D3:[54,90], D4:[111,91],
   F1:[578,17], F2:[553,41]
 };
-const TEPSI = ["D1","D2","D3","D4","F1","F2"];
+/* Bloklar kurulumdan gelir; örnek fotoğraftaysa bilinen yerler, yoksa düzenli ızgara (sonra "Yerleri düzenle" ile taşınır) */
+const ORNEK_FOTO = !SITE.harita || SITE.harita === "harita-hd.jpg";
+const izgara = (i, n, kenar) => { const sut = Math.max(1, Math.ceil(Math.sqrt(n * PW / PH))), sat = Math.ceil(n / sut); return [Math.round(PW * ((i % sut) + .5) / sut), Math.round((PH - 2*kenar) * (Math.floor(i / sut) + .5) / sat + kenar)]; };
+const VARSAYILAN = Object.fromEntries(SITE.bloklar.map((b, i, L) => [b, (ORNEK_FOTO && ORNEK_YER[b]) || izgara(i, L.length, 40)]));
+const TEPSI = ["D1","D2","D3","D4","F1","F2"].filter(b => SITE.bloklar.includes(b));
 let KONUM = (()=>{ try { return JSON.parse(localStorage.getItem("bz1-konum2")) || null; } catch(e){ return null; } })() || {};
 const BLOK = Object.keys(VARSAYILAN).map(id=>{ const [cx,cy] = KONUM[id] || VARSAYILAN[id]; return {id, x:cx-BW/2, y:cy-BH/2, w:BW, h:BH}; });
 const B = Object.fromEntries(BLOK.map(b=>[b.id,b]));
@@ -458,7 +457,7 @@ const ctr = b => [b.x+b.w/2, b.y+b.h/2];
 const DAIRE = 24; // demo: blok başına daire
 
 /* 21 devriye kontrol noktası (QR kartlarıyla aynı numaralar). Konumlar fotoğraf üzerinde tahminîdir, düzenle modunda taşınabilir. */
-const NOKTA_LISTE = [
+const ORNEK_NOKTA = [
   ["n01","A1 Basket Sahası Köşesi",831,119],["n02","A1 – Final Arası Tel Örgü",897,192],["n03","A2 Önü Büyük Aydınlatma Direği",841,339],
   ["n04","Boy Turnike Yanı Tel Örgü",992,316],["n05","A3 Arkası Tel Örgü",1035,558],["n06","A4 Arkası Kamera Direği",739,629],
   ["n07","A4 Önü Otopark Kepengi",528,583],["n08","C4 Arkası Kamelya",555,293],["n09","Mescit Camı",657,216],
@@ -467,6 +466,8 @@ const NOKTA_LISTE = [
   ["n16","B3 Karşısı Büyük Aydınlatma",81,277],["n17","B3 – B4 Arası Küçük Direk",299,240],["n18","B6 Arkası Küçük Direk",442,79],
   ["n19","B6 Önü Büyük Direk",353,28],["n20","Kuaför Merdiveni Büyük Direk",219,139],["n21","D3 Arkası Park Yapılamaz Tabelası",13,215]
 ];
+const ORNEK_NY = Object.fromEntries(ORNEK_NOKTA.map(([id,,x,y]) => [id, [x,y]]));
+const NOKTA_LISTE = (SITE.noktalar || []).map((n, i, L) => { const [x,y] = (ORNEK_FOTO && ORNEK_NY[n.id]) || izgara(i, L.length, 20); return [n.id, n.ad, x, y]; });
 const NOKTA = NOKTA_LISTE.map(([id,ad,x,y]) => { const k = KONUM[id]; return {id, no:+id.slice(1), ad, x:k?k[0]:x, y:k?k[1]:y, vx:x, vy:y}; });
 const N = Object.fromEntries(NOKTA.map(n=>[n.id,n]));
 const TOPLANMA = [778,572];
@@ -489,8 +490,9 @@ const zamanYaz = ms => { const d = new Date(ms), b = new Date(), dn = new Date()
 const dkOnce = ms => Math.max(0, Math.round((Date.now()-ms)/60000));
 
 /* ============ Kuşbakışı harita (gerçek fotoğraf) ============ */
-const FOTO = "harita-hd.jpg";
+const FOTO = SITE.harita || "harita-hd.jpg";
 const svg = $("#map");
+svg.setAttribute("viewBox", `0 0 ${PW} ${PH}`); siteYaz();
 const L = {};
 function haritaKur(){
   svg.innerHTML = "";
@@ -622,6 +624,8 @@ const yerOf = a => a.yer || a.b;
 function arizaBaslat(){
   if (!LIVE.on && !ARZ.list.length){
     const now = Date.now();
+    const BL = SITE.bloklar, bs = i => BL[Math.floor(i * BL.length / 5) % BL.length];   // örnek arızalar kurulumdaki bloklara dağılır
+    const ornek = ["B4","C2","A6","D1","F2"].every(b => BL.includes(b));
     ARZ.list = [
       {id:1,b:"B4",k:"Elektrik",s:"yeni",t:now-12*6e4},
       {id:2,b:"C2",k:"Su tesisatı",s:"isleniyor",t:now-48*6e4},
@@ -629,6 +633,7 @@ function arizaBaslat(){
       {id:4,b:"D1",k:"Kombi / ısıtma",s:"isleniyor",t:now-95*6e4},
       {id:5,b:"F2",k:"Kapı / kilit",s:"bitti",t:now-150*6e4,bitis:now-40*6e4}
     ];
+    if (!ornek) ARZ.list.forEach((x, i) => x.b = bs(i));
     ARZ.gelen = 9; ARZ.cozulen = 6; ARZ.sureler = [62,95,48,130,75,88];
   }
   $("#mapTitle").textContent = "Arıza haritası";
@@ -729,7 +734,7 @@ function tesisKart(){
   if (DUYK && DUYK.aktif && (!DUYK.bitis || DUYK.bitis > Date.now())) s.push(`<div class="row" style="background:rgba(217,133,27,.16)"><b>${DUYK_AD[DUYK.sebep]||"⚠️"} · Devriye iptal</b><small style="color:var(--muted)">${esc(DUYK.by||"amir")}</small></div>`);
   { const tb = tasBugun(); if (tb.length) s.push(`<div class="row"><b>🚚 Bugün ${tb.length} taşınma/tadilat</b></div>`); }
   if (D.kesik) s.push(`<div class="row" style="background:rgba(214,64,64,.18)"><b>⚡ Elektrik kesik</b><span class="pill" style="background:var(--bad)">${dkOnce(D.kesik.ts)} dk</span></div>`);
-  D.ariza.forEach(k=>s.push(`<div class="row"><div><b>🛗 ${esc(/-\?$/.test(k.ekipman) ? k.ekipman.split("-")[0] + " Blok · Asansör (seçilmedi)" : k.ekipman.replace("-"," Blok · Asansör "))}</b>${k.mahsur&&!k.geldi?`<small style="display:block;color:var(--bad);font-weight:700">🚨 İçeride mahsur kalan var</small>`:""}<small style="display:block;color:var(--muted);font-size:12.5px">${k.geldi?"Servis geldi":k.bildirildi?"Omak'a bildirildi, bekleniyor":"Henüz firmaya bildirilmedi"}</small></div><span class="pill" style="background:var(--bad)">${zamanYaz(k.ts)}</span></div>`));
+  D.ariza.forEach(k=>s.push(`<div class="row"><div><b>🛗 ${esc(/-\?$/.test(k.ekipman) ? k.ekipman.split("-")[0] + " Blok · Asansör (seçilmedi)" : k.ekipman.replace("-"," Blok · Asansör "))}</b>${k.mahsur&&!k.geldi?`<small style="display:block;color:var(--bad);font-weight:700">🚨 İçeride mahsur kalan var</small>`:""}<small style="display:block;color:var(--muted);font-size:12.5px">${k.geldi?"Servis geldi":k.bildirildi?"Firmaya bildirildi, bekleniyor":"Henüz firmaya bildirilmedi"}</small></div><span class="pill" style="background:var(--bad)">${zamanYaz(k.ts)}</span></div>`));
   D.pompa.forEach(k=>s.push(`<div class="row"><div><b>🔩 ${esc(pompaAd(k.ekipman))}</b><small style="display:block;color:var(--muted);font-size:12.5px">Tamirde${k.firma?" · "+esc(k.firma):""}</small></div><span class="pill" style="background:var(--warn)">${Math.floor(dkOnce(k.ts)/1440)} gün</span></div>`));
   D.dusuk.forEach(k=>s.push(`<div class="row"><b>⛽ ${esc(JEN_AD[k.ekipman]||k.ekipman)} yakıt düşük</b><span class="pill" style="background:var(--warn)">%${k.seviye}</span></div>`));
   return `<div class="card"${D.kesik||D.ariza.length?' style="border-color:var(--bad)"':""}><h2>Tesis durumu</h2><div class="rows">${s.join("") || `<div class="row"><b>Elektrik var · asansörler çalışıyor</b><em style="color:var(--ok)">✓</em></div>`}</div></div>`;
@@ -774,7 +779,7 @@ const JEN_KAP = 900;
 let jenSuruk = null;
 function tesisDemoVeri(){
   const t = Date.now(), K = [];
-  K.push({id:"db", tur:"bakim", ekipmanlar: Object.keys(VARSAYILAN).flatMap(b=>[b+"-1",b+"-2"]).filter(x=>!["C2-1","F1-2"].includes(x)), firma:"Omak", ts:t-12*864e5});
+  K.push({id:"db", tur:"bakim", ekipmanlar: Object.keys(VARSAYILAN).flatMap(b=>[b+"-1",b+"-2"]).filter(x=>!["C2-1","F1-2"].includes(x)), firma:SITE.asansorFirma, ts:t-12*864e5});
   K.push({id:"da", tur:"ariza", ekipman:"B3-2", mahsur:false, ts:t-38*6e4, bildirildi:t-30*6e4});
   K.push({id:"dp", tur:"pompa", olay:"tamire", ekipman:"H-C1C2:UP2", firma:"Pompa servisi", not:"Salmastra kaçırıyor", ts:t-3*864e5});
   K.push({id:"dt", tur:"tank", ekipman:"H-A5:AT", not:"100 L membran", ts:t-9*864e5});
@@ -813,7 +818,7 @@ function tesisCiz(){
   if (kesik) el("circle",{cx:jx,cy:jy,r:300,fill:"url(#jenIsik)",class:"jen-isik"},L.over);
   BLOK.forEach(b=>{
     const cx = b.x + b.w/2, y = b.y + b.h + 4;
-    [1,2].forEach((n,i)=>{
+    Array.from({length: SITE.asansorSayi ?? 2}, (_, i) => i + 1).forEach((n,i)=>{
       const id = `${b.id}-${n}`, r = asDurum(id, D), x = cx - 16 + i*17;
       const g = el("g",{class: r==="--bad" ? "asg ariza" : "asg"},L.over);
       el("rect",{x, y, width:15, height:15, rx:4, fill:cssv(r), stroke:"#fff","stroke-width":1.5},g);
@@ -919,7 +924,7 @@ function hsBagla(){
   };
 }
 // Canlı: girişten sonra çağrılır. Komutlar postacıdan geçer (yetki ve "kim yaptı" kaydı orada)
-const HS_SUNUCU = "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev";
+const HS_SUNUCU = MUSTERI.bildirimSunucu || "";
 async function hsCanli(auth){
   if (HS.hazir) return; HS.hazir = true;
   const istek = async (islem, ek) => {
@@ -949,7 +954,7 @@ function tesisPanel(){
       <div class="kpi"><strong style="color:var(--bad)">${new Set(D.ariza.map(k=>k.ekipman)).size}</strong><span>Arızalı</span></div>
       <div class="kpi"><strong style="color:var(--warn)">${say("--warn")}</strong><span>Bakımı gecikti</span></div>
       <div class="kpi"><strong style="color:var(--muted)">${say("--muted")}</strong><span>Bakım kaydı yok</span></div></div>
-      <p class="note">Aylık bakım Omak · 35 günü geçen asansör turuncu görünür.</p></div>
+      <p class="note">Aylık bakım ${esc(SITE.asansorFirma)} · 35 günü geçen asansör turuncu görünür.</p></div>
     <div class="card"><h2>Hidrofor</h2><div class="rows">${D.pompa.length ? D.pompa.map(k=>`<div class="row"><div><b>${esc(pompaAd(k.ekipman))}</b><small style="display:block;color:var(--muted);font-size:12.5px">Tamirde${k.firma?" · "+esc(k.firma):""}${k.not?" · "+esc(k.not):""}</small></div><span class="pill" style="background:var(--warn)">${Math.floor(dkOnce(k.ts)/1440)} gün</span></div>`).join("")
       : `<div class="row"><b>Bütün pompalar yerinde</b><em style="color:var(--ok)">✓</em></div>`}
       ${(()=>{ const t = (TES.kayit||[]).filter(k=>k.tur==="tank").sort((a,b)=>b.ts-a.ts)[0]; return t ? `<p class="note">Son basınç tankı değişimi: ${esc(pompaAd(t.ekipman).replace(/ pompa.*/,"").replace(" zon"," zon tankı"))} · ${Math.floor(dkOnce(t.ts)/1440)} gün önce</p>` : ""; })()}</div></div>
@@ -1010,16 +1015,18 @@ function devriyeBaslat(){
   const now = Date.now();
   if (!LIVE.on && !DEV.kur){
     NOKTA.forEach(n=>n.son = now - (5+Math.random()*70)*6e4);
-    N.n15.son = now - 112*6e4; N.n08.son = now - 84*6e4;   // demo: uzun süredir uğranmayan noktalar
-    DEV.gorevli = [
+    const ids = NOKTA.map(n => n.id), u = ids.length;
+    if (u > 2){ N[ids[Math.floor(u*.7)]].son = now - 112*6e4; N[ids[Math.floor(u*.38)]].son = now - 84*6e4; }   // demo: uzun süredir uğranmayan noktalar
+    const dilim = (a, b) => { const L = ids.slice(Math.floor(u*a), Math.max(Math.floor(u*a)+2, Math.floor(u*b))); return [...L, L[0]]; };
+    DEV.gorevli = (ORNEK_FOTO && u === 21 ? [
       {ad:"Ahmet Y.", rota:["n04","n01","n02","n05","n06","n07","n03","n12","n10","n04"]},
       {ad:"Mehmet K.",rota:["n11","n13","n21","n20","n14","n15","n08","n09","n11"]},
       {ad:"Hasan T.", rota:["n19","n18","n16","n17","n09","n14","n20","n19"]}
-    ].map(g=>({...g,i:0,p:Math.random(),son:null}));
+    ] : u ? [{ad:"Ahmet Y.", rota:dilim(0,.4)}, {ad:"Mehmet K.", rota:dilim(.35,.75)}, {ad:"Hasan T.", rota:dilim(.7,1)}] : []).map(g=>({...g,i:0,p:Math.random(),son:null}));
     DEV.kur = true;
   }
   $("#mapTitle").textContent = "Gece devriyesi";
-  $("#mapSub").textContent = LIVE.on ? "21 kontrol noktası · yalnız devam eden tur gösterilir · canlı" : "21 kontrol noktası · son QR okutmaya göre renklenir";
+  $("#mapSub").textContent = LIVE.on ? `${NOKTA.length} kontrol noktası · yalnız devam eden tur gösterilir · canlı` : `${NOKTA.length} kontrol noktası · son QR okutmaya göre renklenir`;
   if (LIVE.on) legend([[cssv("--ok"),"Bu turda okutuldu"],[cssv("--muted"),"Henüz okutulmadı"],[cssv("--bad"),"Bu turda atlandı"],[cssv("--accent"),"Görevli"]]); else legend([[cssv("--ok"),`${TUR.yesil} dk içinde`],[cssv("--warn"),`${TUR.yesil}–${TUR.kirmizi} dk`],[cssv("--bad"),`${TUR.kirmizi} dk+ uğranmadı`],[cssv("--muted"),"Bugün okutulmadı"],[cssv("--accent"),LIVE.on?"Görevli (son okuttuğu yer)":"Görevli (demo)"]]);
   L.over.innerHTML = "";
   devriyeRenk(); devriyePanel();
@@ -1095,10 +1102,10 @@ function canliGorevli(yeniler){
 }
 /* Atlanan nokta: aynı görevli sırayla giderken arada kalan noktayı okutmadıysa */
 const ATLA_ARA_DK = 20, TUR_BOSLUK_DK = 12;   // aynı görevlinin okutmaları arasında 12 dk'dan uzun boşluk = yeni tur (noktalar arası ~2 dk, tur arası ara 15 dk)
-/* Tur süreye bağlı DEĞİL: görevli ilk QR'ı okutunca başlar; 21 nokta tamamlanınca biter (harita gri).
+/* Tur süreye bağlı DEĞİL: görevli ilk QR'ı okutunca başlar; tüm noktalar tamamlanınca biter (harita gri).
    Başka görevli okutmaya başlarsa ya da aynı görevli turun ortasında tekrar baştan okutmaya başlarsa yeni tur sayılır.
    Dönem: gece 21:00–07:00 (gündüz testleri 07:00'den itibaren ayrı dönem). */
-const NOKTA_SAYI = 21;
+const NOKTA_SAYI = NOKTA.length;
 function donemBasi(ts = Date.now()){ if (devriyeSaati(ts)) return geceBasi(ts); const d = new Date(ts); d.setHours(TUR.bit,0,0,0); return d.getTime(); }
 const TUR_DEVAM_DK = 20;   // yalnız etiket: görevlinin son okutması bundan yeniyse yarım tur "Devam ediyor" görünür (turları bölmez)
 function turBol(liste){   // liste: zamana göre artan okutmalar → turlar
@@ -1125,13 +1132,13 @@ function atlamalar(kayit){
       const turSon = tur[tur.length-1].ts, turBas = tur[0].ts;
       for (let i=1;i<tur.length;i++){
         const a = tur[i-1], b = tur[i];
-        const j = N[a.nokta].no, k = N[b.nokta].no, ileri = (k-j+21)%21, geri = (j-k+21)%21;
+        const j = N[a.nokta].no, k = N[b.nokta].no, ileri = (k-j+NOKTA_SAYI)%NOKTA_SAYI, geri = (j-k+NOKTA_SAYI)%NOKTA_SAYI;
         if (ileri<=1 || geri<=1) continue;
         const yon = ileri <= geri ? 1 : -1, adim = Math.min(ileri, geri);
         if (adim > 10) continue;
         const atlanan = [];
         for (let s=1;s<adim;s++){
-          const no = ((j-1 + yon*s + 21) % 21) + 1, id = "n" + String(no).padStart(2,"0");
+          const no = ((j-1 + yon*s + NOKTA_SAYI) % NOKTA_SAYI) + 1, id = "n" + String(no).padStart(2,"0");
           // yalnızca bu görevlinin BU turundaki okutmaları sayılır (önceki tur / başka görevli / gündüz testi saymaz)
           if (!tur.some(x=>x.nokta===id && x.ts <= b.ts)) atlanan.push(id);
         }
@@ -1167,27 +1174,27 @@ function turlar(kayit){
   const kisi = {}; ok.forEach(k=>(kisi[k.gorevli] ||= []).push(k));
   const out = [];
   Object.values(kisi).forEach(liste=>{
-    // tur: ilk okutmayla başlar, 21 nokta tamamlanınca biter; turun ortasında baştan okutmaya başlanırsa yeni tur (süre yok)
+    // tur: ilk okutmayla başlar, tüm noktalar tamamlanınca biter; turun ortasında baştan okutmaya başlanırsa yeni tur (süre yok)
     turBol(liste).forEach(tb => {
       const L = tb.liste, ilk = N[L[0].nokta].no, t = {gorevli:tb.gorevli, vardiya:tb.vardiya, bas:tb.bas, son:tb.son, ilkNo:ilk, sonNo:N[L[L.length-1].nokta].no, set:new Set(L.map(k=>k.nokta)), yon:0};
-      for (let i=1;i<L.length && !t.yon;i++){ const a = N[L[i-1].nokta].no, b = N[L[i].nokta].no; if (a !== b) t.yon = ((b - a + 21) % 21) <= 10 ? 1 : -1; }
+      for (let i=1;i<L.length && !t.yon;i++){ const a = N[L[i-1].nokta].no, b = N[L[i].nokta].no; if (a !== b) t.yon = ((b - a + NOKTA_SAYI) % NOKTA_SAYI) <= NOKTA_SAYI/2 ? 1 : -1; }
       t.elle = L.filter(k=>k.elle).length || undefined; out.push(t);
     });
   });
   out.forEach(t=>{ t.sayi = t.set.size; t.eksik = NOKTA.filter(n=>!t.set.has(n.id)).map(n=>n.no); t.sureDk = Math.round((t.son - t.bas)/6e4);
     const sonTur = !out.some(x => x.gorevli === t.gorevli && x.bas > t.bas), bos = Date.now() - t.son;
-    t.devam = t.sayi < 21 && sonTur && bos < TUR_DEVAM_DK*6e4;            // görevli hâlâ turda
+    t.devam = t.sayi < NOKTA_SAYI && sonTur && bos < TUR_DEVAM_DK*6e4;            // görevli hâlâ turda
     t.tek = !t.devam && t.sayi === 1;                                     // tek okutma: tur başlamamış sayılır
-    t.bekleyebilir = !t.devam && !t.tek && t.sayi < 21 && bos < 60*6e4;   // internetsiz telefondaki okutmalar sonradan gelebilir
-    t.eksikTur = t.sayi < 21 && !t.devam && !t.tek;
-    t.durum = t.devam ? "Devam ediyor" : t.tek ? "Tek okutma" : t.sayi < 21 ? `Eksik (${21-t.sayi} nokta)` : t.sureDk < 25 ? "Çok hızlı" : t.sureDk > 55 ? "Uzun sürdü" : "Tam tur"; });
+    t.bekleyebilir = !t.devam && !t.tek && t.sayi < NOKTA_SAYI && bos < 60*6e4;   // internetsiz telefondaki okutmalar sonradan gelebilir
+    t.eksikTur = t.sayi < NOKTA_SAYI && !t.devam && !t.tek;
+    t.durum = t.devam ? "Devam ediyor" : t.tek ? "Tek okutma" : t.sayi < NOKTA_SAYI ? `Eksik (${NOKTA_SAYI-t.sayi} nokta)` : t.sureDk < 25 ? "Çok hızlı" : t.sureDk > 55 ? "Uzun sürdü" : "Tam tur"; });
   return out;
 }
 const turRenk = t => t.durum === "Tam tur" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
 function turAlt(t){
   if (t.tek) return `1 nokta (${t.ilkNo}. nokta) · tur başlamadı` + (Date.now() - t.son < 60*6e4 ? `<span style="display:block;margin-top:3px;color:var(--muted)">Telefon internetsiz kaldıysa diğer okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
-  if (t.devam) return `${t.sayi}/21 nokta · ${t.sureDk} dk · görevli turda`;
-  return `${t.sayi}/21 nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<21 ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
+  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda`;
+  return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<NOKTA_SAYI ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
     + (t.bekleyebilir ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
 }
 function okut(g, n){
@@ -1201,7 +1208,7 @@ function aktifTur(){
   const bas = donemBasi();
   const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= bas).sort((a,b)=>a.ts-b.ts);
   const T = turBol(L), tur = T[T.length-1];
-  if (!tur || tur.bitti) return null;   // hiç okutma yok ya da son tur 21 noktayla tamamlandı → harita gri
+  if (!tur || tur.bitti) return null;   // hiç okutma yok ya da son tur tüm noktalarla tamamlandı → harita gri
   return {gorevli:tur.gorevli, set:tur.set, bas:tur.bas, sayi:Object.keys(tur.set).length};
 }
 function sonBitenTur(){ const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= donemBasi()).sort((a,b)=>a.ts-b.ts); const T = turBol(L); const t = T[T.length-1]; return t && t.bitti ? t : null; }
@@ -1233,7 +1240,7 @@ function devriyePanel(){
   let kpi1, gorev, ek = "";
   if (LIVE.on){
     const gb = geceBasi(), gt = turlar(DEV.kayit).filter(t=>t.bas >= gb && t.bas < gb + TUR.saat*36e5).sort((x,y)=>x.bas-y.bas);
-    const tam = gt.filter(t=>t.sayi===21).length, gecti = Math.min(TUR.gece, Math.max(0, Math.floor((Math.min(Date.now(), gb+TUR.saat*36e5) - gb)/((TUR.dk+TUR.ara)*6e4))));
+    const tam = gt.filter(t=>t.sayi===NOKTA_SAYI).length, gecti = Math.min(TUR.gece, Math.max(0, Math.floor((Math.min(Date.now(), gb+TUR.saat*36e5) - gb)/((TUR.dk+TUR.ara)*6e4))));
     kpi1 = `<div class="kpi"><strong>${tam}<small style="font-size:.5em;color:var(--muted)">/${devriyeSaati() ? gecti || 1 : TUR.gece}</small></strong><span>${devriyeSaati() ? "Bu gece tam tur" : "Dün gece tam tur"}</span></div>`;
     if (devriyeSaati()){
       const sonOk = DEV.kayit.filter(k=>k.tip!=="sorun").reduce((m,k)=>Math.max(m,k.ts),0);
@@ -1266,7 +1273,7 @@ function devriyePanel(){
         <div class="kpi"><strong style="color:${kirmizi.length?"var(--bad)":"var(--ok)"}">${kirmizi.length}</strong><span>${LIVE.on ? "Bu turda kalan nokta" : TUR.kirmizi+" dk+ uğranmayan"}</span></div>
       </div>
       <div class="meter" aria-label="Kapsama"><i style="width:${yuzde}%"></i></div>
-      <p class="note">${LIVE.on ? (AT ? `Devam eden tur: <b>${esc(kisaAd(AT.gorevli))}</b> · ${saat(new Date(AT.bas))}'den beri ${AT.sayi}/21 nokta.` : `${(()=>{ const sb = sonBitenTur(); return sb ? `Son tur tamamlandı: <b>${esc(kisaAd(sb.gorevli))}</b> · ${saat(new Date(sb.bas))}–${saat(new Date(sb.son))}. ` : ""; })()}Şu an devam eden tur yok, harita gri. Görevli ilk QR'ı okutunca tur başlar, 21 nokta bitince harita yine gri olur.`) : `21 noktanın %${yuzde}'i son ${TUR.kirmizi} dakikada okutuldu.`} Devriye ${TUR.bas}:00–0${TUR.bit}:00, ${TUR.dk} dk tur + ${TUR.ara} dk ara, gece ~${TUR.gece} tur.</p></div>
+      <p class="note">${LIVE.on ? (AT ? `Devam eden tur: <b>${esc(kisaAd(AT.gorevli))}</b> · ${saat(new Date(AT.bas))}'den beri ${AT.sayi}/${NOKTA_SAYI} nokta.` : `${(()=>{ const sb = sonBitenTur(); return sb ? `Son tur tamamlandı: <b>${esc(kisaAd(sb.gorevli))}</b> · ${saat(new Date(sb.bas))}–${saat(new Date(sb.son))}. ` : ""; })()}Şu an devam eden tur yok, harita gri. Görevli ilk QR'ı okutunca tur başlar, 21 nokta bitince harita yine gri olur.`) : `21 noktanın %${yuzde}'i son ${TUR.kirmizi} dakikada okutuldu.`} Devriye ${TUR.bas}:00–0${TUR.bit}:00, ${TUR.dk} dk tur + ${TUR.ara} dk ara, gece ~${TUR.gece} tur.</p></div>
     ${ek}
     <div class="card"><h2>Görevdekiler</h2><div class="rows">${gorev}</div></div>
     <div class="card"><h2>En uzun süredir uğranmayan</h2><div class="rows">${sirali.slice(0,5).map(n=>{const dk=n.son?dkOnce(n.son):null;return `<div class="row"><b>${n.no}. ${esc(n.ad)}</b><span class="pill" style="background:${cssv(nRenk(n))}">${dk===null?"okutulmadı":dk>=60?Math.floor(dk/60)+" sa "+(dk%60)+" dk":dk+" dk"}</span></div>`}).join("")}</div>
@@ -1317,14 +1324,14 @@ function raporDonem(k){
   })[k];
 }
 function demoKayit(a, b){
-  const ad = ["Ali Vesek","Tayfun Özdemir","Cihan Yıldırım","Serkan Çinibulak","Yalçın Akyol","Yusuf Nazlım"], out = [];
+  const ad = (() => { const L = (SITE.vardiya || []).flatMap(v => (v.kisiler || []).filter(k => !k[1]).map(k => k[0])); for (let i = L.length; i < 6; i++) L.push("Görevli " + (i + 1)); return L.slice(0, 6); })(), out = [];
   for (let t = new Date(a).setMinutes(0,0,0); t < Math.min(b, Date.now()); t += 36e5){
     if (!devriyeSaati(t) || t < a) continue;
     const gece = Math.floor((geceBasi(t) / 864e5)) % 3, v = ["1. Vardiya","2. Vardiya","3. Vardiya"][gece];
     const g = ad[gece*2 + (new Date(t).getHours() % 2)];   // iki görevli sırayla
     if (t + 21*2.1*6e4 > Date.now()) continue;
     NOKTA.forEach((n,i)=>{ if (Math.random()<.015) return; out.push({tip:"okutma", nokta:n.id, ad:n.ad, gorevli:g, vardiya:v, ts:t+i*2.1*6e4+Math.random()*4e4, not:""}); });
-    if (Math.random()<.08){ const n = NOKTA[Math.floor(Math.random()*21)]; out.push({tip:"sorun", nokta:n.id, ad:n.ad, gorevli:g, vardiya:v, ts:t+30*6e4, not:"Kapı açık bulundu"}); }
+    if (Math.random()<.08){ const n = NOKTA[Math.floor(Math.random()*NOKTA_SAYI)]; out.push({tip:"sorun", nokta:n.id, ad:n.ad, gorevli:g, vardiya:v, ts:t+30*6e4, not:"Kapı açık bulundu"}); }
   }
   return out;
 }
@@ -1396,7 +1403,7 @@ function raporTablolar(kayit, a, b, baslik){
   const geceler = []; for (let g = geceBasi(a); g < son; g += 864e5){
     const ge = g + TUR.saat*36e5; if (ge <= a) continue;
     const go = ok.filter(k=>k.ts>=g && k.ts<ge), gtur = tr.filter(t=>t.bas>=g && t.bas<ge), say = {}; go.forEach(k=>say[k.nokta]=1);
-    geceler.push([geceAd(g), gtur.filter(t=>t.sayi===21).length, TUR.gece, gtur.filter(t=>t.eksikTur).length,
+    geceler.push([geceAd(g), gtur.filter(t=>t.sayi===NOKTA_SAYI).length, TUR.gece, gtur.filter(t=>t.eksikTur).length,
       atl.filter(o=>o.ts>=g && o.ts<ge).reduce((x,o)=>x+o.atlanan.length,0), NOKTA.filter(n=>!say[n.id]).length, go.length,
       [...new Set(go.map(k=>k.gorevli))].map(kisaAd).join(", ")]);
   }
@@ -1404,14 +1411,14 @@ function raporTablolar(kayit, a, b, baslik){
   const vk = {}; ok.forEach(k=>{ const v = k.vardiya||"Belirtilmemiş"; vk[v]=(vk[v]||0)+1; });
   const tumSay = {}; ok.forEach(k=>tumSay[k.nokta]=(tumSay[k.nokta]||0)+1);
   const ozet = [
-    ["Bizimevler 1 Sitesi · Güvenlik Devriye Raporu"], [],
+    [SITE.tam + " · Güvenlik Devriye Raporu"], [],
     ["Dönem", `${baslik} (${tarihStr(a)} – ${tarihStr(son)})`],
     ["Oluşturulma", `${tarihStr(Date.now())} ${saat(new Date())}`],
     ["Devriye düzeni", `${TUR.bas}:00–0${TUR.bit}:00, ${TUR.dk} dk tur + ${TUR.ara} dk ara, gece ~${TUR.gece} tur, görevliler sırayla`], [],
     ["Toplam QR okutma", ok.length], ["Bildirilen sorun", sr.length],
     ["Görevli sayısı", Object.keys(gk).length],
-    ["Tamamlanan tur (21/21)", tr.filter(t=>t.sayi===21).length],
-    ["Ortalama tur süresi (dk)", (x => x.length ? Math.round(x.reduce((a,t)=>a+t.sureDk,0)/x.length) : "—")(tr.filter(t=>t.sayi===21))],
+    [`Tamamlanan tur (${NOKTA_SAYI}/${NOKTA_SAYI})`, tr.filter(t=>t.sayi===NOKTA_SAYI).length],
+    ["Ortalama tur süresi (dk)", (x => x.length ? Math.round(x.reduce((a,t)=>a+t.sureDk,0)/x.length) : "—")(tr.filter(t=>t.sayi===NOKTA_SAYI))],
     ["Eksik kalan tur", tr.filter(t=>t.eksikTur).length],
     ["Atlanan nokta (sırayla giderken)", atl.reduce((t,o)=>t+o.atlanan.length,0)],
     ["Hiç okutulmayan nokta", NOKTA.filter(n=>!tumSay[n.id]).map(n=>n.no).join(", ") || "Yok"],
@@ -1438,7 +1445,7 @@ async function raporIndir(){
   try {
     const kayit = RAPOR_CEK ? await RAPOR_CEK(a, b) : demoKayit(a, b);
     const r = raporTablolar(kayit, a, b, baslik);
-    const ad = `bizimevler1-devriye-raporu-${sec}-${tarihStr(Date.now()).split(".").reverse().join("-")}`;
+    const ad = `${dosyaOnek()}-devriye-raporu-${sec}-${tarihStr(Date.now()).split(".").reverse().join("-")}`;
     const blob = XLSXW(r.sayfalar.map(([isim, satirlar, gen]) => [isim, satirlar, gen, isim==="Özet" ? -1 : 0]));
     const u = URL.createObjectURL(blob), l = document.createElement("a");
     l.href = u; l.download = ad + ".xlsx"; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u), 5000);
@@ -1665,6 +1672,7 @@ async function canliBaslat(){
     FOTO_CEK = async id => (await fs.getDocs(fs.query(fs.collection(db,"foto"), fs.where("aid","==",id)))).docs.map(d=>d.data()).sort((a,b)=>a.i-b.i).map(x=>x.data);
     RAPOR_CEK = async (a, b) => (await fs.getDocs(fs.query(fs.collection(db,"devriye"), fs.where("ts",">=",a), fs.where("ts","<",b)))).docs.map(d=>d.data());
     // Blok/nokta yerleri: bulutta saklanır, her cihazda aynı görünür
+    fs.getDoc(fs.doc(db,"kurulum","site")).then(d => d.exists() && siteKurulumKontrol(d.data())).catch(() => {});
     const kRef = fs.doc(db,"ayar","harita2");
     BULUT = rol === "yonetim" ? null : k => fs.setDoc(kRef, {konum:k, ts:Date.now()}).catch(e => { console.error(e); ticker("⚠️ Yerler kaydedilemedi: " + e.code + " · Firebase kurallarını kontrol edin"); });
     let ilkKonum = true;
@@ -1708,7 +1716,7 @@ $("#edit").onclick = () => duzenleAc(!DUZENLE);
 $("#doneEdit").onclick = () => duzenleAc(false);
 $("#resetPos").onclick = () => { KONUM = {}; try { localStorage.removeItem("bz1-konum2"); } catch(e){} BLOK.forEach(b=>{ const [cx,cy]=VARSAYILAN[b.id]; merkezYap(b,cx,cy); }); NOKTA.forEach(n=>merkezYap(n,n.vx,n.vy)); if (BULUT) BULUT({}); ticker("Varsayılan yerleşime dönüldü"); };
 $("#copyPos").onclick = async () => {
-  const txt = "Bizimevler 1 konumları: " + JSON.stringify(Object.fromEntries([...BLOK,...NOKTA].map(o=>{ const [x,y]=merkez(o); return [o.id,[Math.round(x),Math.round(y)]]; })));
+  const txt = SITE.kisa + " konumları: " + JSON.stringify(Object.fromEntries([...BLOK,...NOKTA].map(o=>{ const [x,y]=merkez(o); return [o.id,[Math.round(x),Math.round(y)]]; })));
   try { await navigator.clipboard.writeText(txt); ticker("📋 Konumlar kopyalandı, sohbete yapıştırabilirsiniz"); }
   catch(e){ ticker("Kopyalanamadı. Ekran görüntüsü göndermeniz de yeterli."); }
 };

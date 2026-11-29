@@ -4893,7 +4893,7 @@ function vDevriyeIc(){
     </section>`;
   }
   const gec = devGecmis();
-  /* Bu tur (süre yok): ilk QR'la başlar; 21 nokta tamamlanınca biter ve liste boşalır; turun ortasında baştan okutmaya başlarsanız yeni tur */
+  /* Bu tur (süre yok): ilk QR'la başlar; tüm noktalar tamamlanınca biter ve liste boşalır; turun ortasında baştan okutmaya başlarsanız yeni tur */
   let tur = {}; { const nb = (()=>{ const d = new Date(), h = d.getHours(); if (h >= 21) { d.setHours(21,0,0,0); } else if (h < 7) { d.setDate(d.getDate()-1); d.setHours(21,0,0,0); } else d.setHours(7,0,0,0); return d.getTime(); })();
     let son = null, bitti = false;
     gec.filter(k => k.ts >= nb).sort((x,y) => x.ts - y.ts).forEach(k => { const say = Object.keys(tur).length;
@@ -4924,7 +4924,7 @@ function vDevriyeIc(){
   <p class="hint" style="text-align:center;margin:8px 0 14px">Telefonun kendi kamerasıyla da okutabilirsiniz.</p>
   ${!navigator.onLine ? `<p class="kuyruk">📵 İnternet yok. Okutmaya devam edin, hepsi telefonda saklanıyor ve internet gelince kendiliğinden gönderilecek.</p>` : ""}
   ${kuyruk ? `<p class="kuyruk">📶 ${kuyruk} okutma henüz gönderilmedi, otomatik tekrar denenecek.${S.d.hata?`<br><b>${esc(S.d.hata)}</b>`:""}</p>` : ""}
-  <section class="step"><h2><span>🔁</span>Bu tur <em class="turnum">${Object.keys(tur).length}/21</em></h2>
+  <section class="step"><h2><span>🔁</span>Bu tur <em class="turnum">${Object.keys(tur).length}/${DEV_NOKTA.length}</em></h2>
     <div class="ngrid">${DEV_NOKTA.map(n=>`<span class="${tur[n.id]?"on":""}" title="${esc(n.ad)}">${n.no}</span>`).join("")}</div>
     ${(() => { const kalan = DEV_NOKTA.filter(n=>!tur[n.id]); return kalan.length && Object.keys(tur).length ? `<p class="nkalan">Kalan ${kalan.length} nokta · sıradaki: <b>${kalan[0].no}. ${esc(kalan[0].ad)}</b></p>` : !Object.keys(tur).length ? `<p class="nkalan">İlk QR'ı okutunca tur başlar.</p>` : ""; })()}
     <button class="tr-tum" data-act="nAdlar">${S.nAdlar ? "Nokta adlarını gizle" : "Nokta adlarını göster"}</button>
