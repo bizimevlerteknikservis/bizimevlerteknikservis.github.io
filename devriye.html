@@ -3567,10 +3567,11 @@ function asWaListe(){
 }
 function asWaMetin(k, kisa){
   const d = new Date(k.ts), tarih = `${d.getDate()} ${AYLAR_TR[d.getMonth()]} ${d.getFullYear()} – ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  const asansor = k.no && k.no !== "?" ? `${k.no}. asansör${asYon(k.no) ? ` (${asYon(k.no)})` : ""}` : "Belirtilmedi (blok genel / ilgili kabin)";
+  const asAd = n => asYon(n) ? asYon(n)[0].toLocaleUpperCase("tr-TR") + asYon(n).slice(1) + " asansör" : `${n}. asansör`;   // firmaya yönle: "Sol asansör"
+  const asansor = k.no && k.no !== "?" ? asAd(k.no) : "Belirtilmedi (blok genel / ilgili kabin)";
   const ariza = (k.ariza || "Asansör arızalı").trim();
   const di = k.ilkTs ? new Date(k.ilkTs) : null, ilkT = di ? `${di.getDate()} ${AYLAR_TR[di.getMonth()]} – ${String(di.getHours()).padStart(2,"0")}:${String(di.getMinutes()).padStart(2,"0")}` : "";
-  if (kisa) return [`🚨 ASANSÖR ARIZASI – ${SITE.kisa}`, `📍 ${k.blok} Blok${k.no && k.no !== "?" ? " · " + k.no + ". asansör" : ""}`, k.mahsur ? `🆘 İÇERİDE MAHSUR KALAN VAR` : null, `⚠️ ${ariza}`, `🕒 ${tarih}`, di ? `🔁 Arıza devam ediyor (ilk bildirim: ${ilkT})` : null, ``, `Lütfen arızanın alındığını teyit ediniz.`].filter(x => x !== null).join("\n");
+  if (kisa) return [`🚨 ASANSÖR ARIZASI – ${SITE.kisa}`, `📍 ${k.blok} Blok${k.no && k.no !== "?" ? " · " + asAd(k.no) : ""}`, k.mahsur ? `🆘 İÇERİDE MAHSUR KALAN VAR` : null, `⚠️ ${ariza}`, `🕒 ${tarih}`, di ? `🔁 Arıza devam ediyor (ilk bildirim: ${ilkT})` : null, ``, `Lütfen arızanın alındığını teyit ediniz.`].filter(x => x !== null).join("\n");
   return [
     `${BUYUK(SITE.kisa)} – TEKNİK SERVİS`,
     `🚨 ASANSÖR ARIZA BİLDİRİMİ`,
