@@ -2656,14 +2656,14 @@ function vKurulum(){
 async function kurAksiyon(act){
   kurSync(); const f = SKR.f;
   if (act === "kurKaydet"){
-    const kisa = String(f.kisa||"").trim(), bloklar = String(f.bloklar||"").split(/[,\n;]+/).map(b => b.trim().toUpperCase()).filter(Boolean);
+    const kisa = String(f.kisa||"").trim(), bloklar = String(f.bloklar||"").split(/[,\n;]+/).map(b => b.trim().replace(/\s+/g, " ")).filter(Boolean).map(b => /^[\p{L}\d-]{1,4}$/u.test(b) ? b.toLocaleUpperCase("tr-TR") : b);
     if (!kisa){ f.hata = "Kısa adı yazın"; render(); return; }
     if (!bloklar.length){ f.hata = "En az bir blok yazın"; render(); return; }
     if (new Set(bloklar).size !== bloklar.length){ f.hata = "Aynı blok adı iki kez yazılmış"; render(); return; }
     const as = Math.round(+f.asansorSayi); if (!(as >= 0 && as <= 8)){ f.hata = "Blok başına asansör 0 ile 8 arasında olmalı"; render(); return; }
-    const cift = String(f.hidroforCift||"").split(/[,;]+/).map(x => x.split("-").map(b => b.trim().toUpperCase())).filter(p => p.length === 2 && p[0] && p[1]);
+    const cift = String(f.hidroforCift||"").split(/[,;]+/).map(x => x.split("-").map(b => b.trim()).map(b => bloklar.find(k => k.toLocaleUpperCase("tr-TR") === b.toLocaleUpperCase("tr-TR")) || b)).filter(p => p.length === 2 && p[0] && p[1]);
     const yanlis = cift.flat().filter(b => !bloklar.includes(b)); if (yanlis.length){ f.hata = `Hidrofor çiftinde olmayan blok: ${yanlis.join(", ")}`; render(); return; }
-    const v = {kisa, tam: String(f.tam||"").trim() || kisa, konum: String(f.konum||"").trim(), tur: f.tur || "site", bloklar, asansorSayi: as,
+    const tam0 = String(f.tam||"").trim(), v = {kisa, tam: tam0 && !(tam0 === SITE.tam && kisa !== SITE.kisa) ? tam0 : kisa, konum: String(f.konum||"").trim(), tur: f.tur || "site", bloklar, asansorSayi: as,
       asansorFirma: String(f.asansorFirma||"").trim() || "Asansör firması", acilTelefon: String(f.acilTelefon||"").trim(), teknisyenAd: String(f.teknisyenAd||"").trim() || "Teknisyen",
       hidroforCift: cift, harita: f.harita || "harita-hd.jpg", haritaW: +f.haritaW || SITE.haritaW, haritaH: +f.haritaH || SITE.haritaH, mudurAd: String(f.mudurAd||"").trim() || "Müdür",
       noktalar: String(f.noktalar||"").split("\n").map(x => x.trim()).filter(Boolean).map((ad, i) => { const e = (SITE.noktalar||[])[i]; return {id: e ? e.id : "n" + String(i+1).padStart(2,"0"), no: i + 1, ad, k: e ? e.k : kurKod()}; }),
