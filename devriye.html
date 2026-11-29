@@ -558,7 +558,20 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:700;min-width:0;color:va
 .t-no{font:500 12px/1 var(--mono);letter-spacing:.06em;color:var(--muted)}
 .t-when{font:700 20px/1.15 var(--display);font-variant-numeric:tabular-nums}
 .t-meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--muted)}
-.as-akis{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.as-akis span{font-size:12.5px;padding:4px 9px;border-radius:999px;background:var(--chip,rgba(127,127,127,.12));color:var(--muted)}.as-akis span.ok{background:rgba(52,168,83,.15);color:#1f8a46;font-weight:600}
+/* Asansör akışı: 4 adımlı ince çizgi (bildirildi → firma → servis → çözüldü) */
+.as-akis{display:grid;grid-template-columns:repeat(4,1fr);margin:14px 0 12px;padding:12px 4px 10px;border-radius:14px;background:var(--sunk)}
+.as-akis .ad{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;min-width:0;padding:0 2px}
+.as-akis .ad::before{content:"";position:absolute;top:10px;right:50%;width:100%;height:2px;background:var(--line)}
+.as-akis .ad:first-child::before{display:none}
+.as-akis .ad.ok::before{background:#22a55b}
+.as-akis .ad i{position:relative;z-index:1;width:22px;height:22px;border-radius:50%;background:var(--surface);border:2px solid var(--line);display:grid;place-items:center;font:800 12px/1 var(--body);font-style:normal;color:#fff}
+.as-akis .ad.ok i{background:#22a55b;border-color:#22a55b}
+.as-akis .ad.sira i{border-color:#e3a21b;box-shadow:0 0 0 4px rgba(227,162,27,.18)}
+.as-akis .ad b{font:600 11.5px/1.2 var(--body);color:var(--muted);margin-top:4px}
+.as-akis .ad.ok b,.as-akis .ad.sira b{color:var(--ink)}
+.as-akis .ad small{font:500 11px/1.2 var(--body);color:var(--muted);white-space:nowrap}
+button.grup-b,.pn-b.wa.grup-b,.am-b.wa.grup-b{background:transparent!important;color:#1a8f4a!important;border:1.5px solid rgba(31,168,85,.5)!important;box-shadow:none!important}
+html.koyu button.grup-b,html.koyu .pn-b.wa.grup-b{color:#4ade80!important;border-color:rgba(74,222,128,.45)!important}
 .t-meta b{color:var(--ink)}
 .t-desc{margin:0;overflow-wrap:anywhere}
 .t-note{margin:0;font-size:14px;background:#f3f0ff;color:#3b2f80;border-radius:10px;padding:9px 11px}
@@ -3597,10 +3610,11 @@ const asTesisKaydi = a => (T.kayit || []).find(x => x.tur === "ariza" && (x.id =
 function asAkis(a){
   if (!a || a.cat !== "p_asansor") return "";
   const k = asTesisKaydi(a); if (!k) return "";
-  const sa = x => new Date(x).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
-  const adim = [["📝","Bildirildi",k.ts],["📞","Firmaya bildirildi",k.bildirildi],["🚐","Servis geldi",k.geldi],["✅","Çözüldü",k.cozuldu]];
+  const gun = x => new Date(x).toDateString(), sa = x => (gun(x) !== gun(k.ts) ? new Date(x).toLocaleDateString("tr-TR", {day:"numeric", month:"short"}) + " " : "") + new Date(x).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
+  const adim = [["","Bildirildi",k.ts],["","Firmaya",k.bildirildi],["","Servis geldi",k.geldi],["","Çözüldü",k.cozuldu]];
   const yetki = store.isTech() || (store.isTesis && store.isTesis()) || (store.isYetkili && store.isYetkili());
-  return `<div class="as-akis">${adim.map(([i,t,v]) => `<span class="${v ? "ok" : ""}">${i} ${t}${v ? " · " + sa(v) : ""}</span>`).join("")}</div>`
+  const sira = adim.findIndex(x => !x[2]);
+  return `<div class="as-akis">${adim.map(([, t, v], j) => `<div class="ad${v ? " ok" : j === sira ? " sira" : ""}"><i>${v ? "✓" : ""}</i><b>${t}</b><small>${v ? sa(v) : "—"}</small></div>`).join("")}</div>`
     + (yetki && !k.cozuldu && (!k.bildirildi || !k.geldi) ? `<div class="actions" style="margin-top:0">${!k.bildirildi ? `<button class="act" data-act="asAdim" data-v="bildirildi" data-id="${esc(k.id)}" data-a="${esc(a.id)}">📞 Firmaya bildirildi</button>` : ""}${!k.geldi ? `<button class="act" data-act="asAdim" data-v="geldi" data-id="${esc(k.id)}" data-a="${esc(a.id)}">🚐 Servis geldi</button>` : ""}</div>` : "");
 }
 /* Bildirim "tamamlandı" → bağlı tesis arızası "çözüldü" */
@@ -3625,7 +3639,7 @@ async function asBildirimKapat(k){
 function asWaBtn(a, sinif){
   if (!a || a.cat !== "p_asansor" || !acik(a) || !asWaYetki()) return "";
   const k = (T.kayit || []).find(x => x.tur === "ariza" && !x.cozuldu && (x.id === "p_" + a.id || (x.bildirenler || []).includes(a.id)));
-  return `<button class="${sinif || "act"}" data-act="asWa" data-v="${k ? "tesis:" + esc(k.id) : "appt:" + esc(a.id)}" style="background:#1fa855;color:#fff;border-color:#1fa855">📲 Gruba gönder</button>`;
+  return `<button class="${sinif || "act"} grup-b" data-act="asWa" data-v="${k ? "tesis:" + esc(k.id) : "appt:" + esc(a.id)}">📲 Gruba gönder</button>`;
 }
 async function asWaAc(anahtar){
   const [tip, id] = String(anahtar).split(/:(.+)/);
