@@ -1261,6 +1261,8 @@ function devriyePanel(){
     if (atl.length) ek += `<div class="card"><h2>⛔ Atlanan noktalar</h2><div class="rows">${atl.map(([id,o])=>`<div class="row"><div><b>${N[id].no}. ${esc(N[id].ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(o.gorevli)} · ${N[o.onceki].no} → ${N[o.simdiki].no} gitti</small></div><em>${saat(new Date(o.ts))}</em></div>`).join("")}</div><p class="note">Yalnızca devam eden turda görünür; tur bitince turun özetine eksik olarak yazılır.</p></div>`;
     const sup = supheliOkutmalar(DEV.kayit).filter(o=>o.k.ts > Date.now() - 24*36e5);
     if (sup.length) ek += `<div class="card" style="border-color:var(--bad)"><h2 style="color:var(--bad)">📍 Şüpheli okutmalar</h2><div class="rows">${sup.slice(0,6).map(o=>`<div class="row"><div><b>${esc(kisaAd(o.k.gorevli))} · ${o.tur==="ayni"?"aynı yerden":o.tur==="uzak"?"siteden uzak":"konumsuz"}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(o.neden)}</small></div><em>${saat(new Date(o.k.ts))}</em></div>`).join("")}</div><p class="note">QR fotoğrafından ya da başka bir telefondan okutma belirtisi olabilir; telefonun GPS'i zayıfken de çıkabilir. Kesin karar vermeden saatlere bakın, kamerayla teyit edin. Son 24 saat.</p></div>`;
+    const bos = bosluklar(DEV.kayit);
+    if (bos.length) ek += `<div class="card" style="border-color:var(--warn)"><h2 style="color:var(--warn)">⏸️ Boşta kalma · bu gece</h2><div class="rows">${bos.slice(0,8).map(o=>`<div class="row"><div><b>${esc(kisaAd(o.ad))}${o.canli ? ` <span style="color:var(--bad)">· şu an</span>` : ""}${o.hizli ? ` <span style="color:var(--bad)">· hızlı tur + bekleme</span>` : ""}</b><small style="display:block;color:var(--muted);font-size:12.5px">${o.neden}</small></div><em>${o.dk} dk</em></div>`).join("")}</div><p class="note">Plan: 40 dk tur + 15 dk ara. ${BOS_DK} dk'dan uzun okutmasız süreler. Kapı nöbetindeki görevli de burada görünebilir; kamerayla teyit edin.</p></div>`;
     const sorunlar = DEV.sorun.slice(0,5);
     if (sorunlar.length) ek += `<div class="card"><h2>Bildirilen sorunlar</h2><div class="rows">${sorunlar.map(k=>`<div class="row"><div><b>${esc((N[k.nokta]?.no||"")+". "+(N[k.nokta]?.ad||"Nokta"))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(k.not||"Sorun bildirildi")} · ${esc(k.gorevli)}</small></div><em>${saat(new Date(k.ts))}</em></div>`).join("")}</div></div>`;
   } else {
@@ -1490,6 +1492,23 @@ function supheliOkutmalar(kayit){
   const kz = {}; ok.forEach(k=>{ if (!k.konum){ const key = k.gorevli + "|" + geceBasi(k.ts); (kz[key] ||= []).push(k); } });
   Object.values(kz).forEach(L=>{ if (L.length >= 3) out.push({k:L[L.length-1], ilk:L[0], tur:"konumsuz", sayi:L.length, neden:`${L.length} okutmada konum yok (telefon konumu kapalı)`}); });
   return out.sort((a,b)=>b.k.ts-a.k.ts);
+}
+/* Boşta kalma: plan 40 dk tur + 15 dk ara. Bu gece iki okutma arasında 30 dk'dan uzun boşluk ya da şu an süren boşluk.
+   Önceki tur "çok hızlı" bittiyse birlikte yazılır (hızlıca okutup oturma belirtisi). */
+const BOS_DK = 30;
+function bosluklar(kayit){
+  const g0 = geceBasi(), ok = kayit.filter(k => k.tip !== "sorun" && N[k.nokta] && k.ts >= g0).sort((a,b) => a.ts - b.ts), out = [];
+  const T = turlar(kayit), kisi = {}; ok.forEach(k => (kisi[k.gorevli] ||= []).push(k));
+  Object.entries(kisi).forEach(([ad, L]) => {
+    const onceki = ts => T.filter(t => t.gorevli === ad && t.son <= ts).sort((a,b) => b.son - a.son)[0];
+    const ekle = (bas, bit, canli) => { const dk = Math.round((bit - bas) / 6e4), t = onceki(bas);
+      const hizli = t && !t.tek && t.durum === "Çok hızlı";
+      out.push({ad, bas, bit, dk, canli, hizli, neden: `${canli ? `Son okutma ${saat(new Date(bas))} · <b>${dk} dk</b>'dır okutma yok` : `${saat(new Date(bas))} – ${saat(new Date(bit))} arası <b>${dk} dk</b> okutma yok`}${hizli ? ` · öncesindeki tur <b>${t.sureDk} dk</b>'da bitti (çok hızlı)` : ""}`}); };
+    for (let i = 1; i < L.length; i++){ const a = L[i-1].ts, b = L[i].ts; if (b - a > BOS_DK*6e4 && devriyeSaati(a)) ekle(a, b, false); }
+    const son = L[L.length-1].ts, simdi = Date.now();
+    if (devriyeSaati(simdi) && simdi - son > BOS_DK*6e4 && simdi - son < 4*36e5) ekle(son, simdi, true);
+  });
+  return out.sort((a,b) => (b.canli - a.canli) || (b.hizli - a.hizli) || (b.dk - a.dk));
 }
 /* Canlı devriye kayıtları */
 function devriyeVeri(docs, yeniler){
