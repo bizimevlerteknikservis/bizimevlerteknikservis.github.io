@@ -1105,11 +1105,13 @@ const TUR_DEVAM_DK = 20;   // yalnız etiket: görevlinin son okutması bundan y
 /* Devir: görevlinin iki okutması arasında başka bir görevli en az 2 nokta okuttuysa devriyeyi o devralmış demektir;
    görevlinin sonraki okutması yeni bir tur başlatır (yarım kalan turu uzayıp gitmez). */
 function devirVar(tum, gorevli, a, b){ let n = 0; if (!tum) return false; for (const x of tum){ if (x.ts <= a) continue; if (x.ts >= b) break; if (x.gorevli !== gorevli && ++n >= 2) return true; } return false; }
+const TUR_ARA_DK = 30;
 function turBol(liste, tum){   // liste: zamana göre artan okutmalar → turlar; tum: herkesin okutmaları (devir için)
   const out = []; let t = null;
   liste.forEach(k => {
     const say = t ? Object.keys(t.set).length : 0;
     const yeni = !t || t.bitti || k.gorevli !== t.gorevli || donemBasi(k.ts) !== donemBasi(t.son) || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10)   // tur gece/gündüz sınırını (21:00, 07:00) geçmez
+      || k.ts - t.son > TUR_ARA_DK*6e4   // 30 dk'dan uzun okutmasız ara: önceki tur orada biter, süre şişmez
       || devirVar(tum, k.gorevli, t.son, k.ts);
     if (yeni){ t = {gorevli:k.gorevli, vardiya:k.vardiya, bas:k.ts, son:k.ts, set:{}, liste:[], bitti:false}; out.push(t); }
     if (!t.set[k.nokta]) t.set[k.nokta] = k.ts; t.son = k.ts; t.sonNokta = k.nokta; t.liste.push(k);
