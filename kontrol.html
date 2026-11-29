@@ -1195,24 +1195,14 @@ function turlar(kayit){
     t.bekleyebilir = !t.devam && !t.tek && t.sayi < NOKTA_SAYI && bos < 60*6e4;   // internetsiz telefondaki okutmalar sonradan gelebilir
     t.eksikTur = t.sayi < NOKTA_SAYI && !t.devam && !t.tek;
     t.durum = t.devam ? "Devam ediyor" : t.tek ? "Tek okutma" : t.sayi < NOKTA_SAYI ? `Eksik (${NOKTA_SAYI-t.sayi} nokta)` : t.sureDk < 25 ? "Çok hızlı" : t.sureDk > 55 ? "Uzun sürdü" : "Tam tur"; });
-  /* Devir teslim: yarım kalan turdan sonra 30 dk içinde başka görevli tura başladıysa, ikisi birlikte değerlendirilir */
-  out.sort((a,b) => a.bas - b.bas).forEach(B => {
-    const A = out.filter(x => x !== B && x.gorevli !== B.gorevli && !x.tek && x.sayi < NOKTA_SAYI && x.son <= B.bas && B.bas - x.son <= 30*6e4 && !x.devretti).sort((a,b) => b.son - a.son)[0];
-    if (!A) return;
-    A.devretti = B; B.devraldi = A;
-    const birlik = new Set([...A.set, ...B.set]); B.ortakSayi = birlik.size;
-    if (birlik.size >= NOKTA_SAYI){ A.eksikTur = false; A.durum = "Devretti"; if (!B.devam && B.sayi < NOKTA_SAYI){ B.eksikTur = false; B.durum = "Ortak tam tur"; } }
-  });
   return out;
 }
 const turRenk = t => t.durum === "Tam tur" || t.durum === "Ortak tam tur" || t.durum === "Devretti" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
 function turAlt(t){
   if (t.tek) return `1 nokta (${t.ilkNo}. nokta) · tur başlamadı` + (Date.now() - t.son < 60*6e4 ? `<span style="display:block;margin-top:3px;color:var(--muted)">Telefon internetsiz kaldıysa diğer okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
-  const devir = (t.devretti ? `<span style="display:block;margin-top:3px;color:var(--accent)">↪ ${esc(kisaAd(t.devretti.gorevli))} devraldı (${saat(new Date(t.devretti.bas))})${t.devretti.ortakSayi >= NOKTA_SAYI ? ` · birlikte ${NOKTA_SAYI}/${NOKTA_SAYI}` : ""}</span>` : "")
-    + (t.devraldi ? `<span style="display:block;margin-top:3px;color:var(--accent)">↩ Devraldı: ${esc(kisaAd(t.devraldi.gorevli))} ${t.devraldi.sayi} nokta okutmuştu${t.ortakSayi ? ` · birlikte ${t.ortakSayi}/${NOKTA_SAYI}` : ""}</span>` : "");
-  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda` + devir;
+  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda`;
   return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<NOKTA_SAYI && t.durum !== "Devretti" && t.durum !== "Ortak tam tur" ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
-    + (t.bekleyebilir && !t.devretti ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "") + devir;
+    + (t.bekleyebilir && !t.devretti ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
 }
 function okut(g, n){
   n.son = Date.now(); g.son = {n:n.ad,t:new Date()};
