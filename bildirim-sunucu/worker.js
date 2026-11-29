@@ -1,5 +1,5 @@
 /* =====================================================================
-   Bizimevler 1 · Bildirim postacısı (Cloudflare Workers, ücretsiz plan)
+   Bildirim postacısı (Cloudflare Workers, ücretsiz plan)
    Firebase veritabanı aynen kalır. Bu küçük sunucu sadece "postacı"dır:
    uygulama yeni bir görev/arıza kaydettiğinde buraya "şu kayıt eklendi" der;
    postacı kaydı Firebase'den KENDİSİ okur, doğrular ve ilgili telefonlara
@@ -451,14 +451,13 @@ async function sabahOzet(env, sa, simdi) {
 /* =====================================================================
    PLANLI ELEKTRİK KESİNTİSİ (BEDAŞ) — her gün 07:00 ve 19:00'da Avcılar'daki planlı kesintilere bakar.
    Yeni bir kesinti varsa teknisyen, müdür, yönetim ve amirlere telefon bildirimi + Telegram + ana sayfalarında not (duyuru/kesinti).
-   Sadece Tahtakale / Ispartakule / Begonya geçen kesintiler bildirilir. Değiştirmek için Cloudflare değişkeni KESINTI_MAHALLE: "Ad1,Ad2".
+   Sadece KESINTI_MAHALLE değişkenindeki adların geçtiği kesintiler bildirilir. Cloudflare değişkeni KESINTI_MAHALLE: "Mahalle,Mevki,Sokak".
    Deneme: postacı adresi + "?kesinti=1" (bildirim göndermez, ne bulduğunu gösterir).
    ===================================================================== */
 const trBuyuk = x => String(x || "").toLocaleUpperCase("tr").replace(/\s+/g, " ");
 /* Karşılaştırma için Türkçe harfler sadeleşir (İSPARTAKULE = ISPARTAKULE) */
 const esle = x => trBuyuk(x).replace(/İ/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C");
-/* Bizimevler 1: Avcılar · Tahtakale Mahallesi · Ispartakule mevkii · Begonya Sokak */
-const KESINTI_VARSAYILAN = "Tahtakale,Ispartakule,Begonya";
+const KESINTI_VARSAYILAN = "";   // boşsa kesinti uyarısı gönderilmez
 async function bedasListe() {
   const r = await fetch("https://www.bedas.com.tr/elektrik-getir", { method: "POST", body: "{}",
     headers: { "content-type": "application/json", "accept": "application/json, text/plain, */*", "origin": "https://www.bedas.com.tr", "referer": "https://www.bedas.com.tr/",
@@ -478,8 +477,9 @@ function kesintiYazi(x) {
 async function kesintiBul(env) {
   const L = await bedasListe();
   const mah = String(env.KESINTI_MAHALLE || KESINTI_VARSAYILAN).split(",").map(esle).map(x => x.trim()).filter(Boolean);
-  const avc = L.filter(x => esle(JSON.stringify(x)).includes("AVCILAR"));
-  const bizim = mah.length ? avc.filter(x => { const t = esle(JSON.stringify(x)); return mah.some(m => t.includes(m)); }) : avc;
+  const ilce = esle(env.KESINTI_ILCE || "").trim();   // örn. AVCILAR (BEDAŞ ilçe adı)
+  const avc = ilce ? L.filter(x => esle(JSON.stringify(x)).includes(ilce)) : L;
+  const bizim = mah.length ? avc.filter(x => { const t = esle(JSON.stringify(x)); return mah.some(m => t.includes(m)); }) : [];
   return { toplam: L.length, avcilar: avc.length, bizim, mah, avcOrnek: avc.slice(0, 5).map(kesintiYazi), ornek: avc[0] || L[0] || null };
 }
 async function kesintiKontrol(env, sa, simdi) {

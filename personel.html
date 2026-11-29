@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>Bizimevler 1 Teknik Servis</title>
+<title>Teknik Servis</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#17588f">
@@ -3449,7 +3449,7 @@ const bldDestek = () => "Notification" in window && "serviceWorker" in navigator
 function bldKim(){
   if (["personel.html","devriye.html"].includes(appDosya()) && ["personel","devriye","gtasinma","halisaha"].includes(S.view)){ const b = mesaiBen(); if (b) return {rol:"personel", ad:b.ad, grup:b.grup, kod:b.kod}; }
   const r = store.rolAd && store.rolAd();
-  if (r) return {rol:r, ad: r==="teknisyen" ? "Zeynel (Teknisyen)" : (store.kim ? store.kim() : ""), grup:"", kod:""};
+  if (r) return {rol:r, ad: r==="teknisyen" ? `${String(SITE.teknisyenAd || "").split(" ")[0] || "Teknik"} (Teknisyen)` : (store.kim ? store.kim() : ""), grup:"", kod:""};
   const b = mesaiBen(); if (b) return {rol:"personel", ad:b.ad, grup:b.grup, kod:b.kod};
   return null;
 }

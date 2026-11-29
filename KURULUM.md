@@ -14,8 +14,6 @@ Kod dosyaları bütün müşterilerde aynıdır. Her müşteri için yalnızca *
 - `teknisyenEpostalari:` alanına teknisyenin e-postasını yaz.
 - `site:` içindeki ad, konum ve bloklar burada başlangıç değeri olarak durur. Kurulumdan sonra uygulamadan da değiştirilebilir.
 
-Örnek dosya: `musteri-bizimevler.js` (Bizimevler 1'in canlı ayarları).
-
 ## 3. Yayınlama
 - Dosyaları müşterinin adresine yükle, örneğin `yildiz.markaadi.com`. Cloudflare Pages ya da GitHub Pages ücretsizdir.
 - Müşteri kendi alan adını kullanmak isterse kendi DNS'ine bir CNAME kaydı ekler.
@@ -23,7 +21,7 @@ Kod dosyaları bütün müşterilerde aynıdır. Her müşteri için yalnızca *
 ## 4. Bildirimler (isteğe bağlı)
 - `bildirim-sunucu/worker.js` dosyasını müşterinin Cloudflare hesabına Worker olarak yükle.
 - Şifreleri Cloudflare'in "secret" alanına gir, koda yazma: `SERVICE_ACCOUNT`, `TELEGRAM_TOKEN`, `TELEGRAM_CHAT`.
-- Diğer değerler: `SITE` (sitenin adresi), `SITE_AD`, `KESINTI_MAHALLE`.
+- Diğer değerler: `SITE` (sitenin adresi), `SITE_AD`, elektrik kesintisi uyarısı için `KESINTI_ILCE` (örn. AVCILAR) ve `KESINTI_MAHALLE` (örn. "Tahtakale,Begonya").
 - Worker'ın adresini musteri.js içindeki `bildirimSunucu` alanına yaz.
 
 ## 5. Uygulama içinden kurulum
