@@ -1508,6 +1508,10 @@ function toast(m, sure){ const t = $("#toast"); t.textContent = m; t.hidden = fa
 /* =========================================================
    VERİ KATMANI — Demo (telefonda) veya Firebase (gerçek)
    ========================================================= */
+/* Yönetim hesabı isteği: kişi kendi hesabını açınca teknisyene "yetki ver" isteği düşer (e-posta ad alanında taşınır) */
+const HESAP_ISTEK = "Yönetim hesabı";
+const hesapIstek = (ad, email) => ({ad: (String(ad||"").trim() ? String(ad).trim().slice(0, 30) + " · " : "") + String(email).toLowerCase().slice(0, 60 - (String(ad||"").trim() ? Math.min(30, String(ad).trim().length) + 3 : 0)), tel:"", gorev: HESAP_ISTEK, vardiya:"", tip:"yonetim"});
+const istekEposta = x => (String(x.ad||"").match(/[^\s·]+@[^\s·]+/) || [""])[0].toLowerCase();
 const KI_DINLE = new Set(); const kiYay = () => KI_DINLE.forEach(f => { try { f(); } catch(e){} });
 function DemoStore(){
   const KEY = "site-servis-demo-v3";
@@ -1773,13 +1777,15 @@ function FirebaseStore(cfg){
         if (tesisRol || yonRol) return;
         /* Kendi açtığı hesapsa: önce e-postasını doğrulamalı (doğrulamadan liste okunamaz) */
         if (auth.currentUser && !auth.currentUser.emailVerified){ try { auth.languageCode = "tr"; await au.sendEmailVerification(auth.currentUser); } catch(e){} await au.signOut(auth); throw {code: "dogrula"}; }
+        if (em && !yerel("bz1-hesap-istek-" + em.toLowerCase())) try { await this.kayitIstekGonder(hesapIstek("", em)); yerel("bz1-hesap-istek-" + em.toLowerCase(), 1); } catch(e){}
         await au.signOut(auth); throw {code: "yetki"};
       }
     },
     /* Yönetim/tesis yetkilisi kendi hesabını açar: doğrulama e-postası gider, yetkiyi teknisyenin listesi verir */
-    async hesapAc(email, pass){
+    async hesapAc(email, pass, ad){
       await ready; auth.languageCode = "tr";
-      try { const c = await au.createUserWithEmailAndPassword(auth, email, pass); await au.sendEmailVerification(c.user); }
+      try { const c = await au.createUserWithEmailAndPassword(auth, email, pass); await au.sendEmailVerification(c.user);
+        try { await this.kayitIstekGonder(hesapIstek(ad, email)); yerel("bz1-hesap-istek-" + email.toLowerCase(), 1); } catch(e){ console.warn("hesap isteği", e.code); } }
       catch(e){ throw {code: e.code === "auth/email-already-in-use" ? "var" : e.code === "auth/weak-password" ? "zayif" : e.code === "auth/invalid-email" ? "eposta" : "hata"}; }
       finally { try { await au.signOut(auth); } catch(e){} }
     },
@@ -5369,6 +5375,7 @@ function vPanel(){
       ${store.mode==="demo" || !S.girisMod ? `<button class="cta" data-act="giris">Giriş yap</button>
         ${store.mode==="demo" ? "" : `<div class="giris-alt"><button data-act="girisMod" data-v="kayit">Hesabım yok, oluştur</button><button data-act="girisMod" data-v="sifre">Şifremi unuttum</button></div>`}`
       : S.girisMod==="kayit" ? `<label class="f">Şifre tekrar<input type="password" id="pass2" autocomplete="new-password"></label>
+        <label class="f">Ad soyad<input id="hAd" maxlength="30" autocomplete="name" value="${esc(S.girisAd||"")}"></label>
         <p class="hint" style="margin:0 0 10px">Yönetim ve tesis yetkilileri içindir. Hesabınız açılınca e-postanıza bir <b>doğrulama linki</b> gelir. E-postanızın teknisyen tarafından yetki listesine eklenmiş olması gerekir.</p>
         <button class="cta" data-act="hesapAc">Hesap oluştur</button><div class="giris-alt"><button data-act="girisMod" data-v="">← Girişe dön</button></div>`
       : `<p class="hint" style="margin:0 0 10px">E-postanızı yazın, şifre yenileme linki gönderelim.</p><button class="cta" data-act="sifreSifirla">Link gönder</button><div class="giris-alt"><button data-act="girisMod" data-v="">← Girişe dön</button></div>`}</div>`;
@@ -6697,7 +6704,9 @@ function kodPanel(){
   const ist = KI.liste.filter(x => x.durum === "bekliyor").sort((a,b) => a.ts - b.ts);
   return `${ist.length ? `<section class="card ki-kart"><h2>📥 Kayıt istekleri <span class="ts-say">${ist.length}</span></h2>
       <p class="hint" style="margin:0 0 8px">Personel kendini kaydetti. Onaylayınca kodu otomatik oluşur ve kişinin telefonu kendiliğinden açılır.</p>
-      ${ist.map(x => `<div class="ki-satir"><div><b>${esc(x.ad)}</b><small>${esc(x.gorev || "")}${x.vardiya && x.gorev === "Güvenlik" ? " · " + esc(x.vardiya) : ""} · ${esc(x.tel || "telefon yok")} · ${tarihSaat(x.ts)}</small></div>
+      ${ist.map(x => x.gorev === HESAP_ISTEK ? `<div class="ki-satir"><div><b>${esc(x.ad)}</b><small>👔 Kendi hesabını açtı · ${tarihSaat(x.ts)} · Hangi ekranlar açılsın?</small></div>
+        <div class="ki-b"><button class="pill-btn" data-act="kayitRed" data-id="${x.id}">Reddet</button><button class="pill-btn ki-onay" data-act="hesapOnay" data-v="yonetim" data-id="${x.id}">✓ Kontrol Merkezi</button><button class="pill-btn ki-onay" data-act="hesapOnay" data-v="tesis" data-id="${x.id}">✓ + Tesis</button></div></div>`
+      : `<div class="ki-satir"><div><b>${esc(x.ad)}</b><small>${esc(x.gorev || "")}${x.vardiya && x.gorev === "Güvenlik" ? " · " + esc(x.vardiya) : ""} · ${esc(x.tel || "telefon yok")} · ${tarihSaat(x.ts)}</small></div>
         <div class="ki-b">${x.tel ? `<a class="pill-btn" href="tel:${esc(String(x.tel).replace(/[^\d+]/g, ""))}" aria-label="Ara">📞</a>` : ""}<button class="pill-btn" data-act="kayitRed" data-id="${x.id}">Reddet</button><button class="pill-btn ki-onay" data-act="kayitOnay" data-id="${x.id}">✓ Onayla</button></div></div>`).join("")}
     </section>` : ""}<details class="card t-ayar" style="margin-top:14px" id="kodKart" ${S.kodAcik?"open":""}><summary><b>🔑 Personel ve güvenlik kodları</b> · ${L.filter(k=>k.aktif!==false).length} aktif</summary>
     <p class="hint">Personel ve güvenlik uygulamaları sadece geçerli kodla çalışır. İşten ayrılan kişide <b>İşten ayrıldı · kapat</b>'a basın: kodu tek tuşla kapanır, telefonundaki uygulama açılışta durur, bildirimleri kesilir. Yanlış kod denemesi 5'i geçince o telefon 5 dakika (tekrarlarsa 1 saate kadar) bekletilir.</p>
@@ -6994,6 +7003,16 @@ document.addEventListener("click", async e => {
       catch(err){ console.error(err); S.kayitHata = "Gönderilemedi, internet bağlantınızı kontrol edip tekrar deneyin."; }
       S.kayitGidiyor = false; render();
     }
+    else if (act==="hesapOnay"){
+      const x = KI.liste.find(y => y.id === id), em = x && istekEposta(x); if (!em){ toast("E-posta okunamadı"); return; }
+      if (S.rolYuk !== "ok"){ toast("Yetki listesi henüz yüklenmedi, birazdan tekrar deneyin"); return; }
+      const L = [...new Set([...(S.roller||[]), em])], TL = v === "tesis" ? [...new Set([...(S.rolTesis||[]), em])] : (S.rolTesis||[]);
+      try { await store.setRoller({yonetim: L, tesis: TL}); S.roller = L; S.rolTesis = TL; S.rolTaslak = undefined; S.rolTesisTaslak = undefined;
+        for (const y of KI.liste.filter(y => y.durum === "bekliyor" && istekEposta(y) === em)) await store.kayitIstekGuncelle(y.id, {durum:"onaylandi", onayTs: Date.now()});
+        toast(`✓ ${em} · ${v === "tesis" ? "Kontrol Merkezi + Tesis" : "Kontrol Merkezi"} açıldı`); render(); }
+      catch(err){ console.error(err); toast("Kaydedilemedi: " + (err.code || "")); }
+      return;
+    }
     else if (act==="kayitOnay" || act==="kayitRed"){
       const x = KI.liste.find(y => y.id === id); if (!x) return;
       if (act==="kayitRed"){ if (S.armed !== "kr" + id){ S.armed = "kr" + id; toast("Reddetmek için tekrar basın"); return; } S.armed = null; await store.kayitIstekGuncelle(id, {durum:"reddedildi", by: Date.now()}); toast("İstek reddedildi"); return; }
@@ -7195,17 +7214,18 @@ document.addEventListener("click", async e => {
     else if (act==="giris"){
       const pin = $("#pin"), em = $("#email"), pw = $("#pass");
       try { await store.login(em?em.value.trim():"", pin?pin.value:pw.value); S.err = ""; startPanel(); toast("Giriş yapıldı"); }
-      catch(err){ S.girisMsg = ""; S.err = err.code==="yonetim" ? "YONETIM" : err.code==="dogrula" ? "E-postanız henüz doğrulanmamış. Size yeniden doğrulama linki gönderdik: e-postanızdaki linke dokunun, sonra tekrar giriş yapın." : err.code==="yetki" ? "Bu e-postaya henüz yetki verilmemiş. Teknisyene e-postanızı yetki listesine eklemesini söyleyin." : store.mode==="demo" ? "PIN hatalı." : "E-posta veya şifre hatalı."; render(); }
+      catch(err){ S.girisMsg = ""; S.err = err.code==="yonetim" ? "YONETIM" : err.code==="dogrula" ? "E-postanız henüz doğrulanmamış. Size yeniden doğrulama linki gönderdik: e-postanızdaki linke dokunun, sonra tekrar giriş yapın." : err.code==="yetki" ? "Hesabınız teknisyenin onayını bekliyor. Onaylanınca buradan giriş yapabilirsiniz." : store.mode==="demo" ? "PIN hatalı." : "E-posta veya şifre hatalı."; render(); }
     }
     else if (act==="girisMod"){ e.preventDefault(); const em = $("#email"); if (em) S.girisEposta = em.value.trim(); S.girisMod = v || ""; S.err = ""; S.girisMsg = ""; render(); }
     else if (act==="hesapAc" || act==="sifreSifirla"){
-      const em = ($("#email")||{}).value?.trim() || "", pw = ($("#pass")||{}).value || "", pw2 = ($("#pass2")||{}).value || "";
+      const em = ($("#email")||{}).value?.trim() || "", pw = ($("#pass")||{}).value || "", pw2 = ($("#pass2")||{}).value || "", hAd = ($("#hAd")||{}).value?.trim() || ""; S.girisAd = hAd;
       S.girisEposta = em; S.girisMsg = ""; S.err = "";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ S.err = "E-posta adresini kontrol edin."; render(); return; }
       if (act==="hesapAc"){
         if (pw.length < 6){ S.err = "Şifre en az 6 karakter olmalı."; render(); return; }
         if (pw !== pw2){ S.err = "Şifreler aynı değil."; render(); return; }
-        try { await store.hesapAc(em, pw); S.girisMod = ""; S.girisMsg = `✓ Hesabınız oluşturuldu. <b>${esc(em)}</b> adresine doğrulama linki gönderdik. Linke dokunun, sonra buradan giriş yapın.`; }
+        if (hAd.length < 3){ S.err = "Adınızı ve soyadınızı yazın."; render(); return; }
+        try { await store.hesapAc(em, pw, hAd); S.girisMod = ""; S.girisMsg = `✓ Hesabınız oluşturuldu ve teknisyene onay için gönderildi. <b>${esc(em)}</b> adresine doğrulama linki gönderdik: linke dokunun. Teknisyen onaylayınca buradan giriş yapabilirsiniz.`; }
         catch(err){ S.err = err.code==="var" ? "Bu e-postayla zaten bir hesap var. Giriş yapın ya da “Şifremi unuttum”u kullanın." : err.code==="zayif" ? "Şifre çok zayıf, en az 6 karakter yazın." : err.code==="eposta" ? "E-posta adresini kontrol edin." : "Hesap oluşturulamadı, internet bağlantısını kontrol edip tekrar deneyin."; }
       } else {
         try { await store.sifreSifirla(em); S.girisMod = ""; S.girisMsg = `✓ Bu e-postayla bir hesap varsa <b>${esc(em)}</b> adresine şifre yenileme linki gönderildi. Gelen kutunuzu ve gereksiz klasörünü kontrol edin.`; }
