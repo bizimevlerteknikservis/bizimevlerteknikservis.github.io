@@ -431,6 +431,7 @@ window.FB_TEKNISYEN = MUSTERI.teknisyenEpostalari || [];</script>
     <label for="lPass">Şifre</label><input id="lPass" type="password" autocomplete="current-password" required>
     <p class="err" id="loginErr"></p>
     <button class="act" type="submit">Giriş yap</button>
+    <div style="display:flex;justify-content:space-between;gap:10px;margin-top:12px;font:600 14px system-ui,sans-serif"><a href="teknik.html#hesap-olustur" style="color:#2563eb;text-decoration:none">Hesabım yok, oluştur</a><a href="teknik.html#sifremi-unuttum" style="color:#2563eb;text-decoration:none">Şifremi unuttum</a></div>
   </form>
 </div>
 
@@ -1649,7 +1650,7 @@ async function canliBaslat(){
       try { const r = await fs.getDoc(fs.doc(db,"ayar","roller")); const L = r.exists() ? [...(r.data().yonetim||[]), ...(r.data().tesis||[])] : [];
         if (L.map(x=>String(x).toLowerCase().trim()).includes((u.email||"").toLowerCase())) rol = "yonetim"; }
       catch(e){ console.error(e); neden = e.code === "permission-denied"
-        ? "Yetki yok: ya bu e-posta “Yönetim erişimi” listesinde değil ya da yeni Firebase kuralı (isYonetim) yayınlanmadı."
+        ? (u.emailVerified === false ? "E-postanız henüz doğrulanmamış. E-postanıza gelen doğrulama linkine dokunun (gelmediyse teknik.html'den giriş yapın, yeniden gönderilir), sonra tekrar giriş yapın." : "Yetki yok: bu e-posta “Yönetim erişimi” listesinde değil. Teknisyene haber verin.")
         : "Bağlantı hatası: " + (e.code || e.message); }
     }
     if (!rol){ giris.hidden = false; $("#loginErr").textContent = neden; au.signOut(auth); return; }

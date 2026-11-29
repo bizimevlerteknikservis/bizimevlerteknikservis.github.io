@@ -14,14 +14,21 @@ service cloud.firestore {
       return request.auth != null
         && request.auth.token.email != null
         && exists(/databases/$(database)/documents/ayar/roller)
-        && request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('yonetim', []);
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('yonetim', [])
+        && dogrulandi();
     }
     // Tesis yetkilisi: Tesis takip sayfasına kayıt girebilir (ayar/roller.tesis)
     function isTesis() {
       return request.auth != null
         && request.auth.token.email != null
         && exists(/databases/$(database)/documents/ayar/roller)
-        && request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('tesis', []);
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('tesis', [])
+        && dogrulandi();
+    }
+    // Kendi açtığı hesaplar e-postasını doğrulamış olmalı. Önceden teknisyenin açtığı hesaplar (roller.eski) muaf.
+    function dogrulandi() {
+      return request.auth.token.get('email_verified', false) == true
+        || request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('eski', []);
     }
     function canView() { return isTech() || isYonetim() || isTesis(); }
     // Geçerli (aktif) personel/güvenlik kodu
@@ -29,6 +36,23 @@ service cloud.firestore {
       return k is string && k.size() == 6
         && exists(/databases/$(database)/documents/kod/$(k))
         && get(/databases/$(database)/documents/kod/$(k)).data.aktif == true;
+    }
+
+    // Personel kayıt isteği: kişi kendisi gönderir (anonim oturum), sadece kendi isteğini okur; teknisyen onaylar
+    match /kayitIstek/{id} {
+      allow create: if signedIn()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.durum == 'bekliyor'
+        && request.resource.data.keys().hasOnly(['ad','tel','gorev','vardiya','tip','uid','durum','ts'])
+        && request.resource.data.ad is string && request.resource.data.ad.size() >= 3 && request.resource.data.ad.size() <= 60
+        && request.resource.data.tel is string && request.resource.data.tel.size() <= 20
+        && request.resource.data.gorev is string && request.resource.data.gorev.size() <= 40
+        && request.resource.data.tip in ['personel','guvenlik','yonetim'];
+      allow get: if isTech() || (signedIn() && resource.data.uid == request.auth.uid);
+      // kişi kendi bekleyen isteğini iptal edebilir
+      allow update: if signedIn() && resource.data.uid == request.auth.uid && resource.data.durum == 'bekliyor'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum']) && request.resource.data.durum == 'iptal';
+      allow list, update, delete: if isTech();
     }
 
     match /appointments/{id} {

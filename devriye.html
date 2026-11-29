@@ -494,6 +494,10 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:700;min-width:0;color:va
 .t-uyarilar{display:grid;gap:8px;margin-bottom:14px}
 .t-uyari{border-radius:14px;padding:12px 14px;font-size:15px;background:#eef6ff;color:var(--ink)}
 .t-uyari.kirmizi{background:#fdecea;color:#a3261b}.t-uyari.turuncu{background:#fff4e0;color:#8a5a00}.t-uyari.yesil{background:#e8f7ee;color:#1b6e3d;margin-bottom:14px}
+.giris-alt{display:flex;justify-content:space-between;gap:10px;margin-top:12px}.giris-alt button{border:0;background:none;color:var(--accent);font:600 14px var(--body);padding:6px 0;cursor:pointer}
+.ki-kart{margin-top:14px;border:1.5px solid #f3c98b;background:#fffaf0}.ki-kart h2{display:flex;align-items:center;gap:8px}
+.ki-satir{display:grid;gap:8px;padding:12px 0;border-top:1px solid var(--line)}.ki-satir:first-of-type{border-top:0}
+.ki-satir b{display:block}.ki-satir small{color:var(--muted);font-size:12.5px}.ki-b{display:flex;gap:6px;justify-content:flex-end}.ki-onay{background:#22a55b!important;color:#fff!important;border-color:#22a55b!important}
 /* Tesis & Bakım özeti */
 .ts-durum{margin-bottom:12px}.ts-say{font:700 12.5px var(--body);color:#a3261b;background:#fdecea;padding:5px 10px;border-radius:999px}
 .ts-sat{display:flex;align-items:center;gap:12px;width:100%;border:0;text-align:left;padding:11px 12px;margin-top:8px;border-radius:14px;font:500 14.5px/1.35 var(--body);cursor:pointer;color:var(--ink);background:var(--sunk)}
@@ -1469,6 +1473,7 @@ function toast(m, sure){ const t = $("#toast"); t.textContent = m; t.hidden = fa
 /* =========================================================
    VERİ KATMANI — Demo (telefonda) veya Firebase (gerçek)
    ========================================================= */
+const KI_DINLE = new Set(); const kiYay = () => KI_DINLE.forEach(f => { try { f(); } catch(e){} });
 function DemoStore(){
   const KEY = "site-servis-demo-v3";
   let mem = yerel(KEY);
@@ -1498,10 +1503,15 @@ function DemoStore(){
     async cancelMine(a){ const r = bul(a); if (r){ r.status = "iptal"; save(); } },
     async update(a, patch){ const r = bul(a); if (r){ Object.assign(r, patch); save(); } },
     async login(_, pin){ if (pin !== AYAR.demoPin) throw {code:"giris"}; tech = true; save(); },
+    async hesapAc(){ }, async sifreSifirla(){ },
     async addDevriye(r){ (mem.devriye ||= []).push({...r, uid: mem.uid}); save(); },
     async kodOku(kod, ayar){ if (ayar) return {aktif:true}; const K = (mem.kodlar ||= {"123456":{ad:"Demo Personel",rol:"Temizlik",tip:"personel",aktif:true},"654321":{ad:"Demo Güvenlik",tip:"guvenlik",vardiya:"1. Vardiya",aktif:true}}); return K[kod] ? {id:kod, ...K[kod]} : null; },
     listenKod: cb => sub(() => cb(Object.entries(mem.kodlar ||= {"123456":{ad:"Demo Personel",rol:"Temizlik",tip:"personel",aktif:true},"654321":{ad:"Demo Güvenlik",tip:"guvenlik",vardiya:"1. Vardiya",aktif:true}}).map(([id,v])=>({id,...v})))),
     async setKod(id, v){ (mem.kodlar ||= {})[id] = v; save(); },
+    async kayitIstekGonder(v){ const id = "ki" + Date.now().toString(36); (mem.kayitIstek ||= {})[id] = {...v, durum:"bekliyor", ts: Date.now()}; save(); kiYay(); return id; },
+    kayitIstekDinle(id, cb){ const f = () => cb((mem.kayitIstek||{})[id] || null); KI_DINLE.add(f); setTimeout(f, 0); return () => KI_DINLE.delete(f); },
+    kayitIstekleri(cb){ const f = () => cb(Object.entries(mem.kayitIstek||{}).map(([id, v]) => ({id, ...v}))); KI_DINLE.add(f); setTimeout(f, 0); return () => KI_DINLE.delete(f); },
+    async kayitIstekGuncelle(id, p){ (mem.kayitIstek ||= {})[id] = {...(mem.kayitIstek[id]||{}), ...p}; save(); kiYay(); },
     async deleteKod(id){ delete (mem.kodlar ||= {})[id]; save(); },
     async updateKod(id, p){ Object.assign((mem.kodlar ||= {})[id] || {}, p); save(); },
     async addFoto(aid, i, data){ (mem.foto ||= {})[aid] ||= []; mem.foto[aid][i] = data; try { save(); } catch(e){} },
@@ -1706,6 +1716,11 @@ function FirebaseStore(cfg){
     async kodOku(kod, ayar){ if (!ayar && !/^\d{6}$/.test(kod)) return null; const r = await fs.getDoc(fs.doc(db,"kod",kod)); return r.exists() ? {id:r.id, ...r.data()} : null; },
     listenKod(cb){ return fs.onSnapshot(fs.collection(db,"kod"), s => cb(s.docs.map(d=>({id:d.id, ...d.data()}))), e => { console.error(e); cb([]); }); },
     async setKod(id, v){ await fs.setDoc(fs.doc(db,"kod",id), v); },
+    /* Personel kayıt isteği: kişi kendisi gönderir, teknisyen onaylayınca kod istek belgesine yazılır */
+    async kayitIstekGonder(v){ await ready; const r = fs.doc(fs.collection(db,"kayitIstek")); await fs.setDoc(r, {...v, uid: auth.currentUser ? auth.currentUser.uid : "", durum:"bekliyor", ts: Date.now()}); return r.id; },
+    kayitIstekDinle(id, cb){ let un = () => {}, dur = false; ready.then(() => { if (!dur) un = fs.onSnapshot(fs.doc(db,"kayitIstek",id), d => cb(d.exists() ? d.data() : null), e => { console.warn("kayitIstek", e.code); }); }); return () => { dur = true; un(); }; },
+    kayitIstekleri(cb){ return fs.onSnapshot(fs.collection(db,"kayitIstek"), s => cb(s.docs.map(d => ({id:d.id, ...d.data()}))), e => { console.warn("kayitIstekleri", e.code); cb([]); }); },
+    async kayitIstekGuncelle(id, p){ await fs.setDoc(fs.doc(db,"kayitIstek",id), p, {merge:true}); },
     async deleteKod(id){ await fs.deleteDoc(fs.doc(db,"kod",id)); },
     async updateKod(id, p){ await fs.updateDoc(fs.doc(db,"kod",id), p); },
     async getFoto(aid){
@@ -1725,9 +1740,19 @@ function FirebaseStore(cfg){
         const R = await rolListe(), em = auth.currentUser?.email;
         tesisRol = listede(R.tesis, em); yonRol = listede(R.yonetim, em);
         if (tesisRol || yonRol) return;
+        /* Kendi açtığı hesapsa: önce e-postasını doğrulamalı (doğrulamadan liste okunamaz) */
+        if (auth.currentUser && !auth.currentUser.emailVerified){ try { auth.languageCode = "tr"; await au.sendEmailVerification(auth.currentUser); } catch(e){} await au.signOut(auth); throw {code: "dogrula"}; }
         await au.signOut(auth); throw {code: "yetki"};
       }
     },
+    /* Yönetim/tesis yetkilisi kendi hesabını açar: doğrulama e-postası gider, yetkiyi teknisyenin listesi verir */
+    async hesapAc(email, pass){
+      await ready; auth.languageCode = "tr";
+      try { const c = await au.createUserWithEmailAndPassword(auth, email, pass); await au.sendEmailVerification(c.user); }
+      catch(e){ throw {code: e.code === "auth/email-already-in-use" ? "var" : e.code === "auth/weak-password" ? "zayif" : e.code === "auth/invalid-email" ? "eposta" : "hata"}; }
+      finally { try { await au.signOut(auth); } catch(e){} }
+    },
+    async sifreSifirla(email){ await ready; auth.languageCode = "tr"; try { await au.sendPasswordResetEmail(auth, email); } catch(e){ if (e.code === "auth/invalid-email") throw {code:"eposta"}; } },
     async logout(){ await au.signOut(auth); tech = false; tesisRol = false; yonRol = false; },
     isTesis: () => tech || tesisRol,
     isAsansor: () => tech || tesisRol || yonRol,   // amirler: sadece asansör arızası açar/günceller
@@ -3364,13 +3389,13 @@ function vPersonelIc(){
       <button class="cta" data-act="pYeni">Yeni bildirim yap</button>
     </div>${personelListe()}`;
   }
-  if (!p.kod && (S.kodZorunlu || p.kodGir)) return `${kurBanner(appAdi("B1 Personel"))}${kodGirisEkrani("personel")}`;
+  if (!p.kod && (S.kodZorunlu || p.kodGir || kayitGoster())) return `${kurBanner(appAdi("B1 Personel"))}${kodGirisEkrani("personel")}`;
   const kimlik = p.kod
     ? `<section class="step who"><div><small>Bildiren</small><b>${esc(p.name)}</b> · ${esc(p.rol)}</div><button class="pill-btn" data-act="kodCikis" data-v="personel">Kodu değiştir</button></section>${onizlemeKart()}`
     : p.kayitli && p.name && p.rol && !p.kimlikAc
     ? `<section class="step who"><div><small>Bildiren</small><b>${esc(p.name)}</b> · ${esc(p.rol)}</div><button class="pill-btn" data-act="pKimlik">Değiştir</button></section>`
     : `<section class="step"><h2><span>👷</span>Siz kimsiniz?</h2>
-        <p class="hint"><button class="pill-btn" data-act="kodGirAc" data-v="personel">🔑 Kodum var</button></p>
+        <p class="hint"><button class="pill-btn" data-act="kodGirAc" data-v="personel">🔑 Kodum var</button> <button class="pill-btn" data-act="kayitAc" data-v="personel">📝 Kayıt ol</button></p>
         <div class="prefs">${ROLLER.map(r=>`<button class="pref" data-act="pRol" data-v="${r}" aria-pressed="${p.rol===r}">${r}</button>`).join("")}</div>
         <label class="f">Ad soyad<input type="text" id="p_name" autocomplete="name" value="${esc(p.name)}"></label>
         <p class="hint">Telefon hatırlar, bir kez yazman yeter.</p>
@@ -4944,7 +4969,7 @@ function vDevriye(){
 }
 function vDevriyeIc(){
   const d = S.d;
-  if ((S.kodZorunlu || d.kodGir) && !(d.kim && d.kim.kod)){
+  if ((S.kodZorunlu || d.kodGir || kayitGoster()) && !(d.kim && d.kim.kod)){
     return `${kurBanner(appAdi("B1 Devriye"))}${kodGirisEkrani("guvenlik")}`;
   }
   if (d.kimAc || !d.kim){
@@ -5412,9 +5437,15 @@ function vPanel(){
     return `<div class="card"><h2>Teknisyen girişi</h2>
       ${store.mode==="demo"
         ? `<label class="f">PIN<input type="password" id="pin" inputmode="numeric" autocomplete="off"></label>`
-        : `<label class="f">E-posta<input type="email" id="email" autocomplete="username"></label><label class="f">Şifre<input type="password" id="pass" autocomplete="current-password"></label>`}
+        : `<label class="f">E-posta<input type="email" id="email" autocomplete="username" value="${esc(S.girisEposta||"")}"></label>${S.girisMod === "sifre" ? "" : `<label class="f">${S.girisMod === "kayit" ? "Şifre (en az 6 karakter)" : "Şifre"}<input type="password" id="pass" autocomplete="${S.girisMod === "kayit" ? "new-password" : "current-password"}"></label>`}`}
       ${S.err==="YONETIM" ? `<p class="err" style="background:#eef6ff;color:#1b4f80">Bu bir <b>yönetim hesabı</b>. Daire arızaları sadece teknisyene açıktır. Yönetim ekranı: <a href="kontrol.html"><b>Canlı Kontrol Merkezi</b></a></p>` : S.err?`<p class="err">${esc(S.err)}</p>`:""}
-      <button class="cta" data-act="giris">Giriş yap</button></div>`;
+      ${S.girisMsg ? `<p class="err" style="background:#e8f7ee;color:#1b6e3d">${S.girisMsg}</p>` : ""}
+      ${store.mode==="demo" || !S.girisMod ? `<button class="cta" data-act="giris">Giriş yap</button>
+        ${store.mode==="demo" ? "" : `<div class="giris-alt"><button data-act="girisMod" data-v="kayit">Hesabım yok, oluştur</button><button data-act="girisMod" data-v="sifre">Şifremi unuttum</button></div>`}`
+      : S.girisMod==="kayit" ? `<label class="f">Şifre tekrar<input type="password" id="pass2" autocomplete="new-password"></label>
+        <p class="hint" style="margin:0 0 10px">Yönetim ve tesis yetkilileri içindir. Hesabınız açılınca e-postanıza bir <b>doğrulama linki</b> gelir. E-postanızın teknisyen tarafından yetki listesine eklenmiş olması gerekir.</p>
+        <button class="cta" data-act="hesapAc">Hesap oluştur</button><div class="giris-alt"><button data-act="girisMod" data-v="">← Girişe dön</button></div>`
+      : `<p class="hint" style="margin:0 0 10px">E-postanızı yazın, şifre yenileme linki gönderelim.</p><button class="cta" data-act="sifreSifirla">Link gönder</button><div class="giris-alt"><button data-act="girisMod" data-v="">← Girişe dön</button></div>`}</div>`;
   }
   const bugun = ymd(new Date());
   const all = S.all;
@@ -5437,7 +5468,9 @@ function vPanel(){
   const bugunBiten = all.filter(a => a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
   AM_SON = gruplar;
   const sayac = (k, renk, n, t) => `<button class="pn-sy ${renk}" data-act="filtre" data-v="${k}" aria-pressed="${S.filter===k}"><b>${n}</b><span>${t}</span></button>`;
+  const kiN = KI.liste.filter(x => x.durum === "bekliyor").length;
   if (!S.panelEski) return vDash(`
+    ${kiN ? `<button class="ts-sat turuncu" data-act="kiGit" style="margin-bottom:12px"><span>📥</span><p><b>${kiN} kayıt isteği</b> onay bekliyor · personel kendini kaydetti</p><i>›</i></button>` : ""}
     <div class="filters pn-filtre">${Object.keys(ad).map(k=>`<button class="pill-btn" data-act="filtre" data-v="${k}" aria-current="${S.filter===k}">${ad[k]}</button>`).join("")}</div>
     ${list.length ? gruplar.map(g=>`<div class="group-h">${esc(g.b)} <span class="pn-gs">${g.l.length}</span></div><div class="pn-liste">${g.l.map(fisPanel).join("")}</div>`).join("")
       : `<div class="empty"><strong>Bu filtrede iş yok</strong>Sakinler arıza bildirdikçe burada görünür.</div>`}`, `
@@ -6639,7 +6672,42 @@ const kodAl = tip => yerel("bz1-kod-" + tip);
 const KOD_DENEME = "bz1-kod-deneme";
 function kodKilit(){ const d = yerel(KOD_DENEME); return d && d.kilit && d.kilit > Date.now() ? d.kilit - Date.now() : 0; }
 function kodYanlis(){ const d = yerel(KOD_DENEME) || {n:0}; d.n = (d.n||0) + 1; d.kilit = d.n >= 5 ? Date.now() + (d.n >= 10 ? 60 : d.n >= 8 ? 15 : 5)*60e3 : 0; yerel(KOD_DENEME, d); return d; }
+/* ---------- Personel kendi kaydını ister → teknisyen onaylar → kod otomatik gelir ---------- */
+const KI_YER = "bz1-kayit-istek", KI = {un:null, v:null, liste:[], unT:null};
+function kayitBekleyen(){ try { return JSON.parse(localStorage.getItem(KI_YER) || "null"); } catch(e){ return null; } }
+function kayitIzle(){
+  const b = kayitBekleyen(); if (!b || KI.un || !store.kayitIstekDinle) return;
+  KI.un = () => {};
+  KI.un = store.kayitIstekDinle(b.id, async v => {
+    KI.v = v;
+    if (v && v.durum === "onaylandi" && v.kod){ try { localStorage.removeItem(KI_YER); } catch(e){} KI.un && KI.un(); KI.un = null; S.kayitMod = null; await linkKodu(v.kod); toast("✓ Kaydınız onaylandı, hoş geldiniz"); return; }
+    if (JSON.stringify(v) !== KI.son){ KI.son = JSON.stringify(v); render(); }
+  });
+}
+function kayitEkrani(tip){
+  const b = kayitBekleyen();
+  if (b){ const v = KI.v || {};
+    return `<section class="step kod-giris"><h2><span>${v.durum === "reddedildi" ? "✋" : "⏳"}</span>${v.durum === "reddedildi" ? "Kayıt isteği onaylanmadı" : "Onay bekleniyor"}</h2>
+      ${v.durum === "reddedildi"
+        ? `<p class="hint">Teknisyen bu isteği onaylamadı${v.not ? `: <b>${esc(v.not)}</b>` : ""}. Bilgilerinizi kontrol edip yeniden gönderebilirsiniz.</p><button class="cta" data-act="kayitSifirla">Yeniden kayıt ol</button>`
+        : `<p class="hint"><b>${esc(b.ad || "")}</b> adına kayıt isteğiniz teknisyene gönderildi. Onaylanınca bu ekran <b>kendiliğinden</b> açılır, kod yazmanıza gerek kalmaz.</p>
+           <p class="hint">Bu sayfayı kapatabilirsiniz; tekrar açtığınızda kaldığı yerden devam eder.</p><button class="cta ghost" data-act="kayitSifirla">İsteği iptal et</button>`}
+      <button class="pill-btn" data-act="kayitKapat" style="margin-top:10px">🔑 Kodum var</button></section>`; }
+  const f = S.kayitF ||= {ad:"", tel:"", gorev: tip === "guvenlik" ? "Güvenlik" : ROLLER[0], vardiya: (VARDIYA[0]||{}).ad || ""};
+  const GOREV = [...new Set(["Güvenlik", ...ROLLER])];
+  return `<section class="step kod-giris"><h2><span>📝</span>Kayıt ol</h2>
+    <p class="hint">Bilgilerinizi yazın, isteğiniz teknisyene gitsin.</p>
+    <label class="f">Ad soyad<input id="kiAd" maxlength="60" value="${esc(f.ad)}" autocomplete="name"></label>
+    <label class="f">Telefon<input id="kiTel" type="tel" maxlength="20" value="${esc(f.tel)}" autocomplete="tel" placeholder="05xx xxx xx xx"></label>
+    <label class="f">Göreviniz<select id="kiGorev">${GOREV.map(r => `<option ${f.gorev===r?"selected":""}>${esc(r)}</option>`).join("")}</select></label>
+    ${f.gorev === "Güvenlik" ? `<label class="f">Vardiyanız<select id="kiVardiya">${[...new Set([...VARDIYA.map(x=>x.ad), "Joker"])].map(r => `<option ${f.vardiya===r?"selected":""}>${esc(r)}</option>`).join("")}</select></label>` : ""}
+    ${S.kayitHata ? `<p class="err">${esc(S.kayitHata)}</p>` : ""}
+    <button class="cta" data-act="kayitGonder" ${S.kayitGidiyor ? "disabled" : ""}>${S.kayitGidiyor ? "Gönderiliyor…" : "Kayıt isteği gönder"}</button>
+    <button class="pill-btn" data-act="kayitKapat" style="margin-top:10px">← Kodum var</button></section>`;
+}
+const kayitGoster = () => !!(S.kayitMod || (kayitBekleyen() && !S.kayitGec));
 function kodGirisEkrani(tip){
+  if (kayitGoster()){ kayitIzle(); return kayitEkrani(tip); }
   const g = tip === "guvenlik";
   return `<section class="step kod-giris">
     <h2><span>${g ? "🛡️" : "👷"}</span>${g ? "Güvenlik kodunuz" : "Personel kodunuz"}</h2>
@@ -6647,7 +6715,8 @@ function kodGirisEkrani(tip){
     <input id="kodGir" class="kod-input" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="one-time-code" placeholder="••••••" value="${esc(S.kodTaslak||"")}">
     ${S.kodHata ? `<p class="err">${esc(S.kodHata)}</p>` : ""}
     <button class="cta" data-act="kodGir" data-v="${tip}">${S.kodBakiyor ? "Kontrol ediliyor…" : "Devam"}</button>
-    <p class="hint" style="margin-top:10px">Kodunuz yoksa ya da çalışmıyorsa teknisyene başvurun.</p>
+    <button class="cta ghost" data-act="kayitAc" data-v="${tip}" style="margin-top:10px">📝 Kodum yok, kayıt ol</button>
+    <p class="hint" style="margin-top:10px">Kayıt olunca isteğiniz teknisyene gider. Onaylanınca bu telefon kendiliğinden açılır.</p>
     ${store.mode==="demo" ? `<p class="hint">Demo kodları: <b>123456</b> (personel) · <b>654321</b> (güvenlik)</p>` : ""}
   </section>`;
 }
@@ -6699,7 +6768,12 @@ function kodPanel(){
           : `<button class="pill-btn" data-act="kodPaylas" data-id="${k.id}">📤 Gönder</button>
              <button class="pill-btn cikis-btn" data-act="kodAktif" data-id="${k.id}" data-v="0">İşten ayrıldı · kapat</button>`}
       </div></div>`;
-  return `<details class="card t-ayar" style="margin-top:14px" id="kodKart" ${S.kodAcik?"open":""}><summary><b>🔑 Personel ve güvenlik kodları</b> · ${L.filter(k=>k.aktif!==false).length} aktif</summary>
+  const ist = KI.liste.filter(x => x.durum === "bekliyor").sort((a,b) => a.ts - b.ts);
+  return `${ist.length ? `<section class="card ki-kart"><h2>📥 Kayıt istekleri <span class="ts-say">${ist.length}</span></h2>
+      <p class="hint" style="margin:0 0 8px">Personel kendini kaydetti. Onaylayınca kodu otomatik oluşur ve kişinin telefonu kendiliğinden açılır.</p>
+      ${ist.map(x => `<div class="ki-satir"><div><b>${esc(x.ad)}</b><small>${esc(x.gorev || "")}${x.vardiya && x.gorev === "Güvenlik" ? " · " + esc(x.vardiya) : ""} · ${esc(x.tel || "telefon yok")} · ${tarihSaat(x.ts)}</small></div>
+        <div class="ki-b">${x.tel ? `<a class="pill-btn" href="tel:${esc(String(x.tel).replace(/[^\d+]/g, ""))}" aria-label="Ara">📞</a>` : ""}<button class="pill-btn" data-act="kayitRed" data-id="${x.id}">Reddet</button><button class="pill-btn ki-onay" data-act="kayitOnay" data-id="${x.id}">✓ Onayla</button></div></div>`).join("")}
+    </section>` : ""}<details class="card t-ayar" style="margin-top:14px" id="kodKart" ${S.kodAcik?"open":""}><summary><b>🔑 Personel ve güvenlik kodları</b> · ${L.filter(k=>k.aktif!==false).length} aktif</summary>
     <p class="hint">Personel ve güvenlik uygulamaları sadece geçerli kodla çalışır. İşten ayrılan kişide <b>İşten ayrıldı · kapat</b>'a basın: kodu tek tuşla kapanır, telefonundaki uygulama açılışta durur, bildirimleri kesilir. Yanlış kod denemesi 5'i geçince o telefon 5 dakika (tekrarlarsa 1 saate kadar) bekletilir.</p>
     ${KOD.yeni ? `<div class="t-uyari yesil">✓ <b>${esc(KOD.yeni.ad)}</b> için kod: <b style="font-size:20px;letter-spacing:2px">${esc(KOD.yeni.id)}</b></div>` : ""}
     <div class="prefs"><button class="pref" data-act="kodTip" data-v="personel" aria-pressed="${f.tip==="personel"}">👷 Personel</button><button class="pref" data-act="kodTip" data-v="guvenlik" aria-pressed="${f.tip==="guvenlik"}">🛡️ Güvenlik</button><button class="pref" data-act="kodTip" data-v="yonetim" aria-pressed="${f.tip==="yonetim"}">👔 Yönetim</button></div>
@@ -6753,6 +6827,8 @@ async function yeniKod(){
 }
 function kodBaslat(){
   if (KOD.un || !store.isTech() || !store.listenKod) return;
+  if (!KI.unT && store.kayitIstekleri) KI.unT = store.kayitIstekleri(L => { const eski = KI.liste.filter(x => x.durum === "bekliyor").length; KI.liste = L; const yeni = L.filter(x => x.durum === "bekliyor").length;
+    if (yeni > eski && KOD.yuklendi) toast(`📥 Yeni kayıt isteği · ${yeni} bekliyor`); if (S.view === "panel") setTimeout(render, 0); });
   KOD.un = store.listenKod(L => { KOD.liste = L.filter(k=>/^\d{6}$/.test(k.id)); KOD.yuklendi = true; gorevBaslat(); setTimeout(dizinYayinla, 1500); const z = L.find(k=>k.id==="zorunlu"); S.kodZorunlu = !!(z && z.aktif); if (S.view==="panel") setTimeout(render,0); });
 }
 
@@ -6975,6 +7051,35 @@ document.addEventListener("click", async e => {
       try { await store.vardiyaGuncelle(id, {durum:v, karar:Date.now(), karan:(store.kim && store.kim()) || (store.isTech() ? "Teknisyen" : "Amir")}); toast(v==="onay" ? "✓ Onaylandı · puantaja işlendi" : "Reddedildi"); }
       catch(err){ console.error(err); b.disabled = false; toast("Kaydedilemedi"); } return; }
     else if (act==="tSekmeGit"){ T.sekme = v || "ozet"; T.yf = null; T.yd = null; T.tkf = false; T.skf = null; }
+    else if (act==="kiGit"){ const b = document.querySelector("[data-act=dAyar]"); if (b) b.click(); setTimeout(() => { const k = document.querySelector(".ki-kart"); if (k) k.scrollIntoView({block:"start", behavior:"smooth"}); }, 350); }
+    else if (act==="kayitAc"){ S.kayitGec = false; S.kayitMod = v || "personel"; S.kayitHata = ""; if (v==="personel") S.p.kodGir = true; else S.d.kodGir = true; render(); }
+    else if (act==="kayitKapat"){ S.kayitMod = null; S.kayitHata = ""; if (kayitBekleyen()) S.kayitGec = true; render(); }
+    else if (act==="kayitSifirla"){ const bk = kayitBekleyen(); try { localStorage.removeItem(KI_YER); } catch(err){} if (KI.un){ KI.un(); KI.un = null; } KI.v = null;
+      if (bk && bk.id && store.kayitIstekGuncelle) try { await store.kayitIstekGuncelle(bk.id, {durum:"iptal"}); } catch(err){}
+      S.kayitMod = "personel"; render(); }
+    else if (act==="kayitGonder"){
+      const f = S.kayitF; f.ad = ($("#kiAd")||{}).value?.trim() || ""; f.tel = ($("#kiTel")||{}).value?.trim() || ""; f.gorev = ($("#kiGorev")||{}).value || f.gorev; const kv = $("#kiVardiya"); if (kv) f.vardiya = kv.value;
+      if (f.ad.length < 3 || !/\s/.test(f.ad)){ S.kayitHata = "Adınızı ve soyadınızı yazın"; render(); return; }
+      if (f.tel.replace(/\D/g, "").length < 10){ S.kayitHata = "Telefon numaranızı yazın"; render(); return; }
+      S.kayitGidiyor = true; S.kayitHata = ""; render();
+      const tip = f.gorev === "Güvenlik" ? "guvenlik" : f.gorev === "Yönetim" ? "yonetim" : "personel";
+      try { const id = await store.kayitIstekGonder({ad: f.ad, tel: f.tel, gorev: f.gorev, vardiya: tip === "guvenlik" ? f.vardiya : "", tip});
+        try { localStorage.setItem(KI_YER, JSON.stringify({id, ad: f.ad})); } catch(err){}
+        S.kayitMod = null; toast("✓ Kayıt isteğiniz gönderildi"); kayitIzle(); }
+      catch(err){ console.error(err); S.kayitHata = "Gönderilemedi, internet bağlantınızı kontrol edip tekrar deneyin."; }
+      S.kayitGidiyor = false; render();
+    }
+    else if (act==="kayitOnay" || act==="kayitRed"){
+      const x = KI.liste.find(y => y.id === id); if (!x) return;
+      if (act==="kayitRed"){ if (S.armed !== "kr" + id){ S.armed = "kr" + id; toast("Reddetmek için tekrar basın"); return; } S.armed = null; await store.kayitIstekGuncelle(id, {durum:"reddedildi", by: Date.now()}); toast("İstek reddedildi"); return; }
+      const kod = await yeniKod(), ad = String(x.ad).trim();
+      const v2 = x.tip === "guvenlik" ? {ad, tip:"guvenlik", vardiya: x.vardiya || ((VARDIYA[0]||{}).ad || ""), aktif:true, ts:Date.now(), tel: x.tel || ""}
+        : x.tip === "yonetim" ? {ad, tip:"yonetim", rol: YON_ROLLER[0], aktif:true, ts:Date.now(), tel: x.tel || ""}
+        : {ad, tip:"personel", rol: ROLLER.includes(x.gorev) ? x.gorev : "Diğer", aktif:true, ts:Date.now(), tel: x.tel || ""};
+      try { await store.setKod(kod, v2); await store.kayitIstekGuncelle(id, {durum:"onaylandi", kod, onayTs: Date.now()}); toast(`✓ ${ad.split(" ")[0]} onaylandı · kod ${kod}`); }
+      catch(err){ console.error(err); toast("Onaylanamadı: " + (err.code || "")); }
+      return;
+    }
     else if (act==="kodGirAc"){ if (v==="personel") S.p.kodGir = true; else S.d.kodGir = true; render(); }
     else if (act==="kodZorunlu"){
       if (b.dataset.onay !== "1"){ b.dataset.onay = "1"; b.textContent = "Emin misiniz? Tekrar basın"; return; }
@@ -7166,7 +7271,23 @@ document.addEventListener("click", async e => {
     else if (act==="giris"){
       const pin = $("#pin"), em = $("#email"), pw = $("#pass");
       try { await store.login(em?em.value.trim():"", pin?pin.value:pw.value); S.err = ""; startPanel(); toast("Giriş yapıldı"); }
-      catch(err){ S.err = err.code==="yonetim" ? "YONETIM" : err.code==="yetki" ? "Bu hesap teknisyen olarak tanımlı değil." : store.mode==="demo" ? "PIN hatalı." : "E-posta veya şifre hatalı."; render(); }
+      catch(err){ S.girisMsg = ""; S.err = err.code==="yonetim" ? "YONETIM" : err.code==="dogrula" ? "E-postanız henüz doğrulanmamış. Size yeniden doğrulama linki gönderdik: e-postanızdaki linke dokunun, sonra tekrar giriş yapın." : err.code==="yetki" ? "Bu e-postaya henüz yetki verilmemiş. Teknisyene e-postanızı yetki listesine eklemesini söyleyin." : store.mode==="demo" ? "PIN hatalı." : "E-posta veya şifre hatalı."; render(); }
+    }
+    else if (act==="girisMod"){ e.preventDefault(); const em = $("#email"); if (em) S.girisEposta = em.value.trim(); S.girisMod = v || ""; S.err = ""; S.girisMsg = ""; render(); }
+    else if (act==="hesapAc" || act==="sifreSifirla"){
+      const em = ($("#email")||{}).value?.trim() || "", pw = ($("#pass")||{}).value || "", pw2 = ($("#pass2")||{}).value || "";
+      S.girisEposta = em; S.girisMsg = ""; S.err = "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){ S.err = "E-posta adresini kontrol edin."; render(); return; }
+      if (act==="hesapAc"){
+        if (pw.length < 6){ S.err = "Şifre en az 6 karakter olmalı."; render(); return; }
+        if (pw !== pw2){ S.err = "Şifreler aynı değil."; render(); return; }
+        try { await store.hesapAc(em, pw); S.girisMod = ""; S.girisMsg = `✓ Hesabınız oluşturuldu. <b>${esc(em)}</b> adresine doğrulama linki gönderdik. Linke dokunun, sonra buradan giriş yapın.`; }
+        catch(err){ S.err = err.code==="var" ? "Bu e-postayla zaten bir hesap var. Giriş yapın ya da “Şifremi unuttum”u kullanın." : err.code==="zayif" ? "Şifre çok zayıf, en az 6 karakter yazın." : err.code==="eposta" ? "E-posta adresini kontrol edin." : "Hesap oluşturulamadı, internet bağlantısını kontrol edip tekrar deneyin."; }
+      } else {
+        try { await store.sifreSifirla(em); S.girisMod = ""; S.girisMsg = `✓ Bu e-postayla bir hesap varsa <b>${esc(em)}</b> adresine şifre yenileme linki gönderildi. Gelen kutunuzu ve gereksiz klasörünü kontrol edin.`; }
+        catch(err){ S.err = "E-posta adresini kontrol edin."; }
+      }
+      render();
     }
     else if (act==="cikis"){ try { localStorage.removeItem("bz1-masa-rol"); } catch(err){} if (unAll) unAll(); unAll = null; S.all = []; tesisDurdur(); await store.logout(); render(); }
     else if (act==="rolTekrar"){ e.preventDefault(); rolYukle(); render(); }
@@ -7200,7 +7321,8 @@ document.addEventListener("click", async e => {
 function rolYukle(){
   if (!(store.isTech() && store.getRoller)) return;
   S.rolYuk = "yukleniyor";
-  store.getRoller().then(r => { S.roller = r.yonetim || []; S.rolTesis = r.tesis || []; S.rolYuk = "ok"; S.rolTaslak = undefined; S.rolTesisTaslak = undefined; if (S.view==="panel") render(); })
+  store.getRoller().then(r => { S.roller = r.yonetim || []; S.rolTesis = r.tesis || [];
+    if (store.isTech() && store.mode !== "demo" && !Array.isArray(r.eski)) store.setRoller({eski: [...new Set([...(r.yonetim||[]), ...(r.tesis||[])].map(x => String(x).toLowerCase()))]}).catch(() => {}); S.rolYuk = "ok"; S.rolTaslak = undefined; S.rolTesisTaslak = undefined; if (S.view==="panel") render(); })
     .catch(e => { console.warn("roller", e && e.code); S.rolYuk = "hata"; S.rolHata = (e && e.code) || ""; if (S.view==="panel") render(); });
 }
 function startPanel(){
@@ -7226,6 +7348,7 @@ function route(){
   const h = location.hash.slice(1);
   kontrolCerceve(h === "kontrol");
   if (h === "kontrol"){ if (S.view !== "panel"){ S.view = "panel"; render(); } return; }
+  if (h === "hesap-olustur" || h === "sifremi-unuttum"){ S.girisMod = h === "hesap-olustur" ? "kayit" : "sifre"; history.replaceState(null, "", location.pathname + "#panel"); S.view = "panel"; render(); return; }
   if (/^d-\d/.test(h)){
     history.replaceState(null, "", location.pathname + "#devriye");
     const n = qrCoz(h);
