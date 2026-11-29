@@ -436,6 +436,9 @@ label.f.note-l{display:block;margin-top:4px}
 .kuyruk{background:#fff7e6;border:1px solid #f5d6a1;color:#7a4a05;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 .turnum{font-style:normal;margin-left:auto;font:700 16px var(--mono);color:var(--accent)}
 .nlist{display:grid;gap:6px}
+.ayar-hero .d-ic{padding-bottom:18px}.ayar-hero h1{margin:6px 0 0}
+.ayar-geri{display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.12);color:#fff;border-radius:12px;padding:8px 12px;font:600 14px var(--body);cursor:pointer;margin-top:8px}
+.ayar-geri svg{transform:rotate(180deg);width:16px;height:16px}
 .ngrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 10px}
 .ngrid span{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;background:var(--sunk);color:var(--muted);font:700 15px var(--mono);border:1px solid var(--line)}
 .ngrid span.on{background:#22a861;border-color:#22a861;color:#fff;box-shadow:0 6px 14px -8px rgba(34,168,97,.9)}
@@ -3265,7 +3268,7 @@ function vPersonelIc(){
         <p class="hint"><button class="pill-btn" data-act="kodGirAc" data-v="personel">🔑 Kodum var</button></p>
         <div class="prefs">${ROLLER.map(r=>`<button class="pref" data-act="pRol" data-v="${r}" aria-pressed="${p.rol===r}">${r}</button>`).join("")}</div>
         <label class="f">Ad soyad<input type="text" id="p_name" autocomplete="name" value="${esc(p.name)}"></label>
-        <p class="hint">Bu bilgiler telefonunuzda hatırlanır, her seferinde yazmanız gerekmez.</p>
+        <p class="hint">Telefon hatırlar, bir kez yazman yeter.</p>
       </section>`;
   return `${kurBanner(appAdi("B1 Personel"))}${kimlik}${p.kod ? mesaiKart() + bildirimKart() : ""}${p.kod || p.kayitli ? gorevKart({ad:p.name, rol:p.rol}) : ""}${(p.kod || p.kayitli) && appDosya()!=="devriye.html" && !store.isYetkili() && !store.isTech() ? `<a class="cta ghost" href="kontrol.html" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">🗺️ Canlı arıza ekranı · sesli uyarı</a>` : ""}${(p.kod || p.kayitli) && !["devriye.html","teknik.html"].includes(appDosya()) ? (p.rol==="Temizlik" ? izinKart() : "") + izinBenKart() : ""}
   ${p.kod || p.kayitli ? sesKart() : ""}
@@ -4061,9 +4064,7 @@ function pDash(icerik){
   const bildirAdres = guv ? "devriye.html#personel" : "#personel";
   return `<section class="d-hero"><div class="d-ic">
     ${dUst(gor + tal, "pGorevGit")}
-    <div class="d-kim"><span class="d-av">${ic("kul")}</span><div><b>${selam}, ${esc(ben.ad.split(" ")[0])} 👋</b><small>${esc(ben.bolum)} · Bizimevler 1</small></div></div>
-    <h1>${baslik}</h1>
-    <p>${alt}</p>
+    <div class="d-kim"><span class="d-av">${ic("kul")}</span><div><b>${selam}, ${esc(ben.ad.split(" ")[0])} 👋</b><small>${esc(baslik)} · ${esc(ben.bolum)}</small></div></div>
     <div class="d-say">
       <button type="button" class="d-s ${ice ? "yesil" : "mavi"}" data-act="mesaiQr">${ic("clock")}<strong>${ice ? saatYaz(son.ts) : "—"}</strong><span>${ice ? "İşe giriş" : "Giriş yap"}</span></button>
       <a class="d-s turuncu" href="#" data-act="pGorevGit">${ic("clip")}<strong>${gor}</strong><span>Görevim</span></a>
@@ -4086,6 +4087,7 @@ function pDash(icerik){
 }
 function vDash(isler, ayar){
   dashBaslat();
+  if (S.ayarSayfa && !MASA.matches){ const L0 = store.isTech() ? S.all : IK.pers; return vAyarSayfa(ayar, L0.filter(a => a.status==="bekliyor" && !["p_tasinma","p_gelemiyorum"].includes(a.cat)).length); }
   if (store.isTech() || (store.isTesis && store.isTesis())) tesisBaslat();
   const tech = store.isTech(), tesis = store.isTesis && store.isTesis();
   const L = tech ? S.all : IK.pers;
@@ -4120,7 +4122,7 @@ function vDash(isler, ayar){
     <div class="d-kim"><span class="d-av">${ic("kul")}</span><div><b>${selam}, ${esc(dashAd())} 👋</b><small>Bizimevler 1 ${tech ? "Teknik Servis Paneli" : "Yönetim Paneli"}</small></div></div>
     <h1 class="masa-only">${MASA.matches && S.masaBolum==="isler" ? "Arıza Listesi" : MASA.matches && S.masaBolum==="ayarlar" ? "Ayarlar" : "Teknik Servis"}</h1>
     <p class="masa-only">${tech ? "Gelen arızaları gör, durumlarını güncelle, sahayı tek ekrandan yönet." : "Personel, devriye ve arıza durumunu tek ekrandan takip et."}</p>
-    ${MASA.matches ? "" : dBugun(tech, tesis)}${brsSerit()}${kesintiKart()}
+    ${MASA.matches ? "" : dBugun(tech, tesis)}${kesintiKart()}
     <div class="d-say">
       <a class="d-s kirmizi" href="#panel" data-act="dFiltre" data-v="yeni">${ic("alert")}<strong>${yeni}</strong><span>Açık arıza</span><em class="masa-only">Detay ${ic("sag")}</em></a>
       <a class="d-s turuncu" href="#panel" data-act="dFiltre" data-v="isleniyor">${ic("wrench")}<strong>${isl}</strong><span>İşlemde</span><em class="masa-only">Detay ${ic("sag")}</em></a>
@@ -4180,18 +4182,26 @@ function vDashGovde(tech, tiles, son, isler, ayar, yeni){
     </a>`}
     <a class="d-canli" href="#kontrol"><b>CANLI</b><span class="d-ayr"></span>${son ? `${ic("alert","d-ui")}<span class="d-m">${esc(son.m)}</span><time>${son.t}</time>` : `<span class="d-m" style="opacity:.75">Son 24 saatte yeni arıza bildirimi yok</span>`}<i class="d-ses">${ic("ses")}</i></a>
     ${isler ? `<section id="isler" class="d-bolum">${isler.includes('class="am"') ? "" : `<div class="d-bas"><h2>Arıza işleri</h2></div>`}${isler}</section>` : ""}
-    <section id="ayarlar" class="d-bolum"><div class="d-bas"><h2>Ayarlar</h2></div>
+    ${MASA.matches ? ayarBolum(ayar) : ""}
+  </div>
+  ${dAltNav(yeni, "ana")}`;
+}
+function ayarBolum(ayar){ return `<section id="ayarlar" class="d-bolum"><div class="d-bas"><h2>Ayarlar</h2></div>
       ${bildirimKart()}
       ${ayar || ""}
       <button class="cta ghost" data-act="cikis" style="margin-top:12px">Çıkış yap</button>
-    </section>
-  </div>
-  <nav class="d-alt" aria-label="Ana menü"><div class="d-alt-ic">
-    <a href="#panel" data-act="dUst" aria-current="page">${ic("home")}<span>Ana Sayfa</span></a>
+    </section>`; }
+function dAltNav(yeni, aktif){ return `<nav class="d-alt" aria-label="Ana menü"><div class="d-alt-ic">
+    <a href="#panel" data-act="dUst"${aktif==="ana" ? ` aria-current="page"` : ""}>${ic("home")}<span>Ana Sayfa</span></a>
     <a href="bizkontrol.html">${ic("chart")}<span>Raporlar</span></a>
     <a href="#panel" data-act="dBildirim">${ic("bell")}<span>Bildirimler</span>${yeni ? `<em>${yeni}</em>` : ""}</a>
-    <a href="#panel" data-act="dAyar">${ic("gear")}<span>Ayarlar</span></a>
-  </div></nav>`;
+    <a href="#panel" data-act="dAyar"${aktif==="ayar" ? ` aria-current="page"` : ""}>${ic("gear")}<span>Ayarlar</span></a>
+  </div></nav>`; }
+/* Telefonda Ayarlar ayrı sayfa: ana sayfayı uzatmasın */
+function vAyarSayfa(ayar, yeni){
+  return `<section class="d-hero ayar-hero"><div class="d-ic"><button class="ayar-geri" data-act="dUst">← <span>Ana sayfa</span></button><h1>Ayarlar</h1></div></section>
+  <div class="d-ic d-govde">${ayarBolum(ayar)}</div>
+  ${dAltNav(yeni, "ayar")}`;
 }
 /* Personel işleri: izin · puantaj · görev · çalışma listesi · şu an işte */
 function vIK(){
@@ -4330,7 +4340,7 @@ function vardiyaKart(kim){
   return `<section class="card vd-kart"><div class="vd-bas"><h2>🔁 Vardiya değişimi</h2>${VD.ac ? "" : `<button class="pill-btn" data-act="vdAc">Değişim iste</button>`}</div>
     ${L.length ? `<div class="vd-liste">${L.map(v => `<div class="vd-s"><div><b>${benim(v) ? `${vdGun(v.tarih)} · yerinize ${esc(v.karsi)}` : `${vdGun(v.tarih)} · ${esc(v.ad)} yerine siz`}</b>${v.karsiTarih ? `<small>Karşılığında ${vdGun(v.karsiTarih)} ${benim(v) ? "siz onun yerine" : "o sizin yerinize"}</small>` : ""}</div>
         <div class="vd-b">${vdDurum(v)}${v.durum==="bekliyor" && benim(v) ? `<button class="pill-btn" data-act="vdIptal" data-id="${v.id}">İptal</button>` : ""}</div></div>`).join("")}</div>`
-      : VD.ac ? "" : `<p class="hint" style="margin:6px 0 0">Bir gün çalışamayacaksanız bir arkadaşınızla değişin, amir onaylasın. Onaylanınca puantaja kendiliğinden işlenir.</p>`}
+      : VD.ac ? "" : `<p class="hint" style="margin:6px 0 0">Arkadaşınla gün değiş, amir onaylasın.</p>`}
     ${VD.ac ? `<div class="vd-form">
       <label class="f">Çalışamayacağınız gün<input type="date" id="vd_tarih" min="${bugun}" value="${fx("vd_tarih")}"></label>
       <label class="f">Yerinize kim çalışacak?<select id="vd_karsi"><option value="">Seçin</option>${guvAdlari(kim.ad).map(a => `<option ${FX.vd_karsi===a?"selected":""}>${esc(a)}</option>`).join("")}</select></label>
@@ -4673,7 +4683,7 @@ function duyuruKontrol(){
     ${f.sure==="ozel" ? `<label class="f" style="margin-top:8px">Devriye kaçta yeniden başlasın?<input type="time" id="duySaat" value="${esc(f.saat||"")}"></label>` : ""}
     <label class="f" style="margin-top:8px">Not (isteğe bağlı)<input id="duyNot" maxlength="120" value="${esc(f.not)}" placeholder="Örn. Kulübeden kamera ile takip edin"></label>
     <button class="cta danger" data-act="duyIptal">Devriyeyi iptal et${duyBitis(f) ? " · " + saatYaz(duyBitis(f)) + " saatine kadar" : ""}</button>
-    <p class="hint">Vardiyadaki herkesin devriye ekranında uyarı çıkar, Kontrol Merkezi'nde de görünür. İstediğiniz an yeniden başlatabilirsiniz.</p></details>`;
+    <p class="hint">Herkesin ekranında uyarı çıkar; istediğin an yeniden başlat.</p></details>`;
 }
 /* Güvenlik uygulamasında iki bölüm: Devriye | Arıza bildir (aynı uygulama, aynı kod) */
 const guvSekme = akt => `<nav class="guv-sekme"><a href="#devriye" aria-current="${akt==="devriye"}">🛡️ Devriye</a><a href="#personel" aria-current="${akt==="ariza"}">📝 Arıza</a><a href="#gtasinma" aria-current="${akt==="tasinma"}">🚚 Taşınma</a>${AYAR.halisahaHerkes ? `<a href="#halisaha" aria-current="${akt==="halisaha"}">⚽ Saha</a>` : ""}<a href="kontrol.html">🗺️ Canlı</a></nav>`;
@@ -4822,7 +4832,7 @@ function vDevriyeIc(){
   }
   if (d.kimAc || !d.kim){
     return `${kurBanner(appAdi("B1 Devriye"))}<section class="step"><h2><span>🛡️</span>Adınızı seçin</h2>
-      <p class="hint">Bir kez seçmeniz yeterli, telefon hatırlar. <button class="pill-btn" data-act="kodGirAc" data-v="guvenlik">🔑 Kodum var</button></p>
+      <p class="hint">Telefon hatırlar. <button class="pill-btn" data-act="kodGirAc" data-v="guvenlik">🔑 Kodum var</button></p>
       ${VARDIYA.map(v=>`<div class="group-h" style="margin-top:6px">${v.ad}</div>
         <div class="prefs">${v.kisiler.map(([ad,amir])=>`<button class="pref" data-act="dKim" data-v="${esc(ad)}" data-vr="${esc(v.ad)}" aria-pressed="${d.kim&&d.kim.ad===ad}">${esc(ad)}${amir?' <small class="amir">Amir</small>':""}</button>`).join("")}</div>`).join("")}
     </section>`;
@@ -4867,7 +4877,7 @@ function vDevriyeIc(){
   </section>
 
   <section class="step"><h2><span>⚡</span>Elektrik kesintisi</h2>
-    <p class="hint">Elektrik kesilince ve gelince bir kez basın. Saat otomatik kaydedilir, teknisyene bildirim gider.</p>
+    <p class="hint">Kesilince ve gelince bir kez bas.</p>
     ${S.d.kesinti ? `<p class="kuyruk">⚡ ${saatStr(S.d.kesinti)}'de kesinti bildirdiniz.</p>` : ""}
     <div class="kesinti-k">
       <button class="cta danger" data-t="dKesinti" data-v="basladi">⚡ Elektrik kesildi</button>
@@ -6737,9 +6747,9 @@ document.addEventListener("click", async e => {
     else if (act==="dFiltre"){ e.preventDefault(); if (!store.isTech()){ arzListeAc(b.dataset.v); return; } S.filter = b.dataset.v; if (masaAktif()) S.masaBolum = "isler"; render(); requestAnimationFrame(() => { const el = document.getElementById("isler"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }); return; }
     else if (act==="havaAc"){ e.preventDefault(); havaPanelAc(); return; }
     else if (act==="temaDegis"){ const k = document.documentElement.classList.contains("koyu"); try { localStorage.setItem("bz1-tema", k ? "acik" : "koyu"); } catch(err){} temaUygula(); return; }
-    else if (act==="dBildirim"){ e.preventDefault(); if (store.isTech()){ S.filter = "yeni"; render(); } requestAnimationFrame(() => { const el = document.getElementById(store.isTech() ? "isler" : "ayarlar"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }); return; }
-    else if (act==="dAyar"){ e.preventDefault(); if (masaAktif()){ S.masaBolum = "ayarlar"; render(); scrollTo({top:0}); return; } const el = document.getElementById("ayarlar"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); return; }
-    else if (act==="dUst"){ e.preventDefault(); scrollTo({top:0, behavior:"smooth"}); return; }
+    else if (act==="dBildirim"){ e.preventDefault(); if (S.ayarSayfa){ S.ayarSayfa = false; render(); } if (store.isTech()){ S.filter = "yeni"; render(); } requestAnimationFrame(() => { const el = document.getElementById(store.isTech() ? "isler" : "ayarlar"); if (el) el.scrollIntoView({behavior:"smooth", block:"start"}); }); return; }
+    else if (act==="dAyar"){ e.preventDefault(); if (masaAktif()){ S.masaBolum = "ayarlar"; render(); scrollTo({top:0}); return; } S.ayarSayfa = true; render(); scrollTo({top:0}); return; }
+    else if (act==="dUst"){ e.preventDefault(); if (S.ayarSayfa){ S.ayarSayfa = false; render(); scrollTo({top:0}); return; } scrollTo({top:0, behavior:"smooth"}); return; }
     else if (act==="masaBolum"){ e.preventDefault(); S.masaBolum = b.dataset.v || null; if (S.view !== "panel" || S.panelEski){ S.panelEski = false; location.hash = "#panel"; if (S.view === "panel") render(); } else render(); scrollTo({top:0}); return; }
     else if (act==="telSes"){ e.preventDefault(); const ac = !telSesAcik(); try { localStorage.setItem("bz1-tel-ses", ac ? "1" : "0"); } catch(err){}
       if (ac){ masaSesAc(false); masaSes({soz: pDashKim() ? "Sesli uyarı açık. Uygulama açıkken size gelen görevler, talimatlar ve bildirdiğiniz arızaların durumu okunacak." : "Sesli arıza uyarısı açık. Uygulama açıkken yeni ve çözülen arızalar okunacak."}); toast("🔊 Sesli uyarı açık · uygulama açık ve ekran yanıkken çalışır"); }
