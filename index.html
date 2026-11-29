@@ -6637,7 +6637,7 @@ function kodPanel(){
         ? `<label class="f">Görev<select id="kodYRol">${YON_ROLLER.map(r=>`<option ${f.yRol===r?"selected":""}>${r}</option>`).join("")}</select></label>`
         : f.tip==="personel"
         ? `<label class="f">Görev<select id="kodRol">${ROLLER.map(r=>`<option ${f.rol===r?"selected":""}>${r}</option>`).join("")}</select></label>`
-        : `<label class="f">Vardiya<select id="kodVardiya">${["1. Vardiya","2. Vardiya","3. Vardiya","Joker"].map(r=>`<option ${f.vardiya===r?"selected":""}>${r}</option>`).join("")}</select></label>`}
+        : `<label class="f">Vardiya<select id="kodVardiya">${[...new Set([...VARDIYA.map(v=>v.ad), "Joker"])].map(r=>`<option ${f.vardiya===r?"selected":""}>${r}</option>`).join("")}</select></label>`}
     </div>
     <button class="cta" data-act="kodEkle">Kod oluştur</button>
     <div class="t-uyari ${S.kodZorunlu?"yesil":"turuncu"}" style="margin-top:12px">${S.kodZorunlu
