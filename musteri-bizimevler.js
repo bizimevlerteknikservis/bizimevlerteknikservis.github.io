@@ -27,6 +27,10 @@ window.MUSTERI = {
     teknisyenAd: "Zeynel Sarı",
     mudurAd: "Tuğrul",
     market: "Can Market",
+    kapilar: ["Alt Kapı", "Üst Kapı"],
+    ozelHane: ["DEPO","GALERİ","KUAFÖR","MARKET","MESCİT","YÖNETİM"],
+    calisma: {cmt: [["ŞÜKRAN","A1-A2-A3-A4"],["DURSUN","C1-C2-F1-B6"],["GÜNNUR","D1-D2-D3-D4-B5"],["SABRİYE","C3-C4-B3-B4"],["HATUN","A6-B2-A5-A7-F2"]],
+      paz: [["AYŞE","F1-F2-C1-C2"],["RABİA","D1-D2-D3-D4-B6"],["GÜLTEN","A5-A6-A7-B2"],["MERAL","A1-A2-A3-A4-C3"],["SEMRA","B3-B4-B5-C4"]]},
     noktalar: [
   {id:"n01", no:1, ad:"A1 Basket Sahası Köşesi", k:"fa5e"},
   {id:"n02", no:2, ad:"A1 – Final Arası Tel Örgü", k:"n8x8"},

@@ -228,6 +228,12 @@ service cloud.firestore {
       allow delete: if isTech();
     }
 
+    // Site kurulumu (ad, bloklar, devriye noktaları): herkes okur (sakin uygulaması dahil), sadece teknisyen değiştirir
+    match /kurulum/{id} {
+      allow read: if true;
+      allow write: if isTech();
+    }
+
     // Ayarlar (harita yerleri, tesis ayarları, yönetim listesi): yönetim okur, sadece teknisyen değiştirir
     match /ayar/{id} {
       allow read: if canView();

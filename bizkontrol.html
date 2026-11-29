@@ -9,15 +9,10 @@
 <script src="masa-kabuk.js?v=4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>window.FB_CONFIG = {
-    apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-    authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-    projectId: "bizimevler-teknik-servis",
-    storageBucket: "bizimevler-teknik-servis.firebasestorage.app",
-    messagingSenderId: "947168663247",
-    appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-  };
-window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
+<script>window.FB_CONFIG = MUSTERI.firebase || null;
+window.FB_TEKNISYEN = MUSTERI.teknisyenEpostalari || [];</script>
 <style>
 :root{
   --bg:#eef3f9; --panel:#ffffff; --panel2:#f5f8fc; --ink:#10233d; --muted:#5f7591; --line:#dde6f0;
@@ -206,7 +201,7 @@ header.ust{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bot
     <header class="ust">
       <button class="ibtn gecmisBtn" data-act="yanAc" aria-label="Önceki konuşmalar">☰</button>
       <div class="logo" aria-hidden="true">BK</div>
-      <div class="marka"><small>Bizimevler 1 · <span id="kimAd"></span></small><h1>BİZKONTROL <span>AI</span></h1></div>
+      <div class="marka"><small><span data-site="kisa"></span> · <span id="kimAd"></span></small><h1>BİZKONTROL <span>AI</span></h1></div>
       <div class="sag">
         <button class="ibtn" data-act="yenile" title="Verileri yenile">↻</button>
         <button class="ibtn" id="temaBtn" type="button" title="Tema">🌓</button>
@@ -234,6 +229,7 @@ header.ust{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bot
    Sadece aşağıdaki SORGU fonksiyonları veri okur; hiçbir yere yazmaz.
    ===================================================================== */
 const $ = s => document.querySelector(s);
+siteYaz();
 const pad = n => String(n).padStart(2,"0");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const GUN = 864e5, SA = 36e5;
@@ -252,12 +248,13 @@ const KAT_AD = {elektrik:"Elektrik", su:"Su tesisatı", kombi:"Kombi / ısıtma"
   p_isik:"Aydınlatma", p_kapi:"Kapı / kilit", p_asansor:"Asansör", p_su:"Su / tesisat", p_hasar:"Kırık / hasar", p_bahce:"Bahçe / peyzaj",
   p_malzeme:"Malzeme talebi", p_temiz:"Temizlik / koku", p_diger:"Diğer", p_tasinma:"Taşınma / tadilat", p_gelemiyorum:"İşe gelemiyor", tesis_asansor:"Asansör"};
 const ARIZA_DISI = new Set(["p_tasinma","p_gelemiyorum","p_malzeme"]);
-const NOKTA_AD = {n01:"A1 Basket Sahası Köşesi",n02:"A1 – Final Arası Tel Örgü",n03:"A2 Önü Büyük Aydınlatma Direği",n04:"Boy Turnike Yanı Tel Örgü",n05:"A3 Arkası Tel Örgü",n06:"A4 Arkası Kamera Direği",n07:"A4 Önü Otopark Kepengi",n08:"C4 Arkası Kamelya",n09:"Mescit Camı",n10:"F1 Arkası Kamelya",n11:"F2 Karşısı Demir Kapı",n12:"F1 Önü Büyük Aydınlatma",n13:"F1 – C2 Arası Küçük Direk",n14:"C1 – C4 Arası Küçük Direk",n15:"Trafo Bölgesi",n16:"B3 Karşısı Büyük Aydınlatma",n17:"B3 – B4 Arası Küçük Direk",n18:"B6 Arkası Küçük Direk",n19:"B6 Önü Büyük Direk",n20:"Kuaför Merdiveni Büyük Direk",n21:"D3 Arkası Park Yapılamaz Tabelası"};
+const NOKTA_AD = Object.fromEntries((SITE.noktalar || []).map(n => [n.id, n.ad]));
+const NOKTA_SAYI = Object.keys(NOKTA_AD).length;
 const NNO = id => +String(id).slice(1);
-const BLOKLAR = ["A1","A2","A3","A4","A5","A6","A7","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","F1","F2"];
-const CIFT = [["C1","C2"],["C3","C4"],["D1","D2"],["D3","D4"],["F1","F2"]];
+const BLOKLAR = SITE.bloklar;
+const CIFT = (SITE.hidroforCift || []).filter(p => Array.isArray(p) && p.length === 2 && p.every(b => BLOKLAR.includes(b)));
 const HIDRO = [...BLOKLAR.filter(b => !CIFT.flat().includes(b)).map(b => ({id:"H-" + b, ad:`${b} Blok`})), ...CIFT.map(([a, b]) => ({id:`H-${a}${b}`, ad:`${a}–${b} Blok`}))].sort((x, y) => x.ad.localeCompare(y.ad, "tr"));
-const ASANSOR = BLOKLAR.flatMap(b => [1, 2].map(n => ({id:`${b}-${n}`, ad:`${b} Blok · Asansör ${n}`})));
+const ASANSOR = BLOKLAR.flatMap(b => Array.from({length: SITE.asansorSayi ?? 2}, (_, i) => i + 1).map(n => ({id:`${b}-${n}`, ad:`${b} Blok · Asansör ${n}`})));
 const HID_BAKIM_GUN = 180, AS_BAKIM_GUN = 35;   // Tesis takip ile aynı sınırlar
 const hidAd = id => { const [u, p] = String(id || "").split(":"); const h = HIDRO.find(x => x.id === u), ad = h ? h.ad : u.replace("H-", "");
   if (!p) return ad + " hidroforu"; return `${ad} · ${p[0] === "A" ? "alt zon" : "üst zon"} ${p[1] === "P" ? "pompa " + (+p.slice(2) || "") : "basınç tankı"}`; };
@@ -447,7 +444,7 @@ function geceOzet(V, g){
   const T = turlar(K).filter(t => t.sayi >= 3);   // 1-2 okutma tur sayılmaz
   const saatSay = Math.max(0, Math.min(TUR.gece, Math.floor((Math.min(simdi, bit) - g)/SA)));
   const bosSaat = []; for (let h = 0; h < saatSay; h++){ const a = g + h*SA; if (!T.some(t => t.bas >= a - 10*6e4 && t.bas < a + SA - 10*6e4)) bosSaat.push(saat(a) + "–" + saat(a + SA)); }
-  const kisi = {}; T.forEach(t => { const o = kisi[t.gorevli] ||= {ad:t.gorevli, vardiya:t.vardiya, tur:0, tam:0, eksik:[], hizli:0}; o.tur++; if (t.sayi === 21) o.tam++; else o.eksik.push(t); if (t.sayi === 21 && t.sureDk < 25) o.hizli++; });
+  const kisi = {}; T.forEach(t => { const o = kisi[t.gorevli] ||= {ad:t.gorevli, vardiya:t.vardiya, tur:0, tam:0, eksik:[], hizli:0}; o.tur++; if (t.sayi === NOKTA_SAYI) o.tam++; else o.eksik.push(t); if (t.sayi === NOKTA_SAYI && t.sureDk < 25) o.hizli++; });
   const sorun = K.filter(k => k.tip === "sorun");
   return {g, bit, devam: simdi < bit, T, saatSay, bosSaat, kisi:Object.values(kisi), sorun, okutma:K.filter(k => k.tip !== "sorun").length};
 }
@@ -460,8 +457,8 @@ function qDevriye(V, n){
     const L = Object.values(kisi).sort((a,b) => b.eksikTur - a.eksikTur);
     const kotu = L.filter(x => x.eksikTur);
     return {baslik:"Devriye · son 7 gece",
-      oz: kotu.length ? `Son 7 gecede turunu eksik bırakan: <b>${kotu.map(x => `${esc(kisa(x.ad))} (${x.eksikTur} eksik tur)`).join(", ")}</b>.` : `Son 7 gecede kayıtlı turların hepsi tam (21/21).`,
-      bloklar:[ {tip:"liste", baslik:"Gece gece", veri:ozet.map(o => ({s1:`${geceAd(o.g)}${o.devam ? " (sürüyor)" : ""}`, alt:`${o.T.length} tur · ${o.T.filter(t => t.sayi === 21).length} tam · ${o.bosSaat.length ? `${o.bosSaat.length} saat tursuz` : "her saat tur var"}`, sag:`${o.okutma} okutma`}))},
+      oz: kotu.length ? `Son 7 gecede turunu eksik bırakan: <b>${kotu.map(x => `${esc(kisa(x.ad))} (${x.eksikTur} eksik tur)`).join(", ")}</b>.` : `Son 7 gecede kayıtlı turların hepsi tam (${NOKTA_SAYI}/${NOKTA_SAYI}).`,
+      bloklar:[ {tip:"liste", baslik:"Gece gece", veri:ozet.map(o => ({s1:`${geceAd(o.g)}${o.devam ? " (sürüyor)" : ""}`, alt:`${o.T.length} tur · ${o.T.filter(t => t.sayi === NOKTA_SAYI).length} tam · ${o.bosSaat.length ? `${o.bosSaat.length} saat tursuz` : "her saat tur var"}`, sag:`${o.okutma} okutma`}))},
         L.length && {tip:"liste", baslik:"Görevliler", veri:L.map(x => ({s1:esc(x.ad), alt:`${x.tur} tur · ${x.tam} tam · ${x.eksikTur} eksik (${x.eksikNokta} nokta)`, sag:x.eksikTur ? `<span class="etk yeni">Eksik</span>` : `<span class="etk tam">Tam</span>`}))} ].filter(Boolean)};
   }
   let g = geceBasi(); const simdi = Date.now();
@@ -473,12 +470,12 @@ function qDevriye(V, n){
   if (o.bosSaat.length) uyari.push([`Hiç tur atılmayan saat${o.bosSaat.length > 1 ? "ler" : ""}: ${o.bosSaat.join(", ")}`, "kotu"]);
   o.kisi.filter(k => k.hizli).forEach(k => uyari.push([`${kisa(k.ad)}: ${k.hizli} tur 25 dakikadan kısa sürdü (çok hızlı).`, ""]));
   if (o.sorun.length) uyari.push([`${o.sorun.length} sorun bildirildi: ${o.sorun.slice(0, 3).map(s => `${NNO(s.nokta)}. nokta — ${s.not || "sorun"}`).join("; ")}`, ""]);
-  const tam = o.T.filter(t => t.sayi === 21).length;
+  const tam = o.T.filter(t => t.sayi === NOKTA_SAYI).length;
   return {baslik:`Devriye · ${geceAd(o.g)} gecesi${o.devam ? " (sürüyor)" : ""}`,
-    oz: !o.T.length ? `${geceAd(o.g)} gecesi için devriye kaydı yok.` : kotu.length ? `Devriyesini tamamlamayan: <b>${kotu.map(k => `${esc(kisa(k.ad))} (${k.eksik.length} eksik tur)`).join(", ")}</b>. Toplam ${o.T.length} turun ${tam} tanesi tam.` : `Tüm görevliler turlarını <b>tam</b> attı (${o.T.length} tur, hepsi 21/21).${o.bosSaat.length ? " Ancak bazı saatlerde tur yok." : ""}`,
+    oz: !o.T.length ? `${geceAd(o.g)} gecesi için devriye kaydı yok.` : kotu.length ? `Devriyesini tamamlamayan: <b>${kotu.map(k => `${esc(kisa(k.ad))} (${k.eksik.length} eksik tur)`).join(", ")}</b>. Toplam ${o.T.length} turun ${tam} tanesi tam.` : `Tüm görevliler turlarını <b>tam</b> attı (${o.T.length} tur, hepsi ${NOKTA_SAYI}/${NOKTA_SAYI}).${o.bosSaat.length ? " Ancak bazı saatlerde tur yok." : ""}`,
     kpi:[[`${tam}/${o.devam ? Math.max(o.saatSay, 1) : TUR.gece}`, "Tam tur", tam >= (o.devam ? o.saatSay : TUR.gece) ? "iyi" : "dikkat"], [o.T.length - tam, "Eksik tur", o.T.length - tam ? "kotu" : "iyi"], [o.bosSaat.length, "Tursuz saat", o.bosSaat.length ? "kotu" : "iyi"], [o.okutma, "QR okutma"]],
     bloklar:[ o.kisi.length && {tip:"liste", baslik:"Görevliler", veri:o.kisi.map(k => ({s1:`${esc(k.ad)} ${k.eksik.length ? `<span class="etk yeni">${k.eksik.length} eksik</span>` : `<span class="etk tam">Tam</span>`}`,
-        alt:`${k.tur} tur · ${k.tam} tam${k.eksik.length ? " · eksik turlar: " + k.eksik.map(t => `${saat(t.bas)} (${t.sayi}/21, atlanan: ${t.eksik.slice(0, 6).map(NNO).join(", ")}${t.eksik.length > 6 ? "…" : ""})`).join("; ") : ""}`, sag:esc(k.vardiya || "")}))} ].filter(Boolean),
+        alt:`${k.tur} tur · ${k.tam} tam${k.eksik.length ? " · eksik turlar: " + k.eksik.map(t => `${saat(t.bas)} (${t.sayi}/${NOKTA_SAYI}, atlanan: ${t.eksik.slice(0, 6).map(NNO).join(", ")}${t.eksik.length > 6 ? "…" : ""})`).join("; ") : ""}`, sag:esc(k.vardiya || "")}))} ].filter(Boolean),
     uyari: uyari.length ? uyari : null, sayi:o.T.length};
 }
 // S5: bekleyen işler
@@ -717,6 +714,7 @@ async function canli(){
   const ap = app.initializeApp(cfg), db = fs.getFirestore(ap), auth = au.getAuth(ap);
   const al = async q => (await fs.getDocs(q)).docs.map(d => ({id:d.id, ...d.data()}));
   const C = n => fs.collection(db, n);
+  fs.getDoc(fs.doc(db, "kurulum", "site")).then(d => d.exists() && siteKurulumKontrol(d.data())).catch(() => {});
   DB = {   // salt okunur: sadece getDocs / getDoc
     arizalar: (a, tech) => tech ? al(fs.query(C("appointments"), fs.where("createdAt", ">=", a)))
                                 : al(fs.query(C("appointments"), fs.where("src", "==", "personel"))).then(L => L.filter(x => (x.createdAt || 0) >= a)),
@@ -737,7 +735,7 @@ async function canli(){
     try { const r = await fs.getDoc(fs.doc(db, "ayar", "roller")); const R = r.exists() ? r.data() : {}; const l = x => (x || []).map(s => String(s).toLowerCase().trim());
       B.rol.tesis = l(R.tesis).includes(em); B.rol.yon = l(R.yonetim).includes(em); adlar = R.adlar || {}; } catch(e){ console.warn(e); }
     if (!B.rol.tech && !B.rol.tesis && !B.rol.yon){ $("#app").hidden = true; $("#giris").hidden = false; $("#gHata").textContent = "Bu hesabın BİZKONTROL yetkisi yok."; return; }
-    B.email = em; B.kim = adlar[em] || (B.rol.tech ? "Zeynel" : "");
+    B.email = em; B.kim = adlar[em] || (B.rol.tech ? String(SITE.teknisyenAd || "Teknisyen").split(" ")[0] : "");
     $("#kimAd").textContent = B.rol.tech ? "Teknisyen" : B.rol.tesis ? "Müdür" : "Amir";
     if (bas) return; bas = true; basla();
   });
@@ -745,11 +743,11 @@ async function canli(){
 /* Test için örnek veri (FB_CONFIG yoksa) */
 function bellek(){
   const s = Date.now(), bg = gunBas(), r = n => Math.floor(Math.random()*n), sec = a => a[r(a.length)];
-  const BL = ["A1","A2","A3","A4","B1","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","F1","F2"];
+  const BL = SITE.bloklar;
   const kat = ["elektrik","su","kombi","kapi","diger","p_isik","p_su","p_kapi","p_hasar","p_temiz"];
   const appts = [];
   for (let i = 0; i < 70; i++){ const ts = s - r(40*GUN), c = sec(kat), st = ts < s - 5*GUN ? (Math.random() < .88 ? "tamamlandi" : sec(["bekliyor","onaylandi"])) : sec(["bekliyor","onaylandi","tamamlandi"]);
-    appts.push({id:"a" + i, createdAt:ts, cat:c, src:c.startsWith("p_") ? "personel" : undefined, name:c.startsWith("p_") ? sec(["Ayşe Kaya","Rabia T.","Yusuf Nazlım"]) : "Sakin", block:Math.random() < .3 ? "B5" : sec(BL), flat:String(1 + r(20)), status:st, completedAt:st === "tamamlandi" ? ts + (1 + r(40))*SA : null, issues:[sec(["Sigorta atıyor","Su sızıntısı","Kilit bozuk","Lamba yanmıyor"])], desc:""}); }
+    appts.push({id:"a" + i, createdAt:ts, cat:c, src:c.startsWith("p_") ? "personel" : undefined, name:c.startsWith("p_") ? sec(["Ayşe Kaya","Rabia T.","Can Polat"]) : "Sakin", block:Math.random() < .3 ? "B5" : sec(BL), flat:String(1 + r(20)), status:st, completedAt:st === "tamamlandi" ? ts + (1 + r(40))*SA : null, issues:[sec(["Sigorta atıyor","Su sızıntısı","Kilit bozuk","Lamba yanmıyor"])], desc:""}); }
   [[2,"tamamlandi"],[5,"bekliyor"],[9,"onaylandi"],[3,"tamamlandi"]].forEach(([h, st], i) => appts.push({id:"t" + i, createdAt:bg + h*SA + 600e3, cat:sec(kat), block:sec(BL), flat:"3", status:st, completedAt:st === "tamamlandi" ? Math.min(s - 60e3, bg + (h + 2)*SA) : null, issues:["Priz çalışmıyor"], desc:""}));
   appts.push({id:"g1", createdAt:bg + 6.5*SA, cat:"p_gelemiyorum", src:"personel", name:"Hatun D.", desc:"Rapor — hastayım", status:"bekliyor"});
   const tesis = [];
@@ -759,18 +757,18 @@ function bellek(){
     {id:"h2", tur:"pompa", olay:"tamire", ekipman:"H-A3:UP1", firma:"Akın Pompa", ts:s - 12*GUN}, {id:"h3", tur:"pompa", olay:"geldi", ekipman:"H-A3:UP1", ts:s - 6*GUN},
     {id:"h4", tur:"tank", ekipman:"H-C1C2:AT", not:"Membran patlak", tutar:4200, ts:s - 9*GUN},
     {id:"h5", tur:"bakim", ekipmanlar:HIDRO.slice(0, 14).map(h => h.id), firma:"Akın Pompa", ts:s - 40*GUN},
-    {id:"h6", tur:"bakim", ekipmanlar:ASANSOR.slice(0, 36).map(a => a.id), firma:"Omak", ts:s - 10*GUN});
-  const devriye = [], G = [["Ali Vesek","1. Vardiya"],["Tayfun Özdemir","1. Vardiya"]];
+    {id:"h6", tur:"bakim", ekipmanlar:ASANSOR.slice(0, 36).map(a => a.id), firma:SITE.asansorFirma, ts:s - 10*GUN});
+  const devriye = [], G = [["Emre Kaya","1. Vardiya"],["Onur Çelik","1. Vardiya"]];
   for (let gn = 1; gn <= 8; gn++){ const g = geceBasi(s) - (gn - 1)*GUN; if (g > s) continue;
     for (let h = 0; h < TUR.gece; h++){ const t0 = g + h*SA + 5*60e3; if (t0 + 50*60e3 > s) continue; if (gn === 1 && h === 5) continue; const [ad, v] = G[h % 2];
-      for (let n = 1; n <= 21; n++){ if ((gn === 1 && h === 3 && (n === 7 || n === 8 || n === 9)) || Math.random() < .004) continue; devriye.push({tip:"okutma", nokta:"n" + pad(n), gorevli:ad, vardiya:v, ts:t0 + n*2*60e3}); } } }
-  devriye.push({tip:"sorun", nokta:"n11", gorevli:"Ali Vesek", ts:geceBasi(s) + 2*SA, not:"Kapı açık bulundu"});
-  const mesai = [{ad:"Ayşe Kaya", grup:"temizlik", tip:"giris", ts:bg + 7.9*SA, konum:{lat:40.99, lng:28.71}, uzakM:30}, {ad:"Yusuf Nazlım", grup:"guvenlik", tip:"giris", ts:bg + 7.95*SA, konum:{lat:40.99, lng:28.71}, uzakM:15},
+      for (let n = 1; n <= NOKTA_SAYI; n++){ if ((gn === 1 && h === 3 && (n === 7 || n === 8 || n === 9)) || Math.random() < .004) continue; devriye.push({tip:"okutma", nokta:"n" + pad(n), gorevli:ad, vardiya:v, ts:t0 + n*2*60e3}); } } }
+  devriye.push({tip:"sorun", nokta:"n11", gorevli:"Emre Kaya", ts:geceBasi(s) + 2*SA, not:"Kapı açık bulundu"});
+  const mesai = [{ad:"Ayşe Kaya", grup:"temizlik", tip:"giris", ts:bg + 7.9*SA, konum:{lat:40.99, lng:28.71}, uzakM:30}, {ad:"Can Polat", grup:"guvenlik", tip:"giris", ts:bg + 7.95*SA, konum:{lat:40.99, lng:28.71}, uzakM:15},
     {ad:"Rabia Tunç", grup:"temizlik", tip:"giris", ts:bg + 8.1*SA, konum:null}, {ad:"Rabia Tunç", grup:"temizlik", tip:"cikis", ts:bg + 12*SA, konum:{lat:41.03, lng:28.75}, uzakM:4300},
-    {ad:"Ali Vesek", grup:"guvenlik", tip:"giris", ts:bg - 3*SA, konum:{lat:40.99, lng:28.71}, uzakM:20}, {ad:"Ali Vesek", grup:"guvenlik", tip:"cikis", ts:bg + 7.9*SA, konum:{lat:40.99, lng:28.71}, uzakM:20}].filter(x => x.ts < s);
-  const gorev = [{id:"gv1", metin:"B5 asansör kapısını kontrol edin", kime:{tip:"grup", rol:"Güvenlik"}, durum:"goruldu", ts:s - 5*SA, byAd:"Tuğrul"}, {id:"gv2", metin:"C2 merdivenleri temizlensin", kime:{tip:"kisi", ad:"Ayşe Kaya"}, durum:"yeni", ts:s - 26*SA, byAd:"Ali"}];
+    {ad:"Emre Kaya", grup:"guvenlik", tip:"giris", ts:bg - 3*SA, konum:{lat:40.99, lng:28.71}, uzakM:20}, {ad:"Emre Kaya", grup:"guvenlik", tip:"cikis", ts:bg + 7.9*SA, konum:{lat:40.99, lng:28.71}, uzakM:20}].filter(x => x.ts < s);
+  const gorev = [{id:"gv1", metin:"B5 asansör kapısını kontrol edin", kime:{tip:"grup", rol:"Güvenlik"}, durum:"goruldu", ts:s - 5*SA, byAd:SITE.mudurAd}, {id:"gv2", metin:"C2 merdivenleri temizlensin", kime:{tip:"kisi", ad:"Ayşe Kaya"}, durum:"yeni", ts:s - 26*SA, byAd:"Ali"}];
   const t = new Date(), ys = g => `${t.getFullYear()}-${pad(t.getMonth()+1)}-${pad(g)}`;
-  const izin = [{ad:"Cihan Yıldırım", grup:"guvenlik", tur:"yillik", bas:ys(Math.max(1, t.getDate()-2)), bit:ys(Math.min(28, t.getDate()+3))}];
+  const izin = [{ad:"Okan Koç", grup:"guvenlik", tur:"yillik", bas:ys(Math.max(1, t.getDate()-2)), bit:ys(Math.min(28, t.getDate()+3))}];
   const by = a => L => L.filter(x => (x.ts || x.createdAt) >= a);
   DB = { arizalar: a => Promise.resolve(by(a)(appts)), tesis: a => Promise.resolve(by(a)(tesis)), devriye: a => Promise.resolve(by(a)(devriye)), mesai: a => Promise.resolve(by(a)(mesai)), gorev: a => Promise.resolve(by(a)(gorev)), izinler: () => Promise.resolve(izin) };
   B.rol = window.TEST_ROL || {tech:true, tesis:false, yon:false}; B.kim = "Test"; B.email = "test";

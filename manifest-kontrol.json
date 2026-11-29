@@ -1,7 +1,7 @@
 {
  "id": "kontrol",
- "name": "Bizimevler Kontrol Merkezi",
- "short_name": "B1 Kontrol",
+ "name": "Kontrol Merkezi",
+ "short_name": "Kontrol",
  "start_url": "./kontrol.html",
  "scope": "./kontrol.html",
  "display": "standalone",

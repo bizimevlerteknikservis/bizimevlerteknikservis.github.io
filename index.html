@@ -3077,9 +3077,10 @@ function izinYaz(v){ const o = {...v}; if (o.cmt) o.cmt = ciftYaz(o.cmt); if (o.
 function izinOku(v){ const o = {...v}; if (o.cmt) o.cmt = ciftOku(o.cmt); if (o.paz) o.paz = ciftOku(o.paz); if (o.gunler) o.gunler = o.gunler.map(g => ({...g, satir: ciftOku(g.satir)})); return o; }
 window.clIsim = el => { if (el.value === "__diger"){ clSync(); render(); setTimeout(()=>{ const i = document.getElementById(el.id); if (i) i.focus(); }, 50); } };
 /* Henüz liste yayınlanmadıysa düzenleme ekranına hazır gelen liste (3–4 Ekim 2026 tablosu) */
-const CALISMA_VARSAYILAN = {baz: new Date(2026, 9, 3, 12).getTime(),
-  cmt: [["ŞÜKRAN","A1-A2-A3-A4"],["DURSUN","C1-C2-F1-B6"],["GÜNNUR","D1-D2-D3-D4-B5"],["SABRİYE","C3-C4-B3-B4"],["HATUN","A6-B2-A5-A7-F2"]],
-  paz: [["AYŞE","F1-F2-C1-C2"],["RABİA","D1-D2-D3-D4-B6"],["GÜLTEN","A5-A6-A7-B2"],["MERAL","A1-A2-A3-A4-C3"],["SEMRA","B3-B4-B5-C4"]]};
+const CALISMA_VARSAYILAN = SITE.calisma ? {baz: new Date(2026, 9, 3, 12).getTime(), ...SITE.calisma} : (() => {
+  /* Kurulumda liste yoksa: bloklar iki kişiye bölünmüş örnek liste (düzenleme ekranında değiştirilir) */
+  const B = SITE.bloklar, y = Math.ceil(B.length / 2), b1 = B.slice(0, y).join("-"), b2 = B.slice(y).join("-") || b1;
+  return {baz: new Date(2026, 9, 3, 12).getTime(), cmt: [["Temizlik 1", b1], ["Temizlik 2", b2]], paz: [["Temizlik 3", b1], ["Temizlik 4", b2]]}; })();
 function clYukle(){
   const plan = izinPlan(IZN.v) || izinPlan(CALISMA_VARSAYILAN);
   const bu = plan ? haftaSonu(plan, new Date()) : null;

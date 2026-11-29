@@ -1,8 +1,8 @@
 {
  "id": "./sakin.html",
- "name": "Bizimevler 1",
- "short_name": "Bizimevler 1",
- "description": "Bizimevler 1 site sakinleri uygulaması",
+ "name": "Sakin Uygulaması",
+ "short_name": "Sakin",
+ "description": "site sakinleri uygulaması",
  "start_url": "./sakin.html",
  "scope": "./",
  "display": "standalone",

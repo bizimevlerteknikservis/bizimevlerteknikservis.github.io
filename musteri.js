@@ -28,6 +28,8 @@ window.MUSTERI = {
     teknisyenAd: "Teknisyen",
     mudurAd: "Müdür",
     market: "Site Market",
+    kapilar: ["Ana kapı", "Arka kapı"],   // giriş kontrol kapıları
+    ozelHane: ["YÖNETİM"],               // blok dışı giriş yerleri (market, depo …)
     /* Devriye kontrol noktaları: k = QR kartındaki kısa güvenlik kodu (değiştirilirse kart yeniden basılır) */
     noktalar: [
       {"id": "n01", "no": 1, "ad": "Ana giriş kapısı", "k": "ujzd"},

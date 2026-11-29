@@ -1,7 +1,7 @@
 {
  "id": "personel",
- "name": "Bizimevler Personel",
- "short_name": "B1 Personel",
+ "name": "Personel",
+ "short_name": "Personel",
  "start_url": "./personel.html#personel",
  "scope": "./personel.html",
  "display": "standalone",

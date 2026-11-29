@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bizimevler 1 · Sakin</title>
+<title>Sakin Uygulaması</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#3a2aa6">
 <link rel="icon" href="icons/sakin-192.png">
@@ -11,7 +11,7 @@
 <link rel="apple-touch-icon" href="icons/sakin-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Bizimevler 1">
+<meta name="apple-mobile-web-app-title" content="Sakin">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap">
@@ -353,9 +353,11 @@ nav.tab em{box-shadow:0 0 0 2px var(--surface)}
 <div class="toast" id="toast"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
 <script>
 /* =====================================================================
-   Bizimevler 1 · Sakin Uygulaması (deneme modu)
+   Sakin Uygulaması (deneme modu)
    GİRİŞ: telefon numarası → yönetimin sakin listesinde varsa SMS ile 6 haneli kod → daireye otomatik bağlanır.
           Listede yoksa SMS gitmez (ekranda aynı mesaj; numara deneyerek kimin oturduğu öğrenilemez) → yönetime kayıt talebi.
           SMS alamayan: yönetimin verdiği tek kullanımlık daire aktivasyon kodu.
@@ -363,15 +365,10 @@ nav.tab em{box-shadow:0 0 0 2px var(--surface)}
    CANLIDA: kod üretimi ve SMS postacıda (yönetimin SMS firması API'si, gizli anahtar Cloudflare'de), liste Firestore'da kapalı,
             oturum yalnızca kendi dairesini görür (veritabanı kuralı). Bu sayfada bu adımlar API katmanında taklit edilir.
    ===================================================================== */
-window.FB_CONFIG = {
-  apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-  authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-  projectId: "bizimevler-teknik-servis",
-  appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-};
-const TEKNISYEN = ["teknisyenzeynel91@gmail.com"];
+window.FB_CONFIG = MUSTERI.firebase || null;
+const TEKNISYEN = MUSTERI.teknisyenEpostalari || [];
 const ONIZLEME_ADLAR = ["tuğrul", "ali"];   // yönetim koduyla girip deneme sürümünü görebilenler (ilk ad)
-const BLOKLAR = ["A1","A2","A3","A4","A5","A6","A7","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","F1","F2"];
+const BLOKLAR = SITE.bloklar;
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const saat = ts => new Date(ts).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"});
@@ -455,7 +452,7 @@ const API = {
     if (son.length >= 5) throw new Error("Bugün çok fazla kod istendi. Yarın tekrar deneyin ya da yönetimle görüşün.");
     this._gonderim[tel] = [...son, simdi];
     if (LISTE[tel]){ const kod = String(100000 + Math.floor(Math.random()*900000)); this._kodlar[tel] = {kod, son:simdi + 5*6e4};
-      setTimeout(() => smsGoster(`Bizimevler 1 giriş kodunuz: ${kod}. Kod 5 dakika geçerlidir. Kimseyle paylaşmayın.`), 1600); }
+      setTimeout(() => smsGoster(`${SITE.kisa} giriş kodunuz: ${kod}. Kod 5 dakika geçerlidir. Kimseyle paylaşmayın.`), 1600); }
     return {ok:true};   // listede olsun olmasın aynı cevap
   },
   async kodDogrula(tel, kod){
@@ -533,7 +530,7 @@ const telGizle = t => `0${t.slice(0,3)} ••• •• ${t.slice(8,10)}`;
 function g(){ return V.g; }
 const G = {};
 G.hos = () => `<div class="giris"><div class="marka">
-   <div class="logo">${ic("building")}</div><b>Bizimevler 1</b><span>Site sakinleri uygulaması</span>
+   <div class="logo">${ic("building")}</div><b>${esc(SITE.kisa)}</b><span>Site sakinleri uygulaması</span>
    <div class="ozellik">
      <div><i>${ic("users",1)}</i><span><b style="color:var(--ink)">Misafirlerinizi önceden bildirin.</b> Kapıda bekleme olmaz, geldiğinde haberiniz olur.</span></div>
      <div><i>${ic("package",1)}</i><span><b style="color:var(--ink)">Kargonuz gelince bildirim alın.</b> Teslim koduyla güvenle teslim alın.</span></div>
@@ -633,7 +630,7 @@ S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"),
   const hz = V.hizli.filter(h => h.bit > Date.now()), acik = V.ariza.filter(a => a.durum !== "cozuldu"), puansiz = V.ariza.filter(a => a.durum === "cozuldu" && !a.puan && !a.gizle);
   const ms = V.market.siparis.filter(x=>!["teslim","red"].includes(x.durum)), kr = V.kuafor.randevu.filter(x=>x.gun<=1 && x.durum!=="iptal");
   const akis = [
-    ...ms.map(x => `<button class="satir" data-git="market"><span class="ik yesil">${ic("store",1)}</span><div class="m"><b>Can Market siparişiniz</b><small>${mDurum(x)} · ${esc(x.teslim)}</small></div><span class="rozet r-yesil">${mDurum(x)}</span></button>`),
+    ...ms.map(x => `<button class="satir" data-git="market"><span class="ik yesil">${ic("store",1)}</span><div class="m"><b>${esc(ISL.market.ad)} siparişiniz</b><small>${mDurum(x)} · ${esc(x.teslim)}</small></div><span class="rozet r-yesil">${mDurum(x)}</span></button>`),
     ...kr.map(x => `<button class="satir" data-git="kuafor"><span class="ik mavi">${ic("scissors",1)}</span><div class="m"><b>Kuaför randevusu</b><small>${gunAd(Date.now()+x.gun*864e5)} ${x.saat} · ${esc(x.hizmet.join(", "))}</small></div><span class="rozet r-mavi">${x.saat}</span></button>`),
     ...hz.map(h => `<button class="satir" data-hizli="${h.id}"><span class="ik ${h.durum==="geldi"?"yesil":"mavi"}">${ic(HIZ[h.tur].ik,1)}</span><div class="m"><b>${HIZ[h.tur].ad} ${h.durum==="geldi"?"geldi":"bekleniyor"}</b><small>${h.durum==="geldi" ? `${saat(h.geldi)} · ${esc(h.kapi)} · yönlendirildi` : `${saat(h.bit)}'e kadar${h.not?" · "+esc(h.not):""}`}</small></div><span class="rozet ${h.durum==="geldi"?"r-yesil":"r-mavi"}">${h.durum==="geldi"?"Kapıda":"Bildirildi"}</span></button>`),
     ...acik.map(a => `<button class="satir" data-ariza="${a.id}"><span class="ik kirmizi">${ic(KAT[a.kat].ik,1)}</span><div class="m"><b>${esc(a.baslik)}</b><small>${a.no} · ${ADURUM[a.durum].ad}</small></div><span class="rozet r-mavi">${ADURUM[a.durum].kisa}</span></button>`),
@@ -644,7 +641,7 @@ S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"),
     ...rz.map(r => `<button class="satir" data-git="rez"><span class="ik">${ic(YER[r.yer].ik,1)}</span><div class="m"><b>${YER[r.yer].ad}</b><small>${gunAd(Date.now()+r.gun*864e5)} · ${r.saat}</small></div><span class="rozet r-mavi">Rezervasyon</span></button>`)];
   const ond = V.duyuru.find(d=>d.onemli);
   return `<header class="bas">
-    <div class="bas-ust"><div class="bas-ad"><b>Bizimevler 1</b><small>${selam()}, ${esc(o.ad.split(" ")[0])}</small></div>
+    <div class="bas-ust"><div class="bas-ad"><b>${esc(SITE.kisa)}</b><small>${selam()}, ${esc(o.ad.split(" ")[0])}</small></div>
       <button class="ib cam" data-git="bildirim" aria-label="Bildirimler">${ic("bell")}${okunmamis()?`<em>${okunmamis()}</em>`:""}</button><button class="ib cam" data-git="profil" aria-label="Profil">${ic("user")}</button></div>
     <span class="daire">${ic("building",1)} ${esc(o.blok)} Blok · Daire ${o.daire}</span>
     <div class="durumlar"><div>Asansör<b><span class="nokta"></span>Çalışıyor</b></div><div>Su<b><span class="nokta"></span>Normal</b></div><div>Güvenlik<b><span class="nokta"></span>Görevde</b></div></div>
@@ -666,7 +663,7 @@ S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"),
     <section class="kart"><div class="kbas">Şu an ${akis.length ? `<span class="say">${akis.length} güncel</span>` : ""}</div>${akis.join("") || `<div class="bos">Bekleyen bir şey yok.</div>`}</section>
     ${ond ? `<button class="duyuru-k" data-git="duyuru"><span class="dk-ik">${ic(ond.ik)}<i></i></span><div class="m"><b>${esc(ond.baslik)}</b><small>${esc(ond.metin)}</small></div>${ic("chev",1)}</button>` : ""}
     <section class="kart ic anket"><div style="display:flex;align-items:center;gap:8px;font-weight:700">${ic("chart",1)} Site anketi<small style="margin-left:auto;color:var(--muted);font-weight:500">${V.anket.secenek.reduce((a,b)=>a+b[1],0)} oy</small></div><div style="margin-top:8px;font-weight:600">${esc(V.anket.soru)}</div>${anketCiz()}</section>
-    <section class="kart"><a class="satir" href="https://bizimevlersitesi.com" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ik">${ic("card",1)}</span><div class="m"><b>Aidat ve ödemeler</b><small>Site yönetim sayfasında</small></div><span class="s">${ic("ext",1)}</span></a></section>
+    ${SITE.web ? `<section class="kart"><a class="satir" href="${esc(SITE.web)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit"><span class="ik">${ic("card",1)}</span><div class="m"><b>Aidat ve ödemeler</b><small>Site yönetim sayfasında</small></div><span class="s">${ic("ext",1)}</span></a></section>` : ""}
   </main>`; };
 function anketCiz(){ const t = V.anket.secenek.reduce((a,b)=>a+b[1],0), oy = V.anket.oy; return V.anket.secenek.map(([a,n],i) => `<button data-oy="${i}" class="${oy===i?"sec":""}" ${oy!==null?"disabled":""}>${oy!==null?`<i style="width:${Math.round(n/t*100)}%"></i>`:""}<span>${esc(a)}</span>${oy!==null?`<em>%${Math.round(n/t*100)}</em>`:""}${oy===i?`<span style="color:var(--accent)">${ic("check",1)}</span>`:""}</button>`).join("") + `<p class="not" style="margin:10px 0 0">${oy===null?"Her daire bir oy kullanabilir.":"Oyunuz kaydedildi."}</p>`; }
 
@@ -691,11 +688,11 @@ function misafirFormu(){ const t = new Date(Date.now()+30*6e4), hh = String(t.ge
   $("#mTip").onclick = e => { const b = e.target.closest("[data-mt]"); if (!b) return; $("#mTip").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#misafirForm").dataset.tip = b.dataset.mt; };
 }
 function davetGoster(id){ const m = V.misafir.find(x=>x.id===id); if (!m) return; const o = V.oturum;
-  const link = `https://bizimevlerteknikservis.github.io/giris.html#davet-${m.kod}`;
-  sheet(`<div class="tutamak"></div><div class="davet"><small>BİZİMEVLER 1 · MİSAFİR DAVETİ</small><b>${esc(m.ad)}</b><div style="opacity:.8;font-size:14px;margin-top:2px">${esc(o.blok)} Blok · Daire ${o.daire}</div>
+  const link = `${location.origin}${location.pathname.replace(/[^/]*$/, "")}giris.html#davet-${m.kod}`;
+  sheet(`<div class="tutamak"></div><div class="davet"><small>${esc(BUYUK(SITE.kisa))} · MİSAFİR DAVETİ</small><b>${esc(m.ad)}</b><div style="opacity:.8;font-size:14px;margin-top:2px">${esc(o.blok)} Blok · Daire ${o.daire}</div>
     <div class="qr" id="qrKutu"></div><div class="kodu">${m.kod}</div>
     <div style="opacity:.8;font-size:13.5px;margin-top:8px">${m.tip==="surekli" ? `${esc(m.gunler)} · ${gunAd(m.bit)} tarihine kadar geçerli` : `${gunAd(m.bas)} ${saat(m.bas)} – ${saat(m.bit)} arası geçerli`}</div></div>
-    <div class="iki" style="margin-top:14px"><a class="bt" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Bizimevler 1 · ${o.blok}/${o.daire} misafir davetiniz: ${link}\nKapıda kodu gösterin: ${m.kod}`)}">${ic("share",1)} Paylaş</a><button class="bt ikincil" data-kopya="${esc(link)}">${ic("copy",1)} Kopyala</button></div>
+    <div class="iki" style="margin-top:14px"><a class="bt" style="text-decoration:none" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`${SITE.kisa} · ${o.blok}/${o.daire} misafir davetiniz: ${link}\nKapıda kodu gösterin: ${m.kod}`)}">${ic("share",1)} Paylaş</a><button class="bt ikincil" data-kopya="${esc(link)}">${ic("copy",1)} Kopyala</button></div>
     <button class="bt metin" data-iptal="${m.id}" style="color:var(--bad);margin-top:6px">Daveti iptal et</button>
     <p class="not" style="text-align:center;margin:4px 0 0">Kod yalnızca bu zaman aralığında ve tek kişi için geçerlidir.</p>`);
   try { new QRCode($("#qrKutu"), {text:link, width:192, height:192, correctLevel:QRCode.CorrectLevel.M}); } catch(e){ $("#qrKutu").innerHTML = `<b style="color:#000;font-family:var(--mono)">${m.kod}</b>`; }
@@ -736,7 +733,7 @@ S.rez = () => { const y = YER[V.rzYer];
 const satirLink = (s, ikn, a, b, renk="") => `<button class="satir" data-git="${s}"><span class="ik ${renk}">${ic(ikn,1)}</span><div class="m"><b>${a}</b>${b?`<small>${b}</small>`:""}</div><span class="s">${ic("chev",1)}</span></button>`;
 S.daha = () => { const o = V.oturum; return `${ustBar("Daha fazla","", "")}<main>
   <section class="kart"><button class="satir" data-git="profil"><span class="ik mavi" style="width:48px;height:48px;font-weight:800">${esc(o.ad.split(" ").map(x=>x[0]).join("").slice(0,2))}</span><div class="m"><b>${esc(o.ad)}</b><small>${esc(o.blok)} Blok · Daire ${o.daire} · ${esc(o.rol)}</small></div><span class="s">${ic("chev",1)}</span></button></section>
-  <section class="kart">${satirLink("market","store","Can Market","Sipariş verin, kapınıza gelsin")}${satirLink("kuafor","scissors","Kuaför salonu","Randevu alın")}</section>
+  <section class="kart">${satirLink("market","store",ISL.market.ad,"Sipariş verin, kapınıza gelsin")}${satirLink("kuafor","scissors","Kuaför salonu","Randevu alın")}</section>
   <section class="kart">${satirLink("rez","cal","Rezervasyon","Halı saha, kamelya, toplantı salonu")}${satirLink("duyuru","mega","Duyurular","Yönetim ve teknik servis")}${satirLink("acil","siren","Acil ve rehber","Güvenlik, teknik servis, yönetim")}${satirLink("yaz","mail","Yönetime yaz","Öneri, şikâyet, teşekkür")}${satirLink("hane","users","Hane üyeleri","Ailenizi ekleyin")}${satirLink("bildirim","msg","Bildirim geçmişi","")}</section>
   <section class="kart">${satirLink("ariza","wrench","Arızalarım","Bildir, takip et, puanla")}${satirLink("bildAyar","bell","Bildirim ayarları", bildIzin()==="granted" ? "Açık" : "Kapalı")}<button class="satir" data-tema><span class="ik">${ic("sun",1)}</span><div class="m"><b>Görünüm</b><small>Açık / koyu</small></div><span class="s">${ic("chev",1)}</span></button><button class="satir" data-kvkk><span class="ik">${ic("lock",1)}</span><div class="m"><b>Kişisel veriler</b><small>Aydınlatma metni</small></div><span class="s">${ic("chev",1)}</span></button></section></main>`; };
 S.profil = () => { const o = V.oturum; return `${ustBar("Hesabım","","daha")}<main>
@@ -852,9 +849,9 @@ const ipucuGoster = () => !V.ipucuKapali && bildIzin() !== "granted";
 const BKAT = [["misafir","walk","Misafir girişi","Davetli misafiriniz kapıdan girince"],["kargo","package","Kargo","Kargonuz kulübeye gelince"],["hizli","bike","Kurye ve taksi","Beklediğiniz kurye kapıya gelince"],["ariza","wrench","Arıza durumu","Ekip atandı, çalışılıyor, çözüldü"],["isletme","store","Market ve kuaför","Siparişiniz yola çıkınca, randevunuz yaklaşınca"],["duyuru","mega","Duyurular","Kesinti, bakım ve yönetim duyuruları"]];
 S.bildAyar = () => { const iz = bildIzin(); let durum;
   if (iz === "granted") durum = `<div class="satir"><span class="ik yesil">${ic("bell",1)}</span><div class="m"><b>Bildirimler açık</b><small>Bu telefona bildirim gelecek</small></div><span class="rozet r-yesil">${ic("check",1)} Açık</span></div><button class="satir" data-bilddene><span class="ik">${ic("msg",1)}</span><div class="m"><b>Deneme bildirimi gönder</b><small>Telefonunuzda nasıl göründüğüne bakın</small></div><span class="s">${ic("chev",1)}</span></button>`;
-  else if (iz === "denied") durum = `<div class="satir" style="align-items:flex-start"><span class="ik kirmizi">${ic("bell",1)}</span><div class="m"><b>Bildirimler engellenmiş</b><small style="white-space:normal">${iOS ? "Ayarlar › Bildirimler › Bizimevler 1 bölümünden izin verin." : "Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) bildirimlere izin verin."}</small></div></div>`;
+  else if (iz === "denied") durum = `<div class="satir" style="align-items:flex-start"><span class="ik kirmizi">${ic("bell",1)}</span><div class="m"><b>Bildirimler engellenmiş</b><small style="white-space:normal">${iOS ? `Ayarlar › Bildirimler › ${esc(SITE.kisa)} bölümünden izin verin.` : "Tarayıcının site ayarlarından (adres çubuğundaki kilit simgesi) bildirimlere izin verin."}</small></div></div>`;
   else if (iOS && !ekranda()) durum = `<div class="ic" style="padding:16px"><b style="font-size:16px">iPhone'da önce ana ekrana ekleyin</b><p class="not" style="margin:4px 0 6px">Apple, bildirimleri yalnızca ana ekrana eklenen uygulamalara izin veriyor. Bir kez yapmanız yeterli.</p>
-      <div class="adimno"><em>1</em><span>Safari'de alttaki <b>Paylaş</b> ${ic("share",1)} düğmesine dokunun</span></div><div class="adimno"><em>2</em><span><b>Ana Ekrana Ekle</b> seçeneğine dokunun</span></div><div class="adimno"><em>3</em><span>Ana ekrandaki <b>Bizimevler 1</b> simgesinden açıp buraya dönün</span></div></div>`;
+      <div class="adimno"><em>1</em><span>Safari'de alttaki <b>Paylaş</b> ${ic("share",1)} düğmesine dokunun</span></div><div class="adimno"><em>2</em><span><b>Ana Ekrana Ekle</b> seçeneğine dokunun</span></div><div class="adimno"><em>3</em><span>Ana ekrandaki <b>${esc(SITE.kisa)}</b> simgesinden açıp buraya dönün</span></div></div>`;
   else if (iz === "yok") durum = `<div class="satir"><span class="ik">${ic("bell",1)}</span><div class="m"><b>Bu tarayıcı bildirim desteklemiyor</b><small style="white-space:normal">Chrome veya Safari ile açmayı deneyin.</small></div></div>`;
   else durum = `<div class="ic" style="padding:16px;text-align:center"><span class="ik" style="width:56px;height:56px;border-radius:18px;margin:0 auto 10px;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)">${ic("bell")}</span><b style="font-size:17px;display:block">Haberleri kaçırmayın</b><p class="not" style="margin:4px 0 14px">Kargonuz geldiğinde, misafiriniz girdiğinde ve arızanız çözüldüğünde telefonunuza bildirim gelir.</p><button class="bt" data-bildac>Bildirimleri aç</button></div>`;
   return `${ustBar("Bildirim ayarları","","daha")}<main>
@@ -866,10 +863,10 @@ S.bildAyar = () => { const iz = bildIzin(); let durum;
   <p class="not" style="text-align:center">Acil durum ve güvenlik çağrıları bu ayarlardan etkilenmez.</p></main>`; };
 
 /* ======================================================================
-   SİTE İÇİ İŞLETMELER · Can Market ve kuaför salonu
+   SİTE İÇİ İŞLETMELER · market ve kuaför salonu
    Canlıda: sipariş ve randevular işletmenin kendi ekranına (telefon/tablet) düşer, durumu oradan güncellenir.
    ====================================================================== */
-const ISL = { market:{ad:"Can Market", ik:"store", acilis:"08:00", kapanis:"23:00", eylem:"Sipariş ver", kapali:[]},
+const ISL = { market:{ad:SITE.market || "Site Market", ik:"store", acilis:"08:00", kapanis:"23:00", eylem:"Sipariş ver", kapali:[]},
               kuafor:{ad:"Kadın Kuaförü", ik:"scissors", acilis:"10:00", kapanis:"20:00", eylem:"Randevu al", kapali:[1]} }; // saatler ve kapalı gün örnek (1 = pazartesi)
 ISL.market.tel = "+905312178121";
 /* ---- işletme ekranıyla ortak kayıt ----
@@ -891,7 +888,7 @@ function ortakCek(haber){ if (!V.oturum) return; const o = ortak(), d = benimDai
   V.market.siparis = o.siparis.filter(x=>x.daire===d).sort((a,b)=>b.ts-a.ts);
   V.kuafor.randevu = o.randevu.filter(x=>x.daire===d).map(x=>({...x, gun:gunFark(x.tarih)})).filter(x=>x.gun>=0).sort((a,b)=>a.gun-b.gun || a.saat.localeCompare(b.saat));
   if (!haber) return;
-  V.market.siparis.forEach(x => { if (eskiS[x.id] && eskiS[x.id] !== x.durum){ const m = x.durum==="red" ? `Siparişiniz iptal edildi${x.sebep?": "+x.sebep:""}` : `Siparişiniz ${mDurum(x).toLowerCase()}`; bildir("store", `Can Market · ${m}`, x.liste, "isletme"); toast(m, "store"); } });
+  V.market.siparis.forEach(x => { if (eskiS[x.id] && eskiS[x.id] !== x.durum){ const m = x.durum==="red" ? `Siparişiniz iptal edildi${x.sebep?": "+x.sebep:""}` : `Siparişiniz ${mDurum(x).toLowerCase()}`; bildir("store", `${ISL.market.ad} · ${m}`, x.liste, "isletme"); toast(m, "store"); } });
   V.kuafor.randevu.forEach(x => { if (eskiR[x.id] && eskiR[x.id] !== x.durum && x.durum==="iptal"){ bildir("scissors", "Kuaför randevunuz iptal edildi", `${gunAd(Date.now()+x.gun*864e5)} ${x.saat}${x.sebep?" · "+x.sebep:""}`, "isletme"); toast("Kuaför randevunuz iptal edildi", "scissors"); } });
   if (!$("#sheet").classList.contains("g") && !document.activeElement.matches("textarea,input,select")) uygCiz(); }
 function ortakYaz(fn){ const o = ortak(); fn(o); yerel(ORTAK, o); ortakCek(false); }
@@ -906,7 +903,7 @@ const mDurum = x => x.durum === "yolda" && x.teslim === "Gelip alacağım" ? "Ha
 const URUN = ["Ekmek","Süt","Yumurta","Damacana su","Su (5 L)","Peynir","Zeytin","Çay","Deterjan","Peçete"];
 const islBas = (k, alt) => { const x = ISL[k], a = k === "market" ? marketAcik() : acikMi(x); return `<section class="isl-bas ${k}"><span class="isl-ik">${ic(x.ik)}</span><div style="flex:1;min-width:0"><b>${x.ad}</b><small><i class="${a?"acik":""}"></i>${a?"Şu an açık":"Şu an kapalı"} · ${x.acilis}–${x.kapanis}${x.kapali.length?" · Pazartesi kapalı":""}</small><span>${alt}</span></div>${x.tel ? `<a class="ib cam" href="tel:${x.tel}" aria-label="Ara">${ic("phone")}</a>` : ""}</section>`; };
 S.market = () => { const m = V.market, acik = m.siparis.filter(x=>!["teslim","red"].includes(x.durum)), gecmis = m.siparis.filter(x=>["teslim","red"].includes(x.durum)), ac = marketAcik();
-  return `${ustBar("Can Market","","ana")}<main>
+  return `${ustBar(ISL.market.ad,"","ana")}<main>
   ${islBas("market","Site içinde · kapınıza getirir")}
   ${!ac && !ortak().marketKapali ? `<section class="kart ic" style="display:flex;gap:12px;align-items:center;background:var(--warn-soft);border-color:transparent"><span style="color:var(--warn)">${ic("clock")}</span><div style="flex:1"><b>Market şu an kapalı</b><div class="not">${ISL.market.acilis}'de açılır. Açılınca sipariş verebilirsiniz.</div></div><button class="bt kucuk" data-denemesaat>Deneme: aç</button></section>` : ""}
   ${acik.map(x => `<section class="kart"><div class="kbas">Siparişiniz <span class="say">${mDurum(x)}</span></div>
@@ -952,7 +949,7 @@ S.kuafor = () => { const k = V.kuafor, sl = kuaforSaatleri(), sure = k.sec.reduc
 function sheet(h){ $("#sheetIc").innerHTML = h; $("#sheet").classList.add("g"); }
 function kapat(){ $("#sheet").classList.remove("g"); }
 $("#sheet").onclick = e => { if (e.target.id === "sheet") kapat(); };
-const KVKK = `<div class="tutamak"></div><h3>Aydınlatma metni</h3><p class="alt">Özet</p><div class="not" style="color:var(--ink2);line-height:1.6">Bizimevler 1 Site Yönetimi, bu uygulamada telefon numaranızı kimlik doğrulama, dairenizle eşleştirme ve size bildirim göndermek; misafir, kargo ve araç bilgilerinizi site güvenliğini sağlamak amacıyla işler. Bilgileriniz yalnızca yetkili yönetim ve güvenlik personeli tarafından görülür, belirlenen süre sonunda silinir. KVKK kapsamındaki haklarınız için yönetime başvurabilirsiniz.<br><br><i>Bu metin taslaktır; yayın öncesi yönetimin hukuk danışmanınca son hali verilmelidir.</i></div><button class="bt" style="margin-top:18px" data-kapat>Anladım</button>`;
+const KVKK = `<div class="tutamak"></div><h3>Aydınlatma metni</h3><p class="alt">Özet</p><div class="not" style="color:var(--ink2);line-height:1.6">${esc(SITE.tam)}, bu uygulamada telefon numaranızı kimlik doğrulama, dairenizle eşleştirme ve size bildirim göndermek; misafir, kargo ve araç bilgilerinizi site güvenliğini sağlamak amacıyla işler. Bilgileriniz yalnızca yetkili yönetim ve güvenlik personeli tarafından görülür, belirlenen süre sonunda silinir. KVKK kapsamındaki haklarınız için yönetime başvurabilirsiniz.<br><br><i>Bu metin taslaktır; yayın öncesi yönetimin hukuk danışmanınca son hali verilmelidir.</i></div><button class="bt" style="margin-top:18px" data-kapat>Anladım</button>`;
 
 /* ---------------- tıklamalar ---------------- */
 document.addEventListener("click", async e => {
@@ -965,7 +962,7 @@ document.addEventListener("click", async e => {
     if (a === "gir"){ return oturumAc(g().bulunan); }
     if (a === "yanlis"){ sheet(`<div class="tutamak"></div><h3>Daire bilgisi yanlış mı?</h3><p class="alt">Yönetimdeki kayıtta bir hata olabilir. Doğru bilgilerinizi gönderin, yönetim düzeltsin.</p><button class="bt" data-g="talep">Düzeltme talebi gönder</button>`); return; }
     if (a === "talepSil"){ V.talep = null; yerel("bz1-sakin-talep", null); g().adim = "hos"; girisCiz(); return; }
-    if (a === "ornekOnay"){ const t = V.talep; LISTE[t.tel] = {ad:t.ad, blok:t.blok, daire:+t.daire, rol:t.rol}; V.talep = null; yerel("bz1-sakin-talep", null); smsGoster("Bizimevler 1: Kaydınız onaylandı. Uygulamaya numaranızla giriş yapabilirsiniz."); g().adim = "tel"; girisCiz(); return; }
+    if (a === "ornekOnay"){ const t = V.talep; LISTE[t.tel] = {ad:t.ad, blok:t.blok, daire:+t.daire, rol:t.rol}; V.talep = null; yerel("bz1-sakin-talep", null); smsGoster(SITE.kisa + ": Kaydınız onaylandı. Uygulamaya numaranızla giriş yapabilirsiniz."); g().adim = "tel"; girisCiz(); return; }
     kapat(); g().adim = a; g().hata = ""; girisCiz(); return; }
   // uygulama
   if (b.dataset.git){ kapat(); git(b.dataset.git); return; }
@@ -1002,7 +999,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.hizliuzat){ const h = V.hizli.find(x=>x.id===b.dataset.hizliuzat); h.bit += 15*6e4; kapat(); toast(`Süre uzatıldı · ${saat(h.bit)}'e kadar`, "clock"); uygCiz(); return; }
   if (b.dataset.hizliiptal || b.dataset.hizlibitti){ const id = b.dataset.hizliiptal || b.dataset.hizlibitti, hTur = (V.hizli.find(x=>x.id===id)||{}).tur; V.hizli = V.hizli.filter(x=>x.id!==id); kapat(); toast(b.dataset.hizlibitti ? ({yemek:"Afiyet olsun",taksi:"İyi yolculuklar"}[hTur] || "Teslim alındı") : "Bildirim iptal edildi"); uygCiz(); return; }
   if (b.hasAttribute("data-ipucukapat")){ V.ipucuKapali = true; yerel("bz1-sakin-ipucu", 1); uygCiz(); return; }
-  if (b.hasAttribute("data-bildac")){ try { const r = await Notification.requestPermission(); if (r === "granted"){ toast("Bildirimler açıldı", "bell"); setTimeout(() => sistemBildir("Bizimevler 1", "Bildirimler açık. Kargo, misafir ve arıza haberleri buraya gelecek.", null), 600); } else toast("İzin verilmedi", "info"); } catch(_){ toast("İzin istenemedi", "info"); } uygCiz(); return; }
+  if (b.hasAttribute("data-bildac")){ try { const r = await Notification.requestPermission(); if (r === "granted"){ toast("Bildirimler açıldı", "bell"); setTimeout(() => sistemBildir(SITE.kisa, "Bildirimler açık. Kargo, misafir ve arıza haberleri buraya gelecek.", null), 600); } else toast("İzin verilmedi", "info"); } catch(_){ toast("İzin istenemedi", "info"); } uygCiz(); return; }
   if (b.hasAttribute("data-bilddene")){ sistemBildir("Kargonuz kulübede", "Yurtiçi Kargo · teslim kodu 4821 (deneme)", null); toast("Deneme bildirimi gönderildi", "bell"); return; }
   if (b.hasAttribute("data-kur")){ if (KURULUM){ KURULUM.prompt(); try { await KURULUM.userChoice; } catch(_){} KURULUM = null; uygCiz(); } return; }
   if (b.dataset.yeni === "kargo"){ sheet(`<div class="tutamak"></div><h3>Kargo bekliyorum</h3><p class="alt">Görevli kargo gelince kime ait olduğunu hemen bilir.</p><form id="bkForm"><label class="alan"><span>Kargo firması</span><div class="girdi"><select id="bkFirma">${["Yurtiçi Kargo","Aras Kargo","MNG Kargo","PTT Kargo","Trendyol Express","Hepsijet","Sürat Kargo","Diğer"].map(f=>`<option>${f}</option>`).join("")}</select></div></label><label class="alan"><span>Not <span style="color:var(--muted);font-weight:500">· isteğe bağlı</span></span><div class="girdi"><input id="bkNot" placeholder="Örn. büyük koli"></div></label><button class="bt">Ekle</button></form>`); return; }
@@ -1083,7 +1080,7 @@ function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; if (V.ot
         let ok = false; try { const r = await fsm.getDoc(fsm.doc(db, "ayar", "roller")); const R = r.exists() ? r.data() : {}, e = (u.email||"").toLowerCase();
           ok = [...(R.yonetim||[]), ...(R.tesis||[])].map(x => String(x).toLowerCase()).includes(e); } catch(_){}
         if (ok){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık."); return; }
-      if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce Bizimevler 1 uygulamasına yönetim kodunla gir."); return; }
+      if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce site uygulamasına yönetim kodunla gir."); return; }
       const ad = await kodIzin();
       if (ad){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık. Yönetim kodunla giriş yaptıysan teknisyene haber ver."); });
   } catch(e){ $("#kilitYazi").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; }

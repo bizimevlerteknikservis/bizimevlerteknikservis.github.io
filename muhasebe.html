@@ -8,15 +8,10 @@
 <script src="masa-kabuk.js?v=4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>window.FB_CONFIG = {
-    apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-    authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-    projectId: "bizimevler-teknik-servis",
-    storageBucket: "bizimevler-teknik-servis.firebasestorage.app",
-    messagingSenderId: "947168663247",
-    appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-  };
-window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
+<script>window.FB_CONFIG = MUSTERI.firebase || null;
+window.FB_TEKNISYEN = MUSTERI.teknisyenEpostalari || [];</script>
 <style>
 :root{
   --bg:#eef3f9; --panel:#ffffff; --panel2:#f5f8fc; --ink:#10233d; --muted:#5f7591; --line:#dde6f0;
@@ -176,7 +171,7 @@ textarea.inp{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monosp
 
 <script type="module">
 /* =====================================================================
-   Bizimevler · Muhasebe (gerçek veri)
+   Muhasebe (gerçek veri)
    Veri: Firestore  muhasebe/ayar (doc)
                     muhasebe/veri/daireler/{blok-no}  { blok,no,ad,tel,m2,aidat,kiraci,not, har:[hareket] }
                     muhasebe/veri/giderler/{id}       { t,kat,aciklama,tutar,belge,bag:[],iptal }
@@ -216,7 +211,7 @@ const GKAT = {
 const katBul = acik => { const a = String(acik).toLocaleUpperCase("tr"); for (const [k,v] of Object.entries(GKAT)) if (v.k && v.k.test(a)) return k; return "diger"; };
 
 /* ================= durum ================= */
-const ST = { ayar:{siteAd:"Bizimevler 1 Sitesi", iban:"", banka:"", vadeGun:10, gecikme:5, devir:0, devirT:null, butce:{}}, daire:[], gider:[], yuklendi:{d:false,g:false,a:false}, kim:"" };
+const ST = { ayar:{siteAd:SITE.tam, iban:"", banka:"", vadeGun:10, gecikme:5, devir:0, devirT:null, butce:{}}, daire:[], gider:[], yuklendi:{d:false,g:false,a:false}, kim:"" };
 let DB = null;   // veri katmanı (Firestore ya da test için bellek)
 
 /* ================= bakiye hesabı ================= */
@@ -866,6 +861,7 @@ async function canli(){
   const V = "10.12.2", U = `https://www.gstatic.com/firebasejs/${V}/`;
   const [app, fs, au] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-firestore.js"), import(U+"firebase-auth.js")]);
   const ap = app.initializeApp(cfg), db = fs.getFirestore(ap), auth = au.getAuth(ap);
+  fs.getDoc(fs.doc(db, "kurulum", "site")).then(d => d.exists() && siteKurulumKontrol(d.data())).catch(() => {});
   const izinli = e => (window.FB_TEKNISYEN||[]).map(x=>x.toLowerCase()).includes((e||"").toLowerCase());
   const cD = fs.collection(db,"muhasebe","veri","daireler"), cG = fs.collection(db,"muhasebe","veri","giderler"), rA = fs.doc(db,"muhasebe","ayar");
   DB = {

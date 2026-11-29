@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Bizimevler 1 · İşletme Paneli</title>
+<title>İşletme Paneli</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#14532d">
 <link rel="icon" href="icons/sakin-192.png">
@@ -162,22 +162,19 @@ main{max-width:1280px;margin:0 auto;padding:18px 20px 60px}
 <div class="sheet" id="sheet"><div class="ic2" id="sheetIc"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
 <script>
 /* =====================================================================
-   Bizimevler 1 · İşletme Paneli (Can Market, Kadın Kuaförü) · deneme
+   İşletme Paneli (site marketi, kuaför) · deneme
    İşletme sahibi bu sayfayı kendi telefonunda/tabletinde açık tutar. Sakin sipariş verince ya da randevu alınca
    burada sesli uyarıyla görünür; işletme durumu buradan günceller, sakine bildirim gider.
    CANLIDA: işletme kendi telefon numarasıyla SMS koduyla girer (sakinlerle aynı sistem), yalnızca kendi kayıtlarını görür;
             kayıtlar Firestore'da, bildirimleri postacı gönderir. Sakinin telefon numarası işletmeye gösterilmez.
    DENEMEDE: kayıtlar bu tarayıcıda (localStorage) sakin.html ile ortak tutulur.
    ===================================================================== */
-window.FB_CONFIG = {
-  apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-  authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-  projectId: "bizimevler-teknik-servis",
-  appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-};
-const TEKNISYEN = ["teknisyenzeynel91@gmail.com"];
+window.FB_CONFIG = MUSTERI.firebase || null;
+const TEKNISYEN = MUSTERI.teknisyenEpostalari || [];
 const ONIZLEME_ADLAR = ["tuğrul", "ali"];   // yönetim koduyla girip deneme sürümünü görebilenler (ilk ad)
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -209,7 +206,7 @@ function ortak(){ let o = yerel(ORTAK);
   return o; }
 function ortakYaz(fn){ const o = ortak(); fn(o); yerel(ORTAK, o); ciz(); }
 
-const ISL = { market:{ad:"Can Market", ik:"store", acilis:"08:00", kapanis:"23:00"}, kuafor:{ad:"Kadın Kuaförü", ik:"scissors", acilis:"10:00", kapanis:"20:00", kapali:[1]} };
+const ISL = { market:{ad:SITE.market || "Site Market", ik:"store", acilis:"08:00", kapanis:"23:00"}, kuafor:{ad:"Kadın Kuaförü", ik:"scissors", acilis:"10:00", kapanis:"20:00", kapali:[1]} };
 const HIZMET = {"Saç kesimi":45,"Fön":30,"Dip boya":60,"Komple boya":90,"Röfle / balyaj":120,"Keratin bakım":90,"Manikür":30,"Pedikür":45,"Kaş":15};
 const rSure = r => r.hizmet.reduce((t,h)=>t+(HIZMET[h]||30),0) || 30;
 const dk = t => { const [h,m] = t.split(":").map(Number); return h*60+m; };
@@ -227,15 +224,15 @@ function yeniKontrol(){ const o = ortak(), ids = [...o.siparis.filter(x=>x.durum
   if (V.gorulen){ const yeni = ids.filter(i => !V.gorulen.includes(i)); if (yeni.length){ bip(); const s = o.siparis.find(x=>yeni.includes(x.id)), r = o.randevu.find(x=>yeni.includes(x.id));
       const m = s ? `Yeni sipariş · ${s.daire.replace("/"," Blok · ")}` : r ? `Yeni randevu · ${r.saat}` : "";
       if (m){ toast(m, "bell"); try { if (Notification.permission === "granted") new Notification(m, {body: s ? s.liste : r.hizmet.join(", "), icon:"icons/sakin-192.png"}); } catch(_){} } } }
-  V.gorulen = ids; const n = o.siparis.filter(x=>x.durum==="alindi").length; document.title = (n ? `(${n}) ` : "") + "Bizimevler 1 · İşletme Paneli"; }
+  V.gorulen = ids; const n = o.siparis.filter(x=>x.durum==="alindi").length; document.title = (n ? `(${n}) ` : "") + SITE.kisa + " · İşletme Paneli"; }
 
 /* ---- üst ---- */
 function ustCiz(){ const x = ISL[V.isl], o = ortak();
   document.body.className = V.isl;
-  $("#ust").innerHTML = `<span class="logo">${ic(x.ik,"b")}</span><div class="ad"><b>${x.ad}</b><small>Bizimevler 1 · İşletme paneli · ${x.acilis}–${x.kapanis}</small></div>
+  $("#ust").innerHTML = `<span class="logo">${ic(x.ik,"b")}</span><div class="ad"><b>${x.ad}</b><small>${esc(SITE.kisa)} · İşletme paneli · ${x.acilis}–${x.kapanis}</small></div>
     ${V.isl === "market" ? `<label class="anahtar-k"><span>${o.marketKapali ? "Sipariş almıyor" : "Sipariş alıyor"}</span><input type="checkbox" class="anahtar" id="mAcik" ${o.marketKapali?"":"checked"}></label>` : ""}
     <span class="saat" id="saatY">${saat(Date.now())}</span>`;
-  $("#secici").innerHTML = `<button data-isl="market" aria-pressed="${V.isl==="market"}">${ic("store")} Can Market</button><button data-isl="kuafor" aria-pressed="${V.isl==="kuafor"}">${ic("scissors")} Kadın Kuaförü</button>
+  $("#secici").innerHTML = `<button data-isl="market" aria-pressed="${V.isl==="market"}">${ic("store")} ${esc(ISL.market.ad)}</button><button data-isl="kuafor" aria-pressed="${V.isl==="kuafor"}">${ic("scissors")} Kadın Kuaförü</button>
     <button class="ses" data-ses>${ic(V.ses?"vol":"mute")} ${V.ses ? "Ses açık" : "Sesi aç"}</button><small>Denemede ikisi de görünür; canlıda her işletme yalnızca kendini görür</small>`; }
 
 /* ---- market ---- */
@@ -333,7 +330,7 @@ function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; ciz(); }
         let ok = false; try { const r = await fsm.getDoc(fsm.doc(db, "ayar", "roller")); const R = r.exists() ? r.data() : {}, e = (u.email||"").toLowerCase();
           ok = [...(R.yonetim||[]), ...(R.tesis||[])].map(x => String(x).toLowerCase()).includes(e); } catch(_){}
         if (ok){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık."); return; }
-      if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce Bizimevler 1 uygulamasına yönetim kodunla gir."); return; }
+      if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce site uygulamasına yönetim kodunla gir."); return; }
       const ad = await kodIzin();
       if (ad){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık. Yönetim kodunla giriş yaptıysan teknisyene haber ver."); });
   } catch(e){ $("#kilitYazi").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; }

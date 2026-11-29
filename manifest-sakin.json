@@ -1,7 +1,7 @@
 {
  "id": "sakin",
- "name": "Bizimevler 1 Teknik Servis",
- "short_name": "B1 Arıza",
+ "name": "Arıza Bildir",
+ "short_name": "Arıza Bildir",
  "start_url": "./index.html",
  "scope": "./index.html",
  "display": "standalone",

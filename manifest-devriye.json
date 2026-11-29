@@ -1,7 +1,7 @@
 {
  "id": "devriye",
- "name": "Bizimevler Devriye",
- "short_name": "B1 Devriye",
+ "name": "Güvenlik Devriye",
+ "short_name": "Devriye",
  "start_url": "./devriye.html#devriye",
  "scope": "./devriye.html",
  "display": "standalone",

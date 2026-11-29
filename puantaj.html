@@ -9,15 +9,10 @@
 <script src="masa-kabuk.js?v=4"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script>window.FB_CONFIG = {
-    apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-    authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-    projectId: "bizimevler-teknik-servis",
-    storageBucket: "bizimevler-teknik-servis.firebasestorage.app",
-    messagingSenderId: "947168663247",
-    appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-  };
-window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
+<script>window.FB_CONFIG = MUSTERI.firebase || null;
+window.FB_TEKNISYEN = MUSTERI.teknisyenEpostalari || [];</script>
 <style>
 :root{
   --bg:#eef3f9; --panel:#ffffff; --panel2:#f5f8fc; --ink:#10233d; --muted:#5f7591; --line:#dde6f0;
@@ -230,7 +225,7 @@ button.oz{cursor:pointer;font:inherit;color:inherit}button.oz:hover{border-color
 <div class="app" id="app" hidden>
   <header class="top">
     <div class="logo">🗓️</div>
-    <div class="brand"><small>Bizimevler 1 · <span id="kimAd"></span></small><h1>Puantaj</h1></div>
+    <div class="brand"><small><span data-site="kisa"></span> · <span id="kimAd"></span></small><h1>Puantaj</h1></div>
     <div class="sag"><a class="ibtn" id="geri" href="index.html#panel">← Geri</a><button class="ibtn" id="temaBtn" type="button">🌓</button></div>
   </header>
   <div class="bar">
@@ -269,12 +264,13 @@ button.oz{cursor:pointer;font:inherit;color:inherit}button.oz:hover{border-color
 
 <script type="module">
 /* =====================================================================
-   Bizimevler · Puantaj
+   Puantaj
    puantaj/ayar      { kisiler:{key:{ad,grup,vardiya,duzen,gunler,aktif,sira}}, desen:{vardiya:{seq:"G,G,N,N,HT,HT",baz:"YYYY-MM-DD"}}, desenOnay }
    puantaj/{YYYY-MM} { kisi:{key:{gun:{"5":"R"}, fm, not}}, onay:{guvenlik:{amir,mudur}, temizlik:{mudur}}, kesin:{grup:{key:"X,X,HT,..."}} }
    Otomatik: vardiya deseni (güvenlik) · hafta sonu çalışma listesi (temizlik) · İzinler · resmi tatil · devriye QR (kontrol)
    ===================================================================== */
 const $ = s => document.querySelector(s);
+siteYaz();
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const pad = n => String(n).padStart(2,"0");
 const AY = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
@@ -300,12 +296,7 @@ const YARIM = {"2026-03-19":"Arife (yarım gün)","2026-05-26":"Arife (yarım g�
 const tatil = d => { const s = ymd(d); return DINI_TATIL[s] || SABIT_TATIL[s.slice(5)] || null; };
 const yarim = d => { const s = ymd(d); return YARIM[s] || (s.slice(5)==="10-28" ? "28 Ekim (yarım gün)" : null); };
 
-const VARDIYA = [
-  {ad:"1. Vardiya", kisiler:[["Rüstem Eryüksel",1],["Ali Vesek"],["Eray Polat"],["Tayfun Özdemir"],["Erkan Bavkir"]]},
-  {ad:"2. Vardiya", kisiler:[["Yakup Erol",1],["Cihan Yıldırım"],["Serkan Çinibulak"],["Mehmet Ünal"]]},
-  {ad:"3. Vardiya", kisiler:[["Nejdet Baydemir",1],["Yalçın Akyol"],["Berke Dursun Tuncer"],["Yusuf Nazlım"]]},
-  {ad:"Joker", kisiler:[]}
-];
+const VARDIYA = [...(SITE.vardiya || []).map(v => ({ad: v.ad, kisiler: (v.kisiler || []).map(k => [...k])})), ...((SITE.vardiya || []).some(v => v.ad === "Joker") ? [] : [{ad:"Joker", kisiler:[]}])];
 /* 12 saatlik düzen: 2 gündüz (1) · 2 gece (2) · 2 tatil (T). Başlangıç günleri yönetimin Eylül 2026 çalışma programından alındı:
    1. Vardiya 6 Eylül'de, 3. Vardiya 2 Eylül'de, 2. Vardiya 4 Eylül'de gündüze başlıyor (6 günde bir tekrar). */
 const ESKI_CIZELGE = {"1. Vardiya":{seq:"G,G,N,N,HT,HT", baz:"2026-08-31"}, "2. Vardiya":{seq:"G,G,N,N,HT,HT", baz:"2026-09-04"}, "3. Vardiya":{seq:"G,G,N,N,HT,HT", baz:"2026-09-02"}};
@@ -498,8 +489,8 @@ function ciz(){
     ${desenYok ? `<div class="uyari">⚠️ Güvenlik vardiya düzeni örnek olarak dolduruldu (2 gündüz · 2 gece · 2 izin). Bir kez kendi düzeninize göre ayarlayın, sonraki aylar kendiliğinden dolar. <button class="btn" data-act="desen">Vardiya düzenini ayarla</button></div>` : ""}
     ${kil ? `<div class="uyari" style="background:var(--okbg);color:var(--ok)">🔒 Bu ay müdür onaylı, değişiklik kapalı. ${P.rol.tech||P.rol.tesis?`<button class="btn kirmizi" data-act="kilitAc">Kilidi aç</button>`:""}</div>` : ""}
     <div class="serit">
-      ${P.grup==="guvenlik" ? adimH(on.amir, "Amir onayı", "Nejdet · Rüstem · Yakup", 1, sonrakiNo===1) + `<span class="cizgi ${on.amir?"tamam":""}"></span>` : ""}
-      ${adimH(on.mudur, "Müdür onayı", "Tuğrul · kesinleştirir", P.grup==="guvenlik" ? 2 : 1, !on.mudur && (P.grup!=="guvenlik" || on.amir))}
+      ${P.grup==="guvenlik" ? adimH(on.amir, "Amir onayı", siteAmirler().join(" · ") || "Vardiya amirleri", 1, sonrakiNo===1) + `<span class="cizgi ${on.amir?"tamam":""}"></span>` : ""}
+      ${adimH(on.mudur, "Müdür onayı", `${SITE.mudurAd || "Müdür"} · kesinleştirir`, P.grup==="guvenlik" ? 2 : 1, !on.mudur && (P.grup!=="guvenlik" || on.amir))}
       <span class="cizgi ${on.mudur?"tamam":""}"></span>
       ${adimH(null, "Muhasebeye gönder", on.mudur ? "hazır" : "onaydan sonra", P.grup==="guvenlik" ? 3 : 2, !!on.mudur)}
       <div class="eylem">
@@ -631,7 +622,7 @@ async function onayla(tur){
     try { await kisilerKaydetIlk(); await DB.ayYaz(P.ay, {onay:{[g]:{mudur:{by:P.kim, ts:Date.now()}}}, kesin:{[g]:kes}}); toast("✓ Kesinleşti. Excel'i muhasebeye gönderebilirsiniz."); } catch(e){ hata(e); }
   } else {
     if (!confirm("Güvenlik puantajını amir olarak onaylıyor musunuz?")) return;
-    try { await kisilerKaydetIlk(); await DB.ayYaz(P.ay, {onay:{[g]:{amir:{by:P.kim, ts:Date.now()}}}}); toast("✓ Amir onayı verildi, Tuğrul Bey'e iletildi."); } catch(e){ hata(e); }
+    try { await kisilerKaydetIlk(); await DB.ayYaz(P.ay, {onay:{[g]:{amir:{by:P.kim, ts:Date.now()}}}}); toast(`✓ Amir onayı verildi, ${SITE.mudurAd || "müdür"} onayına iletildi.`); } catch(e){ hata(e); }
   }
 }
 async function kilitAc(){
@@ -692,7 +683,7 @@ function excelYap(g = P.grup){
   L.forEach(([key,k], si)=>{ const hc_ = gunler.map((d,i)=>hucre(key,k,d,i)), kodlar = hc_.map(h=>h.kod), gor = hc_.map(h=>gKod(h,k)); const say = c => kodlar.filter(x=>x===c).length; const kd = (P.doc.kisi||{})[key]||{};
     satirlar.push([si+1, k.ad, g==="guvenlik" ? (k.vardiya||"") : (k.grup==="bahce"?"Bahçe":k.grup==="diger"?"Diğer":"Temizlik"), ...gor, say("X"), say("HT"), say("Yİ"), say("R"), say("Mİ"), say("Üİ"), say("D"), say("RT"), kodlar.filter((c,i)=>c==="X" && tatil(gunler[i])).length, Math.round(Object.values(mesaiGun(k).G).flat().reduce((t,o)=>t+msDk(o),0)/6)/10, parseFloat(String(kd.fm||"0").replace(",","."))||0, kd.not||""]); });
   const on = (P.doc.onay||{})[g] || {};
-  const bilgi = [["Bizimevler 1 Sitesi · Puantaj"], ["Dönem", `${AY[m-1]} ${y}`], ["Grup", g==="guvenlik"?"Güvenlik":"Temizlik & Bahçe"],
+  const bilgi = [[SITE.tam + " · Puantaj"], ["Dönem", `${AY[m-1]} ${y}`], ["Grup", g==="guvenlik"?"Güvenlik":"Temizlik & Bahçe"],
     ["Amir onayı", on.amir ? `${on.amir.by} · ${new Date(on.amir.ts).toLocaleString("tr-TR")}` : (g==="guvenlik"?"Yok":"—")],
     ["Müdür onayı", on.mudur ? `${on.mudur.by} · ${new Date(on.mudur.ts).toLocaleString("tr-TR")}` : "Yok (taslak)"], [""], ["Kod","Anlamı"], ...(g==="guvenlik" ? Object.entries(G_KODLAR) : Object.entries(KODLAR)).map(([c,v])=>[c, v.ad]),
     [""], ["Resmi tatiller", gunler.filter(d=>tatil(d)).map(d=>`${d.getDate()} ${AY[m-1]} ${tatil(d)}`).join(", ") || "Yok"]];
@@ -708,7 +699,7 @@ async function paylas(){
   if (!kilitli(g) && !confirm("Bu ay henüz müdür onaylı değil (taslak). Yine de gönderilsin mi?")) return;
   const x = excelYap(g); const f = new File([x.blob], x.ad, {type:x.blob.type});
   const {y, m} = ayBilgi();
-  const metin = `Bizimevler 1 · ${AY[m-1]} ${y} ${g==="guvenlik"?"güvenlik":"temizlik & bahçe"} puantajı ektedir.`;
+  const metin = `${SITE.kisa} · ${AY[m-1]} ${y} ${g==="guvenlik"?"güvenlik":"temizlik & bahçe"} puantajı ektedir.`;
   try { if (navigator.canShare && navigator.canShare({files:[f]})){ await navigator.share({files:[f], title:x.ad, text:metin}); return; } } catch(e){ if (e && e.name==="AbortError") return; }
   indir(x); toast("Excel indirildi. E-posta ya da WhatsApp ile muhasebeye ekleyin.");
 }
@@ -728,7 +719,7 @@ function desenModal(){
       <div class="onizle">${on14}</div></div>`; }).join("");
   const goster = () => { modal(`<div class="bas"><h3>Vardiya düzeni</h3><button class="ibtn" data-act="kapat">✕</button></div>
     <p style="margin:0 0 10px">Her vardiyanın tekrar eden düzenini bir kez girin. Kutulara dokununca <b>☀ G</b> gündüz (08–20) → <b>☾ N</b> gece (20–08) → <b>HT</b> izin olarak değişir. "Düzenin 1. günü", ilk kutunun denk geldiği tarih. Altta önümüzdeki 14 gün görünür, doğru mu kontrol edin.</p>
-    <div class="uyari" style="margin:0 0 10px">📋 Yönetimin kâğıt çizelgesi: 1-1-2-2-T-T düzeni. <button class="btn" type="button" id="cizelgeDoldur">Çizelgeye göre doldur</button><br><small>Kasım 2026 çizelgesiyle de birebir tutuyor. 1. Vardiya: Rüstem, Ali, Eray, Tayfun, Erkan · 2. Vardiya: Yakup, Cihan, Serkan, Mehmet · 3. Vardiya: Nejdet, Yalçın, Berke, Yusuf. Kaydedince kişilerin vardiyası da buna göre düzeltilir.</small></div>
+    <div class="uyari" style="margin:0 0 10px">📋 Yönetimin kâğıt çizelgesi: 1-1-2-2-T-T düzeni. <button class="btn" type="button" id="cizelgeDoldur">Çizelgeye göre doldur</button><br><small>Kaydedince kişilerin vardiyası da buna göre düzeltilir.</small></div>
     ${yaz()}<button class="btn yesil" data-act="desenKaydet">✓ Kaydet</button>`);
     $("#cizelgeDoldur").onclick = () => { Object.assign(D, JSON.parse(JSON.stringify(ESKI_CIZELGE))); DESEN_KISI = true; goster(); toast("Çizelgeye göre dolduruldu · önizlemeyi kontrol edip Kaydet'e basın"); };
     $("#mic").onclick = e => { const b = e.target.closest("[data-dz],[data-dzek],[data-dzsil]"); if (!b) return;
@@ -822,7 +813,7 @@ function raporHTML(){
     .not{margin-top:10px;color:#555;font-size:10.5px}.btns{position:sticky;top:0;background:#fff;padding:8px 0;display:flex;gap:8px}.btns button{font:600 14px sans-serif;padding:10px 16px;border-radius:10px;border:0;background:#2b7cd3;color:#fff}
     @media print{.btns{display:none}body{padding:0}}</style></head><body>
     <div class="btns"><button onclick="print()">🖨️ Yazdır / PDF kaydet</button><button onclick="close()" style="background:#666">Kapat</button></div>
-    <header><div><h1>Bizimevler 1 Sitesi · Aylık Puantaj Raporu</h1><small>${AY[m-1]} ${y} · Hazırlanma: ${new Date().toLocaleString("tr-TR")} · ${esc(P.kim||"")}</small></div><small>Kaynak: puantaj tablosu + QR giriş-çıkış</small></header>
+    <header><div><h1>${esc(SITE.tam)} · Aylık Puantaj Raporu</h1><small>${AY[m-1]} ${y} · Hazırlanma: ${new Date().toLocaleString("tr-TR")} · ${esc(P.kim||"")}</small></div><small>Kaynak: puantaj tablosu + QR giriş-çıkış</small></header>
     ${gruplar.map(bolum).join("")}
     <p class="not">Çalışılan saat QR giriş-çıkış kayıtlarından hesaplanır; çıkışı okutulmayan günler saate eklenmez. Geç kalma, mesai saatleri ayarındaki başlangıç + ${+S.tolerans} dakikadan sonra yapılan giriştir. Kodlar: Yİ yıllık izin, R rapor, Mİ mazeret, Üİ ücretsiz izin, D devamsız.</p>
     </body></html>`;
@@ -857,7 +848,7 @@ function programHTML(){
     .btns{position:sticky;top:0;background:#fff;padding:6px 0;display:flex;gap:8px}.btns button{font:600 14px sans-serif;padding:10px 16px;border-radius:10px;border:0;background:#2b7cd3;color:#fff}
     @media print{.btns{display:none}body{padding:0}}</style></head><body>
     <div class="btns"><button onclick="print()">🖨️ Yazdır / PDF kaydet</button><button onclick="close()" style="background:#666">Kapat</button></div>
-    <div class="ust"><b>PROJE : Bizimevler 1</b><h1>BİZİMEVLER GÜVENLİK ${AY[m-1].toLocaleUpperCase("tr")} ${y} AYI ÇALIŞMA PROGRAMI</h1><span></span></div>
+    <div class="ust"><b>PROJE : ${esc(SITE.kisa)}</b><h1>${esc(BUYUK(SITE.kisa))} GÜVENLİK ${AY[m-1].toLocaleUpperCase("tr")} ${y} AYI ÇALIŞMA PROGRAMI</h1><span></span></div>
     <table><colgroup><col class="no"><col class="ad"><col class="gr">${"<col>".repeat(31)}<col class="ek"><col class="ek"></colgroup>
       <thead><tr><th>SIRA<br>NO</th><th>ADI SOYADI</th><th>GÖREVİ</th>${bas}<th>Fazla<br>Mesai</th><th>Bayram<br>Mesaisi</th></tr></thead>
       <tbody>${L.map(([key, k], i) => satir(key, k, i)).join("")}${Array.from({length:Math.max(0, 14 - L.length)}, (_, j) => `<tr><td>${L.length+j+1}</td><td></td><td></td>${"<td></td>".repeat(33)}</tr>`).join("")}</tbody></table>
@@ -981,6 +972,7 @@ async function canli(){
   const cfg = window.FB_CONFIG, V = "10.12.2", U = `https://www.gstatic.com/firebasejs/${V}/`;
   const [app, fs, au] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-firestore.js"), import(U+"firebase-auth.js")]);
   const ap = app.initializeApp(cfg), db = fs.getFirestore(ap), auth = au.getAuth(ap);
+  fs.getDoc(fs.doc(db, "kurulum", "site")).then(d => d.exists() && siteKurulumKontrol(d.data())).catch(() => {});
   DB = {
     ayarDinle: cb => fs.onSnapshot(fs.doc(db,"puantaj","ayar"), s => cb(s.exists() ? s.data() : {}), e => { console.error(e); cb({}); if (e.code==="permission-denied") toast("Firebase kuralına puantaj bölümünü ekleyin"); }),
     ayDinle: (ay, cb) => fs.onSnapshot(fs.doc(db,"puantaj",ay), s => cb(s.exists() ? s.data() : null), e => console.error(e)),
@@ -1025,20 +1017,20 @@ function bellek(){
   DB = {
     ayarDinle: cb => { dinleyen.ayar = cb; cb(mem.ayar); return ()=>{}; },
     ayDinle: (ay, cb) => { dinleyen.ay = [ay, cb]; cb(mem.ay[ay] || null); return ()=>{}; },
-    izinDinle: cb => { cb(window.TEST_IZIN || [{ad:"Cihan Yıldırım", grup:"guvenlik", tur:"yillik", bas:ys(10), bit:ys(16)}, {ad:"RABİA", grup:"temizlik", tur:"rapor", bas:ys(4), bit:ys(5)}]); return ()=>{}; },
+    izinDinle: cb => { cb(window.TEST_IZIN || [{ad:"Okan Koç", grup:"guvenlik", tur:"yillik", bas:ys(10), bit:ys(16)}, {ad:"TEMİZLİK 2", grup:"temizlik", tur:"rapor", bas:ys(4), bit:ys(5)}]); return ()=>{}; },
     degisimDinle: cb => { cb(window.TEST_DEGISIM || []); return ()=>{}; },
-    planDinle: cb => { cb(window.TEST_PLAN || {baz:new Date(2026,9,3,12).getTime(), cmt:[{ad:"ŞÜKRAN",blok:""},{ad:"DURSUN",blok:""},{ad:"GÜNNUR",blok:""},{ad:"SABRİYE",blok:""},{ad:"HATUN",blok:""}], paz:[{ad:"AYŞE",blok:""},{ad:"RABİA",blok:""},{ad:"GÜLTEN",blok:""},{ad:"MERAL",blok:""},{ad:"SEMRA",blok:""}]}); return ()=>{}; },
+    planDinle: cb => { cb(window.TEST_PLAN || {baz:new Date(2026,9,3,12).getTime(), cmt:[{ad:"TEMİZLİK 1",blok:""},{ad:"TEMİZLİK 2",blok:""},{ad:"TEMİZLİK 3",blok:""},{ad:"TEMİZLİK 4",blok:""},{ad:"TEMİZLİK 5",blok:""}], paz:[{ad:"TEMİZLİK 1",blok:""},{ad:"TEMİZLİK 2",blok:""},{ad:"TEMİZLİK 3",blok:""},{ad:"TEMİZLİK 4",blok:""},{ad:"TEMİZLİK 5",blok:""}]}); return ()=>{}; },
     async ayarYaz(v){ mem.ayar = birlestir({...mem.ayar}, v); if (v.kisiler) mem.ayar.kisiler = v.kisiler; if (v.desen) mem.ayar.desen = v.desen; dinleyen.ayar && dinleyen.ayar(mem.ayar); },
     async ayYaz(ay, v){ mem.ay[ay] = birlestir({...(mem.ay[ay]||{})}, v); if (dinleyen.ay && dinleyen.ay[0]===ay) dinleyen.ay[1](mem.ay[ay]); },
     async kilitAc(ay, g){ const d = mem.ay[ay]; if (d.onay && d.onay[g]) delete d.onay[g].mudur; if (d.kesin) delete d.kesin[g]; dinleyen.ay[1](d); },
     async devriye(a, b){ const L = []; const gece = (g, ad, n=6) => { for (let i=0;i<n;i++) L.push({gorevli:ad, ts:new Date(t.getFullYear(), t.getMonth(), g, 22, i*7).getTime()}); };
-      gece(3,"Yalçın Akyol"); gece(4,"Yalçın Akyol"); gece(5,"Rüstem Eryüksel"); gece(12,"Cihan Yıldırım"); gece(7,"Tayfun Özdemir"); return L.filter(r=>r.ts>=a && r.ts<b); },
+      gece(3,"Deniz Tekin"); gece(4,"Deniz Tekin"); gece(5,"Murat Demir"); gece(12,"Okan Koç"); gece(7,"Onur Çelik"); return L.filter(r=>r.ts>=a && r.ts<b); },
     async mesai(a, b){ const L = []; const sa = (g, h, dk=0) => new Date(t.getFullYear(), t.getMonth(), g, h, dk).getTime();
-      for (let g=1; g<=Math.min(t.getDate(), 28); g++){ const d = new Date(t.getFullYear(), t.getMonth(), g); if (d.getDay()>=1 && d.getDay()<=5 && g!==9){ L.push({ad:"AYŞE", grup:"temizlik", tip:"giris", ts:sa(g,7,50+(g%7))}); if (g!==t.getDate()) L.push({ad:"AYŞE", grup:"temizlik", tip:"cikis", ts:sa(g,16,30+(g%9))}); } }
-      L.push({ad:"Ali Vesek", grup:"guvenlik", tip:"giris", ts:sa(2,7,55)}); L.push({ad:"Ali Vesek", grup:"guvenlik", tip:"cikis", ts:sa(2,20,5)});
-      L.push({ad:"Ali Vesek", grup:"guvenlik", tip:"giris", ts:sa(5,19,50)});
+      for (let g=1; g<=Math.min(t.getDate(), 28); g++){ const d = new Date(t.getFullYear(), t.getMonth(), g); if (d.getDay()>=1 && d.getDay()<=5 && g!==9){ L.push({ad:"TEMİZLİK 1", grup:"temizlik", tip:"giris", ts:sa(g,7,50+(g%7))}); if (g!==t.getDate()) L.push({ad:"TEMİZLİK 1", grup:"temizlik", tip:"cikis", ts:sa(g,16,30+(g%9))}); } }
+      L.push({ad:"Emre Kaya", grup:"guvenlik", tip:"giris", ts:sa(2,7,55)}); L.push({ad:"Emre Kaya", grup:"guvenlik", tip:"cikis", ts:sa(2,20,5)});
+      L.push({ad:"Emre Kaya", grup:"guvenlik", tip:"giris", ts:sa(5,19,50)});
       L.forEach(r => { r.konum = {lat:40.9932, lng:28.7181, acc:15}; });
-      const uz = L.find(r => r.ad==="AYŞE" && new Date(r.ts).getDate()===4 && r.tip==="giris"); if (uz) uz.konum = {lat:41.0150, lng:28.7600, acc:20};
+      const uz = L.find(r => r.ad==="TEMİZLİK 1" && new Date(r.ts).getDate()===4 && r.tip==="giris"); if (uz) uz.konum = {lat:41.0150, lng:28.7600, acc:20};
       return L.filter(r=>r.ts>=a && r.ts<b); },
     konumDinle: cb => { cb({lat:40.9932, lng:28.7181}); return ()=>{}; }
   };

@@ -1,7 +1,7 @@
 {
  "id": "teknik",
- "name": "Bizimevler Teknik Panel",
- "short_name": "B1 Teknik",
+ "name": "Teknik Panel",
+ "short_name": "Teknik",
  "start_url": "./teknik.html#panel",
  "scope": "./teknik.html",
  "display": "standalone",
