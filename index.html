@@ -3265,7 +3265,8 @@ function sesUygula(metin){
   if (p.rol === BAHCIVAN){ p.yerTip = "alan"; if (o.alan) p.alan = o.alan; }
   else if (o.block){ p.yerTip = "blok"; p.block = o.block; p.kat = o.kat || ""; }
   else if (o.alan){ p.yerTip = "alan"; p.alan = o.alan; }
-  { const an = metin.match(/asans[öo]r\s*(1|2|bir|iki)\b|(1|2|bir|iki)\s*(?:numaral[ıi]|nolu|no'?lu)?\s*asans[öo]r/i); if (an){ const x = (an[1]||an[2]).toLowerCase(); p.asNo = x==="bir"||x==="1" ? "1" : "2"; } }
+  { const an = metin.match(/asans[öo]r\s*(1|2|bir|iki)\b|(1|2|bir|iki)\s*(?:numaral[ıi]|nolu|no'?lu)?\s*asans[öo]r/i); if (an){ const x = (an[1]||an[2]).toLowerCase(); p.asNo = x==="bir"||x==="1" ? "1" : "2"; }
+    const yn = metin.match(/\b(sol|sağ|sag)(?:daki|dakı)?\s+asans[öo]r|asans[öo]r(?:ün)?\s+(sol|sağ|sag)\b/i); if (yn){ p.asNo = /^sol/i.test(yn[1]||yn[2]) ? "2" : "1"; } }
   const m = metin.trim(); p.desc = (m.charAt(0).toLocaleUpperCase("tr") + m.slice(1)).slice(0, 300);
   SES.sonuc = o;
   // render önce formdaki eski değerleri okur; onları da güncelle ki seçim geri dönmesin
@@ -3374,7 +3375,7 @@ function vPersonelIc(){
         <label class="f">Kat (isteğe bağlı)<select id="p_kat"><option value="">Seçin</option>${KATLAR.map(k => `<option ${p.kat===k?"selected":""}>${k}</option>`).join("")}</select></label>
       </div>`
     : `<label class="f">Alan (isteğe bağlı)<select id="p_alan"><option value="">Seçin</option>${ALANLAR.map(x => `<option ${p.alan===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`}
-    ${p.cat==="p_asansor" && p.yerTip==="blok" ? `<div class="f" style="margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--muted)">Hangi asansör?</span><div class="prefs" style="margin-top:6px">${[["1","Asansör 1"],["2","Asansör 2"],["","Bilmiyorum"]].map(([v2,a2])=>`<button class="pref" data-act="pAsNo" data-v="${v2}" aria-pressed="${(p.asNo||"")===v2}">${a2}</button>`).join("")}</div></div>` : ""}
+    ${p.cat==="p_asansor" && p.yerTip==="blok" ? `<div class="f" style="margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--muted)">Hangi asansör?</span><div class="prefs" style="margin-top:6px">${[["2","Sol asansör"],["1","Sağ asansör"],["","Bilmiyorum"]].map(([v2,a2])=>`<button class="pref" data-act="pAsNo" data-v="${v2}" aria-pressed="${(p.asNo||"")===v2}">${a2}</button>`).join("")}</div></div>` : ""}
     <label class="f note-l" for="p_desc">Kısa not <span>${p.issues.length===1&&/^Diğer/.test(p.issues[0])?"(gerekli)":"(isteğe bağlı)"}</span></label>
     <textarea id="p_desc" maxlength="300" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti, 1 adet çöp kovası" : "Örn. Merdiven tarafındaki lamba, iki gündür yanmıyor."}">${esc(p.desc)}</textarea>
     <div class="foto-alan">
@@ -3566,7 +3567,7 @@ function asWaListe(){
 }
 function asWaMetin(k, kisa){
   const d = new Date(k.ts), tarih = `${d.getDate()} ${AYLAR_TR[d.getMonth()]} ${d.getFullYear()} – ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-  const asansor = k.no && k.no !== "?" ? `${k.no}. asansör` : "Belirtilmedi (blok genel / ilgili kabin)";
+  const asansor = k.no && k.no !== "?" ? `${k.no}. asansör${asYon(k.no) ? ` (${asYon(k.no)})` : ""}` : "Belirtilmedi (blok genel / ilgili kabin)";
   const ariza = (k.ariza || "Asansör arızalı").trim();
   const di = k.ilkTs ? new Date(k.ilkTs) : null, ilkT = di ? `${di.getDate()} ${AYLAR_TR[di.getMonth()]} – ${String(di.getHours()).padStart(2,"0")}:${String(di.getMinutes()).padStart(2,"0")}` : "";
   if (kisa) return [`🚨 ASANSÖR ARIZASI – ${SITE.kisa}`, `📍 ${k.blok} Blok${k.no && k.no !== "?" ? " · " + k.no + ". asansör" : ""}`, k.mahsur ? `🆘 İÇERİDE MAHSUR KALAN VAR` : null, `⚠️ ${ariza}`, `🕒 ${tarih}`, di ? `🔁 Arıza devam ediyor (ilk bildirim: ${ilkT})` : null, ``, `Lütfen arızanın alındığını teyit ediniz.`].filter(x => x !== null).join("\n");
@@ -3636,6 +3637,9 @@ async function asBildirimKapat(k){
     catch(e){ console.warn("bildirim kapat", e); }
   }
 }
+/* Personel asansörü yönle seçer; tesis kaydı ve harita numarayla tutar. Kapıdan girerken: sol = 2, sağ = 1 */
+const AS_YON = {"1":"sağ", "2":"sol"};
+const asYon = n => AS_YON[String(n)] || "";
 function asWaBtn(a, sinif){
   if (!a || a.cat !== "p_asansor" || !acik(a) || !asWaYetki()) return "";
   const k = (T.kayit || []).find(x => x.tur === "ariza" && !x.cozuldu && (x.id === "p_" + a.id || (x.bildirenler || []).includes(a.id)));
@@ -5346,7 +5350,7 @@ function fisPanel(a){
       <div class="pn-kim"><span class="pn-no">${fisNo(a)} · ${esc(k.ad)}</span><span class="pn-z">${amIc("saat")}${amZaman(a.createdAt)}</span></div>
       <span class="pn-et">${a.sample ? `<span class="am-d iptal">Örnek</span>` : ""}${amDurum(a)}</span></div>
     <p class="pn-desc">${esc(a.desc || "Açıklama yazılmamış")}</p>
-    <div class="pn-meta"><span>${amIc("pin")}<b>${esc(amYer(a))}</b></span><span>${amIc("kisi")}${kisi}</span>${a.fotoSayi ? `<button class="pn-chip" data-act="foto" data-id="${a.id}">${amIc("foto")}Fotoğraf${a.fotoSayi > 1 ? ` (${a.fotoSayi})` : ""}</button>` : ""}</div>
+    <div class="pn-meta"><span>${amIc("pin")}<b>${esc(amYer(a))}${a.cat==="p_asansor" && asYon(a.asNo) ? " · " + asYon(a.asNo) + " asansör" : ""}</b></span><span>${amIc("kisi")}${kisi}</span>${a.fotoSayi ? `<button class="pn-chip" data-act="foto" data-id="${a.id}">${amIc("foto")}Fotoğraf${a.fotoSayi > 1 ? ` (${a.fotoSayi})` : ""}</button>` : ""}</div>
     ${a.src === "personel" ? kimlikSatir(a) : ""}
     ${asAkis(a)}
     ${a.phone ? `<div class="pn-iki"><a class="pn-b" href="tel:${esc(String(a.phone).replace(/[^\d+]/g,""))}" title="${esc(a.phone)}">${amIc("tel")}Ara</a><a class="pn-b wa" href="${esc(waLink(a))}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}
