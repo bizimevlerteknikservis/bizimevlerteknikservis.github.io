@@ -1109,11 +1109,15 @@ const ATLA_ARA_DK = 20, TUR_BOSLUK_DK = 12;   // aynı görevlinin okutmaları a
 const NOKTA_SAYI = NOKTA.length;
 function donemBasi(ts = Date.now()){ if (devriyeSaati(ts)) return geceBasi(ts); const d = new Date(ts); d.setHours(TUR.bit,0,0,0); return d.getTime(); }
 const TUR_DEVAM_DK = 20;   // yalnız etiket: görevlinin son okutması bundan yeniyse yarım tur "Devam ediyor" görünür (turları bölmez)
-function turBol(liste){   // liste: zamana göre artan okutmalar → turlar
+/* Devir: görevlinin iki okutması arasında başka bir görevli en az 2 nokta okuttuysa devriyeyi o devralmış demektir;
+   görevlinin sonraki okutması yeni bir tur başlatır (yarım kalan turu uzayıp gitmez). */
+function devirVar(tum, gorevli, a, b){ let n = 0; if (!tum) return false; for (const x of tum){ if (x.ts <= a) continue; if (x.ts >= b) break; if (x.gorevli !== gorevli && ++n >= 2) return true; } return false; }
+function turBol(liste, tum){   // liste: zamana göre artan okutmalar → turlar
   const out = []; let t = null;
   liste.forEach(k => {
     const say = t ? Object.keys(t.set).length : 0;
-    const yeni = !t || t.bitti || k.gorevli !== t.gorevli || donemBasi(k.ts) !== donemBasi(t.son) || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10);   // tur gece/gündüz sınırını (21:00, 07:00) geçmez
+    const yeni = !t || t.bitti || k.gorevli !== t.gorevli || donemBasi(k.ts) !== donemBasi(t.son) || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10)
+      || devirVar(tum, k.gorevli, t.son, k.ts);   // tur gece/gündüz sınırını (21:00, 07:00) geçmez
     if (yeni){ t = {gorevli:k.gorevli, vardiya:k.vardiya, bas:k.ts, son:k.ts, set:{}, liste:[], bitti:false}; out.push(t); }
     if (!t.set[k.nokta]) t.set[k.nokta] = k.ts; t.son = k.ts; t.sonNokta = k.nokta; t.liste.push(k);
     if (Object.keys(t.set).length >= NOKTA_SAYI) t.bitti = true;
@@ -1128,7 +1132,7 @@ function atlamalar(kayit){
   const out = [];
   Object.values(kisi).forEach(liste=>{
     // görevlinin okutmalarını turlara böl (arada ATLA_ARA_DK'dan uzun boşluk = yeni tur)
-    const turlarK = turBol(liste).map(t => t.liste);
+    const turlarK = turBol(liste, ok).map(t => t.liste);
     turlarK.forEach(tur=>{
       const turSon = tur[tur.length-1].ts, turBas = tur[0].ts;
       for (let i=1;i<tur.length;i++){
@@ -1176,7 +1180,7 @@ function turlar(kayit){
   const out = [];
   Object.values(kisi).forEach(liste=>{
     // tur: ilk okutmayla başlar, tüm noktalar tamamlanınca biter; turun ortasında baştan okutmaya başlanırsa yeni tur (süre yok)
-    turBol(liste).forEach(tb => {
+    turBol(liste, ok).forEach(tb => {
       const L = tb.liste, ilk = N[L[0].nokta].no, t = {gorevli:tb.gorevli, vardiya:tb.vardiya, bas:tb.bas, son:tb.son, ilkNo:ilk, sonNo:N[L[L.length-1].nokta].no, set:new Set(L.map(k=>k.nokta)), yon:0};
       for (let i=1;i<L.length && !t.yon;i++){ const a = N[L[i-1].nokta].no, b = N[L[i].nokta].no; if (a !== b) t.yon = ((b - a + NOKTA_SAYI) % NOKTA_SAYI) <= NOKTA_SAYI/2 ? 1 : -1; }
       t.elle = L.filter(k=>k.elle).length || undefined; out.push(t);
@@ -1189,14 +1193,24 @@ function turlar(kayit){
     t.bekleyebilir = !t.devam && !t.tek && t.sayi < NOKTA_SAYI && bos < 60*6e4;   // internetsiz telefondaki okutmalar sonradan gelebilir
     t.eksikTur = t.sayi < NOKTA_SAYI && !t.devam && !t.tek;
     t.durum = t.devam ? "Devam ediyor" : t.tek ? "Tek okutma" : t.sayi < NOKTA_SAYI ? `Eksik (${NOKTA_SAYI-t.sayi} nokta)` : t.sureDk < 25 ? "Çok hızlı" : t.sureDk > 55 ? "Uzun sürdü" : "Tam tur"; });
+  /* Devir teslim: yarım kalan turdan sonra 30 dk içinde başka görevli tura başladıysa, ikisi birlikte değerlendirilir */
+  out.sort((a,b) => a.bas - b.bas).forEach(B => {
+    const A = out.filter(x => x !== B && x.gorevli !== B.gorevli && !x.tek && x.sayi < NOKTA_SAYI && x.son <= B.bas && B.bas - x.son <= 30*6e4 && !x.devretti).sort((a,b) => b.son - a.son)[0];
+    if (!A) return;
+    A.devretti = B; B.devraldi = A;
+    const birlik = new Set([...A.set, ...B.set]); B.ortakSayi = birlik.size;
+    if (birlik.size >= NOKTA_SAYI){ A.eksikTur = false; A.durum = "Devretti"; if (!B.devam && B.sayi < NOKTA_SAYI){ B.eksikTur = false; B.durum = "Ortak tam tur"; } }
+  });
   return out;
 }
-const turRenk = t => t.durum === "Tam tur" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
+const turRenk = t => t.durum === "Tam tur" || t.durum === "Ortak tam tur" || t.durum === "Devretti" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
 function turAlt(t){
   if (t.tek) return `1 nokta (${t.ilkNo}. nokta) · tur başlamadı` + (Date.now() - t.son < 60*6e4 ? `<span style="display:block;margin-top:3px;color:var(--muted)">Telefon internetsiz kaldıysa diğer okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
-  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda`;
-  return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<NOKTA_SAYI ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
-    + (t.bekleyebilir ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
+  const devir = (t.devretti ? `<span style="display:block;margin-top:3px;color:var(--accent)">↪ ${esc(kisaAd(t.devretti.gorevli))} devraldı (${saat(new Date(t.devretti.bas))})${t.devretti.ortakSayi >= NOKTA_SAYI ? ` · birlikte ${NOKTA_SAYI}/${NOKTA_SAYI}` : ""}</span>` : "")
+    + (t.devraldi ? `<span style="display:block;margin-top:3px;color:var(--accent)">↩ Devraldı: ${esc(kisaAd(t.devraldi.gorevli))} ${t.devraldi.sayi} nokta okutmuştu${t.ortakSayi ? ` · birlikte ${t.ortakSayi}/${NOKTA_SAYI}` : ""}</span>` : "");
+  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda` + devir;
+  return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<NOKTA_SAYI && t.durum !== "Devretti" && t.durum !== "Ortak tam tur" ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
+    + (t.bekleyebilir && !t.devretti ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "") + devir;
 }
 function okut(g, n){
   n.son = Date.now(); g.son = {n:n.ad,t:new Date()};
