@@ -33,7 +33,7 @@ Teknisyen hesabıyla giriş yap ve **Ayarlar → Site kurulumu** ekranını aç.
 
 Sonra yapılacaklar:
 - Blokları ve noktaları fotoğraf üzerindeki doğru yerlerine taşı: **Kontrol Merkezi → Yerleri düzenle**.
-- QR kartlarını bastır: **Devriye → QR kartlarını yazdır**.
+- QR kartlarını bastır: **Site kurulumu → QR kartlarını yazdır**.
 - Personel kodlarını oluştur.
 
 ## Kontrol listesi

@@ -2636,7 +2636,8 @@ function vKurulum(){
     <section class="card">
       <h3 style="margin:0 0 8px">Devriye noktaları</h3>
       <label class="f">Her satıra bir nokta <small>sıra = QR kart numarası</small><textarea id="kr_noktalar" rows="8" placeholder="Ana giriş kapısı&#10;Otopark girişi">${esc(f.noktalar||"")}</textarea></label>
-      <p class="hint" style="margin:-4px 0 0">Adı değiştirmek kartı geçersiz yapmaz. Yeni eklenen noktalar için QR kartlarını Devriye → "QR kartlarını yazdır"dan basın.</p>
+      <p class="hint" style="margin:-4px 0 10px">Adı değiştirmek kartı geçersiz yapmaz. Yeni nokta eklediyseniz önce kaydedin, sonra kartları basın.</p>
+      <button class="cta ghost" data-act="kurQR">🖨️ QR kartlarını yazdır (${(SITE.noktalar||[]).length} nokta)</button>
     </section>
     <section class="card">
       <h3 style="margin:0 0 8px">Güvenlik vardiyaları</h3>
@@ -2653,8 +2654,23 @@ function vKurulum(){
     <button class="cta" data-act="kurKaydet" ${SKR.mesgul ? "disabled" : ""}>${SKR.mesgul ? "Kaydediliyor…" : "Kaydet ve uygula"}</button>
     <p class="hint" style="text-align:center;margin-top:10px">Devriye noktaları ve harita üzerindeki yerler Kontrol Merkezi → "Yerleri düzenle"den ayarlanır.</p>`;
 }
+/* Devriye QR kartları: A4'e 4 kart; telefon kamerası okutunca devriye sayfası noktayı işler */
+function qrKutuphane(){ return window.QRCode ? Promise.resolve() : new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"; sc.onload = ok; sc.onerror = () => no(new Error("QR kütüphanesi yüklenemedi")); document.head.appendChild(sc); }); }
+async function qrKartYazdir(){
+  try { await qrKutuphane(); } catch(e){ toast("QR için internet gerekiyor"); return; }
+  const kok = location.href.replace(/[#?].*$/, "").replace(/[^/]*$/, ""), L = SITE.noktalar || [];
+  const resim = metin => { const d = document.createElement("div"); new QRCode(d, {text: metin, width: 512, height: 512, correctLevel: QRCode.CorrectLevel.M}); const c = d.querySelector("canvas"); return c ? c.toDataURL("image/png") : (d.querySelector("img") || {}).src; };
+  const kart = n => `<div class="qk"><div class="qk-ust">${esc(SITE.kisa)} · Devriye noktası</div><div class="qk-no">${n.no}</div><div class="qk-ad">${esc(n.ad)}</div>
+    <img src="${resim(`${kok}devriye.html#d-${String(n.no).padStart(2,"0")}-${n.k}`)}" alt=""><div class="qk-alt">Devriye uygulamasından ya da telefon kamerasıyla okutun</div></div>`;
+  const sayfa = []; for (let i = 0; i < L.length; i += 4) sayfa.push(`<div class="qk-s">${L.slice(i, i + 4).map(kart).join("")}</div>`);
+  a4Yazdir(sayfa.join(""), `.qk-s{width:210mm;height:297mm;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6mm;padding:10mm;box-sizing:border-box;page-break-after:always;font-family:Arial,sans-serif}
+    .qk{border:1.2mm solid #0b3a75;border-radius:6mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6mm;color:#0b1b33}
+    .qk-ust{font-size:11pt;font-weight:700;color:#0b3a75}.qk-no{font-size:40pt;font-weight:900;line-height:1;margin-top:2mm}.qk-ad{font-size:13pt;font-weight:700;margin:1mm 0 3mm}
+    .qk img{width:62mm;height:62mm}.qk-alt{font-size:8.5pt;color:#555;margin-top:2mm}`, `${dosyaOnek()}-devriye-qr-kartlari`);
+}
 async function kurAksiyon(act){
   kurSync(); const f = SKR.f;
+  if (act === "kurQR"){ qrKartYazdir(); return; }
   if (act === "kurKaydet"){
     const kisa = String(f.kisa||"").trim(), bloklar = String(f.bloklar||"").split(/[,\n;]+/).map(b => b.trim().replace(/\s+/g, " ")).filter(Boolean).map(b => /^[\p{L}\d-]{1,4}$/u.test(b) ? b.toLocaleUpperCase("tr-TR") : b);
     if (!kisa){ f.hata = "Kısa adı yazın"; render(); return; }
