@@ -3566,7 +3566,7 @@ function asWaKart(){
       <small>${esc(k.ariza || "Asansör arızalı")} · ${saatYaz(k.ts)}${k.bildirildi ? ` · ✓ firmaya bildirildi ${saatYaz(k.bildirildi)}` : ""}</small>
       <button class="asw-b${k.bildirildi ? " tamam" : ""}" data-act="asWa" data-v="${k.tip}:${esc(k.id)}">📲 ${k.bildirildi ? "Tekrar gönder" : "Gruba gönder"}</button></div>`).join("")}</div></section>`;
 }
-/* Asansör bildirimi kartlarında "Gruba gönder": teknisyen, tesis/yönetim girişi, amirler ve yönetim kodlu kişiler (Tuğrul, Ali vb.) */
+/* Asansör bildirimi kartlarında "Gruba gönder": teknisyen, tesis/yönetim girişi, amirler ve yönetim kodlu kişiler */
 function asWaYetki(){
   if (store.isTech() || (store.isTesis && store.isTesis()) || (store.isYetkili && store.isYetkili())) return true;
   const Y = typeof YON_ROLLER !== "undefined" ? YON_ROLLER : ["Güvenlik Amiri","Site Müdürü","Yönetim","Teknik"];

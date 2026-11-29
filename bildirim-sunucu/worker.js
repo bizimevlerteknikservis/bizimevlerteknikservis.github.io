@@ -232,8 +232,7 @@ const SABIT_TATIL = { "01-01": 1, "04-23": 1, "05-01": 1, "05-19": 1, "07-15": 1
 const DINI_TATIL = new Set(["2026-03-20", "2026-03-21", "2026-03-22", "2026-05-27", "2026-05-28", "2026-05-29", "2026-05-30",
   "2027-03-09", "2027-03-10", "2027-03-11", "2027-05-16", "2027-05-17", "2027-05-18", "2027-05-19"]);
 const tatil = gun => DINI_TATIL.has(gun) || !!SABIT_TATIL[gun.slice(5)];
-const VARDIYA_LISTE = [["1. Vardiya", ["Rüstem Eryüksel", "Ali Vesek", "Tayfun Özdemir", "Erkan Bavkir"]], ["2. Vardiya", ["Yakup Erol", "Cihan Yıldırım", "Serkan Çinibulak", "Mehmet Ünal"]],
-  ["3. Vardiya", ["Nejdet Baydemir", "Yalçın Akyol", "Berke Dursun Tuncer", "Yusuf Nazlım"]], ["Joker", ["Eray Polat"]]];
+const VARDIYA_LISTE = [];   // kişi listesi puantajdan gelir (puantaj/ayar.kisiler)
 const DESEN_VARSAYILAN = { "1. Vardiya": { seq: "G,G,N,N,HT,HT", baz: "2026-08-31" }, "2. Vardiya": { seq: "G,G,N,N,HT,HT", baz: "2026-09-04" }, "3. Vardiya": { seq: "G,G,N,N,HT,HT", baz: "2026-09-02" }, "Joker": { seq: "G,G,G,G,G,HT,HT", baz: "2026-11-02" } };
 const SAAT_VARSAYILAN = { temizlik: { bas: "08:00", bit: "17:00" }, bahce: { bas: "08:00", bit: "17:00" }, diger: { bas: "08:00", bit: "17:00" }, G: { bas: "08:00", bit: "20:00" }, N: { bas: "20:00", bit: "08:00" }, A: { bas: "13:00", bit: "21:00" }, tolerans: 15, gelmeyen: true, cikis: true };
 const saatAyar = a => { const s = (a && a.saat) || {}; return { ...SAAT_VARSAYILAN, ...s, temizlik: { ...SAAT_VARSAYILAN.temizlik, ...(s.temizlik || {}) }, bahce: { ...SAAT_VARSAYILAN.bahce, ...(s.bahce || {}) },
