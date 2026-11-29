@@ -244,7 +244,7 @@ const SONUC = {sakin:["Sakin aracı","s-sakin"], beklenen:["Beklenen misafir","s
 /* ---------------- örnek veri ---------------- */
 const V = { olay:[], iceride:[], beklenen:[], kargo:[], yasak:[], sakinArac:[], sakinBil:[], saatlik:Array(24).fill(0), sesAcik:true, sekme:"kayit", tip:"misafir", saklama:180, maske:true,
   nobet:null, kapi:"ana", turnike:[], kayitlar:[], f:{hane:"", daire:"", tip:"misafir", mod:"arac", plaka:"", ad:"", not:"", bildir:true, kaynak:null},
-  duyuru:[{metin:"D1 Blok daire 42: misafir girişleri bu akşam serbest", hane:"D1", daire:42, kim:"Yönetim"},{metin:"C3 Blok asansörü bakımda (09:00–12:00)", kim:"Teknik"},{metin:"Kargo araçları Üst Kapı'dan alınacak", kim:"Yönetim"}] };
+  duyuru:[{metin:`${BLOKLAR[0]} Blok daire 42: misafir girişleri bu akşam serbest`, hane:BLOKLAR[0], daire:42, kim:"Yönetim"},{metin:`${BLOKLAR[BLOKLAR.length-1]} Blok asansörü bakımda (09:00–12:00)`, kim:"Teknik"},{metin:"Kargo araçları Üst Kapı'dan alınacak", kim:"Yönetim"}] };
 (function ornekKur(){
   for (let i=0;i<140;i++){ const b = rnd(BLOKLAR); V.sakinArac.push({plaka:plakaUret(), blok:b, daire:1+Math.floor(Math.random()*36), onay:true}); }
   V.sakinArac.push({plaka:"34 BZM 101", blok:"A3", daire:12, onay:false, yeni:true});

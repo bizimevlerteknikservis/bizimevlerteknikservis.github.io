@@ -22,7 +22,7 @@
   window.BUYUK = t => String(t || "").toLocaleUpperCase("tr-TR");
   window.dosyaOnek = () => (SITE.kisa || "site").toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, c => ({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u"})[c]).replace(/[^a-z0-9]+/g, "") || "site";
   /* Vardiya amirlerinin adları (puantaj onayı için) */
-  window.siteAmirler = () => (SITE.vardiya || []).flatMap(v => (v.kisiler || []).filter(k => k[1]).map(k => String(k[0]).split(" ")[0]));
+  window.siteAmirler = () => { const L = (SITE.vardiya || []).flatMap(v => (v.kisiler || []).filter(k => k[1]).map(k => String(k[0]))), ilk = L.map(x => x.split(" ")[0]); return new Set(ilk).size === ilk.length ? ilk : L; };
   /* Sayfa başlığındaki "ÖRNEK SİTE" gibi yerlere: data-site="kisa|tam|konum|KISA|KONUM" */
   window.siteYaz = (kok) => (kok || document).querySelectorAll("[data-site]").forEach(e => { const a = e.dataset.site, b = a === a.toUpperCase(); const v = SITE[a.toLowerCase()] || ""; e.textContent = b ? BUYUK(v) : v; });
   /* Kurulum veritabanında değiştiyse (başka telefondan kaydedildiyse) telefondaki kopyayı yenile */
