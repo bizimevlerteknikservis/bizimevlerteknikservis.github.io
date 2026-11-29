@@ -2603,10 +2603,10 @@ async function syPdf(html, ad){
 const SKR = {f:null, mesgul:false};
 const KUR_TUR = {site:"Konut sitesi", fabrika:"Fabrika", plaza:"Plaza / iş merkezi", tesis:"Tesis / kampüs"};
 function kurForm(){ if (!SKR.f) SKR.f = {...SITE, bloklar: SITE.bloklar.join(", "), hidroforCift: (SITE.hidroforCift||[]).map(p => p.join("-")).join(", "),
-  noktalar: (SITE.noktalar||[]).map(n => n.ad).join("\n"), vardiya: (SITE.vardiya||[]).map(v => `${v.ad}: ${(v.kisiler||[]).map(k => k[0] + (k[1] ? " *" : "")).join(", ")}`).join("\n")}; return SKR.f; }
+  noktalar: (SITE.noktalar||[]).map(n => n.ad).join("\n"), koord: SITE.lat && SITE.lng ? `${SITE.lat}, ${SITE.lng}` : "", vardiya: (SITE.vardiya||[]).map(v => `${v.ad}: ${(v.kisiler||[]).map(k => k[0] + (k[1] ? " *" : "")).join(", ")}`).join("\n")}; return SKR.f; }
 const kurKod = () => Array.from({length:4}, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random()*31)]).join("");
 function kurSync(){ const f = SKR.f; if (!f) return;
-  ["kisa","tam","konum","tur","bloklar","asansorSayi","asansorFirma","acilTelefon","teknisyenAd","mudurAd","hidroforCift","noktalar","vardiya"].forEach(k => { const el = document.getElementById("kr_" + k); if (el) f[k] = el.value; }); }
+  ["kisa","tam","konum","tur","bloklar","asansorSayi","asansorFirma","acilTelefon","teknisyenAd","mudurAd","hidroforCift","noktalar","vardiya","koord"].forEach(k => { const el = document.getElementById("kr_" + k); if (el) f[k] = el.value; }); }
 function vKurulum(){
   if (!store.isTech()) return `<section class="card"><p class="hint" style="margin:0">Site kurulumunu yalnızca teknisyen değiştirebilir.</p></section>`;
   const f = kurForm(), bl = String(f.bloklar||"").split(/[,\s]+/).filter(Boolean);
@@ -2647,6 +2647,7 @@ function vKurulum(){
       <div style="height:140px;border-radius:14px;background:#0a1f44 url('${esc(f.harita||"harita-hd.jpg")}') center/cover;margin-bottom:10px"></div>
       <label class="cta ghost" style="display:block;text-align:center;cursor:pointer">📷 Fotoğraf seç<input type="file" accept="image/*" data-act="kurFoto" hidden></label>
       <p class="hint" style="margin:8px 0 0">Kontrol merkezinde ve ana sayfada görünür. Google Haritalar uydu görüntüsünün ekran görüntüsü de olur.</p>
+      <label class="f" style="margin-top:10px">Konum (enlem, boylam) <small>3D harita için · Google Haritalar'da yere basılı tutup kopyalayın</small><input id="kr_koord" value="${esc(f.koord||"")}" placeholder="41.0620, 28.7037" inputmode="decimal"></label>
     </section>
     ${f.hata ? `<p class="t-uyari kirmizi">${esc(f.hata)}</p>` : ""}
     <button class="cta" data-act="kurKaydet" ${SKR.mesgul ? "disabled" : ""}>${SKR.mesgul ? "Kaydediliyor…" : "Kaydet ve uygula"}</button>
@@ -2668,6 +2669,7 @@ async function kurAksiyon(act){
       noktalar: String(f.noktalar||"").split("\n").map(x => x.trim()).filter(Boolean).map((ad, i) => { const e = (SITE.noktalar||[])[i]; return {id: e ? e.id : "n" + String(i+1).padStart(2,"0"), no: i + 1, ad, k: e ? e.k : kurKod()}; }),
       vardiya: String(f.vardiya||"").split("\n").map(x => x.trim()).filter(Boolean).map(x => { const [ad, ...r] = x.split(":"); const kis = r.join(":").split(",").map(y => y.trim()).filter(Boolean).map(y => /\*$/.test(y) ? [y.replace(/\s*\*$/, ""), 1] : [y]); return {ad: ad.trim(), kisiler: kis}; }).filter(v => v.ad && v.kisiler.length)};
     if (!v.noktalar.length){ f.hata = "En az bir devriye noktası yazın"; render(); return; }
+    if (String(f.koord||"").trim()){ const [la, lo] = String(f.koord).split(",").map(x => +x.trim()); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180 && la && lo)){ f.hata = "Konumu \"41.0620, 28.7037\" gibi yazın"; render(); return; } v.lat = la; v.lng = lo; }
     SKR.mesgul = true; f.hata = ""; render();
     try { await store.kurulumYaz(v); localStorage.setItem("site-kurulum", JSON.stringify(v)); toast("✓ Kaydedildi, uygulanıyor…"); setTimeout(() => { location.hash = "#panel"; location.reload(); }, 700); }
     catch(e){ SKR.mesgul = false; f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); render(); }
@@ -3077,9 +3079,10 @@ function izinYaz(v){ const o = {...v}; if (o.cmt) o.cmt = ciftYaz(o.cmt); if (o.
 function izinOku(v){ const o = {...v}; if (o.cmt) o.cmt = ciftOku(o.cmt); if (o.paz) o.paz = ciftOku(o.paz); if (o.gunler) o.gunler = o.gunler.map(g => ({...g, satir: ciftOku(g.satir)})); return o; }
 window.clIsim = el => { if (el.value === "__diger"){ clSync(); render(); setTimeout(()=>{ const i = document.getElementById(el.id); if (i) i.focus(); }, 50); } };
 /* Henüz liste yayınlanmadıysa düzenleme ekranına hazır gelen liste (3–4 Ekim 2026 tablosu) */
-const CALISMA_VARSAYILAN = {baz: new Date(2026, 9, 3, 12).getTime(),
-  cmt: [["ŞÜKRAN","A1-A2-A3-A4"],["DURSUN","C1-C2-F1-B6"],["GÜNNUR","D1-D2-D3-D4-B5"],["SABRİYE","C3-C4-B3-B4"],["HATUN","A6-B2-A5-A7-F2"]],
-  paz: [["AYŞE","F1-F2-C1-C2"],["RABİA","D1-D2-D3-D4-B6"],["GÜLTEN","A5-A6-A7-B2"],["MERAL","A1-A2-A3-A4-C3"],["SEMRA","B3-B4-B5-C4"]]};
+const CALISMA_VARSAYILAN = SITE.calisma ? {baz: new Date(2026, 9, 3, 12).getTime(), ...SITE.calisma} : (() => {
+  /* Kurulumda liste yoksa: bloklar iki kişiye bölünmüş örnek liste (düzenleme ekranında değiştirilir) */
+  const B = SITE.bloklar, y = Math.ceil(B.length / 2), b1 = B.slice(0, y).join("-"), b2 = B.slice(y).join("-") || b1;
+  return {baz: new Date(2026, 9, 3, 12).getTime(), cmt: [["Temizlik 1", b1], ["Temizlik 2", b2]], paz: [["Temizlik 3", b1], ["Temizlik 4", b2]]}; })();
 function clYukle(){
   const plan = izinPlan(IZN.v) || izinPlan(CALISMA_VARSAYILAN);
   const bu = plan ? haftaSonu(plan, new Date()) : null;
@@ -4893,7 +4896,7 @@ function vDevriyeIc(){
     </section>`;
   }
   const gec = devGecmis();
-  /* Bu tur (süre yok): ilk QR'la başlar; 21 nokta tamamlanınca biter ve liste boşalır; turun ortasında baştan okutmaya başlarsanız yeni tur */
+  /* Bu tur (süre yok): ilk QR'la başlar; tüm noktalar tamamlanınca biter ve liste boşalır; turun ortasında baştan okutmaya başlarsanız yeni tur */
   let tur = {}; { const nb = (()=>{ const d = new Date(), h = d.getHours(); if (h >= 21) { d.setHours(21,0,0,0); } else if (h < 7) { d.setDate(d.getDate()-1); d.setHours(21,0,0,0); } else d.setHours(7,0,0,0); return d.getTime(); })();
     let son = null, bitti = false;
     gec.filter(k => k.ts >= nb).sort((x,y) => x.ts - y.ts).forEach(k => { const say = Object.keys(tur).length;
@@ -4924,7 +4927,7 @@ function vDevriyeIc(){
   <p class="hint" style="text-align:center;margin:8px 0 14px">Telefonun kendi kamerasıyla da okutabilirsiniz.</p>
   ${!navigator.onLine ? `<p class="kuyruk">📵 İnternet yok. Okutmaya devam edin, hepsi telefonda saklanıyor ve internet gelince kendiliğinden gönderilecek.</p>` : ""}
   ${kuyruk ? `<p class="kuyruk">📶 ${kuyruk} okutma henüz gönderilmedi, otomatik tekrar denenecek.${S.d.hata?`<br><b>${esc(S.d.hata)}</b>`:""}</p>` : ""}
-  <section class="step"><h2><span>🔁</span>Bu tur <em class="turnum">${Object.keys(tur).length}/21</em></h2>
+  <section class="step"><h2><span>🔁</span>Bu tur <em class="turnum">${Object.keys(tur).length}/${DEV_NOKTA.length}</em></h2>
     <div class="ngrid">${DEV_NOKTA.map(n=>`<span class="${tur[n.id]?"on":""}" title="${esc(n.ad)}">${n.no}</span>`).join("")}</div>
     ${(() => { const kalan = DEV_NOKTA.filter(n=>!tur[n.id]); return kalan.length && Object.keys(tur).length ? `<p class="nkalan">Kalan ${kalan.length} nokta · sıradaki: <b>${kalan[0].no}. ${esc(kalan[0].ad)}</b></p>` : !Object.keys(tur).length ? `<p class="nkalan">İlk QR'ı okutunca tur başlar.</p>` : ""; })()}
     <button class="tr-tum" data-act="nAdlar">${S.nAdlar ? "Nokta adlarını gizle" : "Nokta adlarını göster"}</button>

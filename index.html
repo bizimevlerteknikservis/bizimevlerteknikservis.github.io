@@ -2603,10 +2603,10 @@ async function syPdf(html, ad){
 const SKR = {f:null, mesgul:false};
 const KUR_TUR = {site:"Konut sitesi", fabrika:"Fabrika", plaza:"Plaza / iş merkezi", tesis:"Tesis / kampüs"};
 function kurForm(){ if (!SKR.f) SKR.f = {...SITE, bloklar: SITE.bloklar.join(", "), hidroforCift: (SITE.hidroforCift||[]).map(p => p.join("-")).join(", "),
-  noktalar: (SITE.noktalar||[]).map(n => n.ad).join("\n"), vardiya: (SITE.vardiya||[]).map(v => `${v.ad}: ${(v.kisiler||[]).map(k => k[0] + (k[1] ? " *" : "")).join(", ")}`).join("\n")}; return SKR.f; }
+  noktalar: (SITE.noktalar||[]).map(n => n.ad).join("\n"), koord: SITE.lat && SITE.lng ? `${SITE.lat}, ${SITE.lng}` : "", vardiya: (SITE.vardiya||[]).map(v => `${v.ad}: ${(v.kisiler||[]).map(k => k[0] + (k[1] ? " *" : "")).join(", ")}`).join("\n")}; return SKR.f; }
 const kurKod = () => Array.from({length:4}, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random()*31)]).join("");
 function kurSync(){ const f = SKR.f; if (!f) return;
-  ["kisa","tam","konum","tur","bloklar","asansorSayi","asansorFirma","acilTelefon","teknisyenAd","mudurAd","hidroforCift","noktalar","vardiya"].forEach(k => { const el = document.getElementById("kr_" + k); if (el) f[k] = el.value; }); }
+  ["kisa","tam","konum","tur","bloklar","asansorSayi","asansorFirma","acilTelefon","teknisyenAd","mudurAd","hidroforCift","noktalar","vardiya","koord"].forEach(k => { const el = document.getElementById("kr_" + k); if (el) f[k] = el.value; }); }
 function vKurulum(){
   if (!store.isTech()) return `<section class="card"><p class="hint" style="margin:0">Site kurulumunu yalnızca teknisyen değiştirebilir.</p></section>`;
   const f = kurForm(), bl = String(f.bloklar||"").split(/[,\s]+/).filter(Boolean);
@@ -2647,6 +2647,7 @@ function vKurulum(){
       <div style="height:140px;border-radius:14px;background:#0a1f44 url('${esc(f.harita||"harita-hd.jpg")}') center/cover;margin-bottom:10px"></div>
       <label class="cta ghost" style="display:block;text-align:center;cursor:pointer">📷 Fotoğraf seç<input type="file" accept="image/*" data-act="kurFoto" hidden></label>
       <p class="hint" style="margin:8px 0 0">Kontrol merkezinde ve ana sayfada görünür. Google Haritalar uydu görüntüsünün ekran görüntüsü de olur.</p>
+      <label class="f" style="margin-top:10px">Konum (enlem, boylam) <small>3D harita için · Google Haritalar'da yere basılı tutup kopyalayın</small><input id="kr_koord" value="${esc(f.koord||"")}" placeholder="41.0620, 28.7037" inputmode="decimal"></label>
     </section>
     ${f.hata ? `<p class="t-uyari kirmizi">${esc(f.hata)}</p>` : ""}
     <button class="cta" data-act="kurKaydet" ${SKR.mesgul ? "disabled" : ""}>${SKR.mesgul ? "Kaydediliyor…" : "Kaydet ve uygula"}</button>
@@ -2668,6 +2669,7 @@ async function kurAksiyon(act){
       noktalar: String(f.noktalar||"").split("\n").map(x => x.trim()).filter(Boolean).map((ad, i) => { const e = (SITE.noktalar||[])[i]; return {id: e ? e.id : "n" + String(i+1).padStart(2,"0"), no: i + 1, ad, k: e ? e.k : kurKod()}; }),
       vardiya: String(f.vardiya||"").split("\n").map(x => x.trim()).filter(Boolean).map(x => { const [ad, ...r] = x.split(":"); const kis = r.join(":").split(",").map(y => y.trim()).filter(Boolean).map(y => /\*$/.test(y) ? [y.replace(/\s*\*$/, ""), 1] : [y]); return {ad: ad.trim(), kisiler: kis}; }).filter(v => v.ad && v.kisiler.length)};
     if (!v.noktalar.length){ f.hata = "En az bir devriye noktası yazın"; render(); return; }
+    if (String(f.koord||"").trim()){ const [la, lo] = String(f.koord).split(",").map(x => +x.trim()); if (!(Math.abs(la) <= 90 && Math.abs(lo) <= 180 && la && lo)){ f.hata = "Konumu \"41.0620, 28.7037\" gibi yazın"; render(); return; } v.lat = la; v.lng = lo; }
     SKR.mesgul = true; f.hata = ""; render();
     try { await store.kurulumYaz(v); localStorage.setItem("site-kurulum", JSON.stringify(v)); toast("✓ Kaydedildi, uygulanıyor…"); setTimeout(() => { location.hash = "#panel"; location.reload(); }, 700); }
     catch(e){ SKR.mesgul = false; f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); render(); }

@@ -516,7 +516,7 @@ async function havaOlcum(ctx) {
   const anahtar = new Request("https://bizimevler-hava.local/metar-v1");
   const onbellek = caches.default;
   const eski = await onbellek.match(anahtar); if (eski) return eski.json();
-  const r = await fetch("https://aviationweather.gov/api/data/metar?ids=LTBA,LTFM&format=json&hours=3", { headers: { "user-agent": "Bizimevler1-site/1.0" } });
+  const r = await fetch("https://aviationweather.gov/api/data/metar?ids=LTBA,LTFM&format=json&hours=3", { headers: { "user-agent": "site-yonetim/1.0" } });
   if (!r.ok) throw new Error("metar " + r.status);
   const L = await r.json();
   const sec = id => (Array.isArray(L) ? L : []).filter(x => x.icaoId === id && x.temp != null).sort((a, b) => (b.obsTime || 0) - (a.obsTime || 0))[0];
@@ -631,7 +631,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.3: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response((env.SITE_AD ? env.SITE_AD + " · " : "") + "Bildirim postacısı çalışıyor ✓ (sürüm 5.3: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
