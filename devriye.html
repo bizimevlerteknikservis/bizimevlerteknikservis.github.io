@@ -5489,7 +5489,7 @@ function vPanel(){
       <p class="hint" style="margin-top:12px"><b>🏢 Tesis takibe de girebilenler</b> · Bu e-postalar ayrıca <b>Tesis takip</b> sayfasına girip asansör, jeneratör, hidrofor ve kesinti kaydı yapabilir. (Daire arızalarını yine göremezler.)</p>
       <textarea id="rolTesis" rows="2" placeholder="ali@ornek.com">${esc(S.rolTesisTaslak ?? (S.rolTesis||[]).join("\n"))}</textarea>
       <button class="cta ghost" data-act="rolKaydet" style="margin-top:8px" ${S.rolYuk === "ok" ? "" : "disabled"}>Kaydet</button>
-      <p class="hint">Sonra Firebase → Authentication → <b>Add user</b> ile bu e-postalara birer şifre tanımlayın.</p></details>
+      <p class="hint">Kişi giriş ekranındaki <b>“Hesabım yok, oluştur”</b> ile kendi şifresini belirler; istek size gelir. İsterseniz Firebase → Authentication → <b>Add user</b> ile siz de açabilirsiniz.</p></details>
     ${kodPanel()}`);
   return `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0;font:600 22px/1.2 var(--display)">İş paneli</h2><button class="pill-btn cikis-btn" style="margin-left:auto" data-act="cikis"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Çıkış yap</button></div>
   <div class="hizli-menu">
@@ -5521,7 +5521,7 @@ function vPanel(){
       <p class="hint" style="margin-top:12px"><b>🏢 Tesis takibe de girebilenler</b> · Bu e-postalar ayrıca <b>Tesis takip</b> sayfasına girip asansör, jeneratör, hidrofor ve kesinti kaydı yapabilir. (Daire arızalarını yine göremezler.)</p>
       <textarea id="rolTesis" rows="2" placeholder="ali@ornek.com">${esc(S.rolTesisTaslak ?? (S.rolTesis||[]).join("\n"))}</textarea>
       <button class="cta ghost" data-act="rolKaydet" style="margin-top:8px" ${S.rolYuk === "ok" ? "" : "disabled"}>Kaydet</button>
-      <p class="hint">Sonra Firebase → Authentication → <b>Add user</b> ile bu e-postalara birer şifre tanımlayın.</p></details>
+      <p class="hint">Kişi giriş ekranındaki <b>“Hesabım yok, oluştur”</b> ile kendi şifresini belirler; istek size gelir. İsterseniz Firebase → Authentication → <b>Add user</b> ile siz de açabilirsiniz.</p></details>
     ${kodPanel()}
     <a class="cta ghost" href="#calisma" style="display:block;text-align:center;text-decoration:none;margin-top:14px">📅 Temizlik hafta sonu çalışma listesi</a>`;
 }
@@ -7084,6 +7084,7 @@ document.addEventListener("click", async e => {
       if (S.rolYuk !== "ok"){ toast("Yetki listesi henüz yüklenmedi, birazdan tekrar deneyin"); return; }
       const L = [...new Set([...(S.roller||[]), em])], TL = v === "tesis" ? [...new Set([...(S.rolTesis||[]), em])] : (S.rolTesis||[]);
       try { await store.setRoller({yonetim: L, tesis: TL}); S.roller = L; S.rolTesis = TL; S.rolTaslak = undefined; S.rolTesisTaslak = undefined;
+        { const a1 = $("#rolListe"), a2 = $("#rolTesis"); if (a1) a1.value = L.join("\n"); if (a2) a2.value = TL.join("\n"); }   // açık kutular eski haliyle kalıp listeyi silmesin
         for (const y of KI.liste.filter(y => y.durum === "bekliyor" && istekEposta(y) === em)) await store.kayitIstekGuncelle(y.id, {durum:"onaylandi", onayTs: Date.now()});
         toast(`✓ ${em} · ${v === "tesis" ? "Kontrol Merkezi + Tesis" : "Kontrol Merkezi"} açıldı`); render(); }
       catch(err){ console.error(err); toast("Kaydedilemedi: " + (err.code || "")); }
