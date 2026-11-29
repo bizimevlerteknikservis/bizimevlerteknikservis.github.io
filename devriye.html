@@ -1205,74 +1205,34 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   <button id="scanTekrar" class="scan-b" hidden onclick="taramaKapat(true);taramaAc()" style="position:absolute;left:50%;top:58%;transform:translateX(-50%)">🔄 Tekrar dene</button>
 </div>
 
+<script src="musteri.js"></script>
+<script src="site-kurulum.js"></script>
 <script>
 /* =========================================================
    AYARLAR — yalnızca bu bölümü düzenlemeniz yeterli
    ========================================================= */
 const AYAR = {
-  siteAdi: "Bizimevler 1 Teknik Servis",   // sekme başlığı ve mesajlarda
-  ustYazi: "Bizimevler 1 Sitesi",          // başlığın üstündeki küçük yazı
+  siteAdi: SITE.kisa + " Teknik Servis",   // sekme başlığı ve mesajlarda
+  ustYazi: SITE.tam,          // başlığın üstündeki küçük yazı
   baslik: "Teknik Servis",                 // büyük başlık
-  bloklar: ["A1","A2","A3","A4","A5","A6","A7",
-            "B2","B3","B4","B5","B6",
-            "C1","C2","C3","C4",
-            "D1","D2","D3","D4",
-            "F1","F2"],
+  bloklar: SITE.bloklar,
   saatler: ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00", "16:00", "17:00"],
   kapaliGunler: [0],            // 0 = Pazar, 6 = Cumartesi
-  acilTelefon: "0212 405 10 12",   // acil durumlar için WhatsApp numarası
+  acilTelefon: SITE.acilTelefon,   // acil durumlar için WhatsApp numarası
   demoPin: "1234",              // demo modunda teknisyen paneli PIN'i
-  teknisyenEpostalari: ["teknisyenzeynel91@gmail.com"],  // Firebase'de teknisyen hesabı
-  teknisyenAd: "Zeynel Sarı",
-  vapid: "BBAd4z3re49GlXKtq50ai2EcUMrleMh0ApjueNziDqIl6CzxPj-qJFndjEPk7TH-ceaeVp9DZDI5HWK9_f_Uu_I",                    // telefon bildirimi: Firebase → Proje ayarları → Cloud Messaging → Web Push sertifikası (ortak anahtar)
+  teknisyenEpostalari: MUSTERI.teknisyenEpostalari || [],  // Firebase'de teknisyen hesabı
+  teknisyenAd: SITE.teknisyenAd,
+  vapid: MUSTERI.vapid || "",                    // telefon bildirimi: Firebase → Proje ayarları → Cloud Messaging → Web Push sertifikası (ortak anahtar)
   halisahaCanli: false,   // halı saha kartı kurulup postacı güncellenince true yapılır (o zamana kadar örnek ekran)
   halisahaHerkes: false,  // false: halı saha yalnızca teknisyende; true: güvenlik, müdür, yönetim de açıp kapatır
-  bildirimSunucu: "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev",           // bildirim postacısı (Cloudflare Worker) adresi: https://….workers.dev
+  bildirimSunucu: MUSTERI.bildirimSunucu || "",           // bildirim postacısı (Cloudflare Worker) adresi: https://….workers.dev
   // Firebase'den kopyaladığınız firebaseConfig nesnesini null yerine yapıştırın:
   // Yeni arıza bildirimi (Telegram)
   telegram: { sunucu: true },  /* bot şifresi sitede değil: mesajlar postacı (Cloudflare) üzerinden gider */
-  firebase: {
-    apiKey: "AIzaSyAAtGK76Oanri1T9nCK4bm6dDJCLVzWp5c",
-    authDomain: "bizimevler-teknik-servis.firebaseapp.com",
-    projectId: "bizimevler-teknik-servis",
-    storageBucket: "bizimevler-teknik-servis.firebasestorage.app",
-    messagingSenderId: "947168663247",
-    appId: "1:947168663247:web:de355a52058ff2ce4109ba"
-  }
+  firebase: MUSTERI.firebase || null
 };
 /* ========================================================= */
 
-/* SİTE KURULUMU — başka bir siteye/tesise kurarken değişen bilgiler.
-   Teknisyen "Ayarlar → Site kurulumu" ekranından değiştirir; veritabanına (kurulum/site) yazılır.
-   Sayfa açılırken son kaydedilen hali telefondan okunur, böylece ekranlar bekletmeden doğru adla açılır. */
-const SITE_VARSAYILAN = {
-  kisa: "Bizimevler 1",           // kısa ad: başlıklarda, mesajlarda
-  tam: "Bizimevler 1 Sitesi",     // resmi ad: raporlarda
-  konum: "Avcılar",               // ilçe / semt
-  tur: "site",                    // site · fabrika · plaza · tesis
-  bloklar: AYAR.bloklar,
-  asansorSayi: 2,                 // blok başına asansör
-  hidroforCift: [["C1","C2"],["C3","C4"],["D1","D2"],["D3","D4"],["F1","F2"]],  // ortak hidroforu olan blok çiftleri
-  asansorFirma: "Omak",           // asansör bakım firması
-  harita: "harita-hd.jpg",        // kuşbakışı fotoğraf (kontrol merkezi ve ana sayfa)
-  acilTelefon: AYAR.acilTelefon,
-  teknisyenAd: AYAR.teknisyenAd
-};
-const SITE = {...SITE_VARSAYILAN};
-function siteUygula(k){
-  if (!k || typeof k !== "object") return;
-  const temiz = v => typeof v === "string" ? v.trim() : v;
-  ["kisa","tam","konum","tur","asansorFirma","harita","acilTelefon","teknisyenAd"].forEach(a => { if (temiz(k[a])) SITE[a] = temiz(k[a]); });
-  if (Array.isArray(k.bloklar) && k.bloklar.filter(Boolean).length) SITE.bloklar = k.bloklar.map(b => String(b).trim().toUpperCase()).filter(Boolean);
-  if (Array.isArray(k.hidroforCift)) SITE.hidroforCift = k.hidroforCift;
-  if (+k.asansorSayi >= 0 && +k.asansorSayi <= 8) SITE.asansorSayi = +k.asansorSayi;
-  AYAR.siteAdi = SITE.kisa + " Teknik Servis"; AYAR.ustYazi = SITE.tam; AYAR.bloklar = SITE.bloklar;
-  AYAR.acilTelefon = SITE.acilTelefon; AYAR.teknisyenAd = SITE.teknisyenAd;
-  if (SITE.harita && SITE.harita !== "harita-hd.jpg") document.documentElement.style.setProperty("--harita", `url("${SITE.harita.replace(/"/g, "")}")`);
-}
-const BUYUK = t => String(t || "").toLocaleUpperCase("tr-TR");
-const dosyaOnek = () => (SITE.kisa || "site").toLocaleLowerCase("tr-TR").replace(/[çğıöşü]/g, c => ({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u"})[c]).replace(/[^a-z0-9]+/g, "") || "site";
-try { siteUygula(JSON.parse(localStorage.getItem("site-kurulum") || "null")); } catch(e){}
 
 const KATEGORI = [
   {id:"elektrik", ad:"Elektrik", ic:'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'},
@@ -1343,36 +1303,9 @@ const ALANLAR = ["Otopark","Bahçe / peyzaj","Çocuk parkı","Yüzme havuzu","Sp
 const KATLAR = ["Bodrum -2","Bodrum -1","Zemin kat", ...Array.from({length:30},(_,i)=>`${i+1}. kat`), "Çatı"];
 /* ===== Güvenlik devriyesi ===== */
 /* QR içeriği: <site>/#d-<no>-<k>. k, kartın elle uydurulmasını zorlaştıran kısa koddur. */
-const DEV_NOKTA = [
-  {id:"n01", no:1, ad:"A1 Basket Sahası Köşesi", k:"fa5e"},
-  {id:"n02", no:2, ad:"A1 – Final Arası Tel Örgü", k:"n8x8"},
-  {id:"n03", no:3, ad:"A2 Önü Büyük Aydınlatma Direği", k:"arct"},
-  {id:"n04", no:4, ad:"Boy Turnike Yanı Tel Örgü", k:"edbp"},
-  {id:"n05", no:5, ad:"A3 Arkası Tel Örgü", k:"budw"},
-  {id:"n06", no:6, ad:"A4 Arkası Kamera Direği", k:"kak7"},
-  {id:"n07", no:7, ad:"A4 Önü Otopark Kepengi", k:"saxy"},
-  {id:"n08", no:8, ad:"C4 Arkası Kamelya", k:"26yk"},
-  {id:"n09", no:9, ad:"Mescit Camı", k:"tz9q"},
-  {id:"n10", no:10, ad:"F1 Arkası Kamelya", k:"j4bs"},
-  {id:"n11", no:11, ad:"F2 Karşısı Demir Kapı", k:"63pm"},
-  {id:"n12", no:12, ad:"F1 Önü Büyük Aydınlatma", k:"y2ke"},
-  {id:"n13", no:13, ad:"F1 – C2 Arası Küçük Direk", k:"4f76"},
-  {id:"n14", no:14, ad:"C1 – C4 Arası Küçük Direk", k:"7cns"},
-  {id:"n15", no:15, ad:"Trafo Bölgesi", k:"348p"},
-  {id:"n16", no:16, ad:"B3 Karşısı Büyük Aydınlatma", k:"j4pm"},
-  {id:"n17", no:17, ad:"B3 – B4 Arası Küçük Direk", k:"tbtr"},
-  {id:"n18", no:18, ad:"B6 Arkası Küçük Direk", k:"y2qn"},
-  {id:"n19", no:19, ad:"B6 Önü Büyük Direk", k:"urdk"},
-  {id:"n20", no:20, ad:"Kuaför Merdiveni Büyük Direk", k:"5jaa"},
-  {id:"n21", no:21, ad:"D3 Arkası Park Yapılamaz Tabelası", k:"2fzf"}
-];
+const DEV_NOKTA = SITE.noktalar.map((n, i) => ({id: n.id, no: +n.no || i + 1, ad: n.ad, k: n.k}));
 const DEV_N = Object.fromEntries(DEV_NOKTA.map(n=>[n.id,n]));
-const VARDIYA = [
-  {ad:"1. Vardiya", kisiler:[["Rüstem Eryüksel",1],["Ali Vesek"],["Tayfun Özdemir"],["Erkan Bavkir"]]},
-  {ad:"2. Vardiya", kisiler:[["Yakup Erol",1],["Cihan Yıldırım"],["Serkan Çinibulak"],["Mehmet Ünal"]]},
-  {ad:"3. Vardiya", kisiler:[["Nejdet Baydemir",1],["Yalçın Akyol"],["Berke Dursun Tuncer"],["Yusuf Nazlım"]]},
-  {ad:"Joker", kisiler:[["Eray Polat"]]}
-];
+const VARDIYA = SITE.vardiya;
 const SORUN_HAZIR = ["Kapı açık bulundu","Lamba yanmıyor","Şüpheli kişi / araç","Hasar / kırık var","Su kaçağı","Tel örgü hasarlı"];
 const DURUM = {bekliyor:"Alındı", onaylandi:"İlgileniliyor", tamamlandi:"Tamamlandı", iptal:"İptal"};
 const GUN = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
@@ -1794,13 +1727,9 @@ function FirebaseStore(cfg){
    UYGULAMA
    ========================================================= */
 const store = AYAR.firebase ? FirebaseStore(AYAR.firebase) : DemoStore();
-/* Site kurulumu veritabanından okunur; telefondaki kopyadan farklıysa kaydedilir ve sayfa bir kez yenilenir */
+/* Site kurulumu veritabanından okunur; başka telefondan değiştirildiyse kopya yenilenir */
 (async () => { try {
-  const k = await store.kurulumOku(); if (!k) return;
-  const eski = localStorage.getItem("site-kurulum"), yeni = JSON.stringify(k);
-  if (eski === yeni) return;
-  localStorage.setItem("site-kurulum", yeni);
-  if (!sessionStorage.getItem("site-kurulum-yenilendi")){ sessionStorage.setItem("site-kurulum-yenilendi", "1"); location.reload(); }
+  siteKurulumKontrol(await store.kurulumOku());
 } catch(e){ console.warn("site kurulumu okunamadı", e && (e.code || e.message)); } })();
 const kayitli = yerel("site-servis-iletisim") || {};
 const pKayit = yerel("site-servis-personel") || {};
@@ -2673,9 +2602,11 @@ async function syPdf(html, ad){
 /* ===================== Site kurulumu (başka siteye/tesise kurulum) ===================== */
 const SKR = {f:null, mesgul:false};
 const KUR_TUR = {site:"Konut sitesi", fabrika:"Fabrika", plaza:"Plaza / iş merkezi", tesis:"Tesis / kampüs"};
-function kurForm(){ if (!SKR.f) SKR.f = {...SITE, bloklar: SITE.bloklar.join(", "), hidroforCift: (SITE.hidroforCift||[]).map(p => p.join("-")).join(", ")}; return SKR.f; }
+function kurForm(){ if (!SKR.f) SKR.f = {...SITE, bloklar: SITE.bloklar.join(", "), hidroforCift: (SITE.hidroforCift||[]).map(p => p.join("-")).join(", "),
+  noktalar: (SITE.noktalar||[]).map(n => n.ad).join("\n"), vardiya: (SITE.vardiya||[]).map(v => `${v.ad}: ${(v.kisiler||[]).map(k => k[0] + (k[1] ? " *" : "")).join(", ")}`).join("\n")}; return SKR.f; }
+const kurKod = () => Array.from({length:4}, () => "abcdefghjkmnpqrstuvwxyz23456789"[Math.floor(Math.random()*31)]).join("");
 function kurSync(){ const f = SKR.f; if (!f) return;
-  ["kisa","tam","konum","tur","bloklar","asansorSayi","asansorFirma","acilTelefon","teknisyenAd","hidroforCift"].forEach(k => { const el = document.getElementById("kr_" + k); if (el) f[k] = el.value; }); }
+  ["kisa","tam","konum","tur","bloklar","asansorSayi","asansorFirma","acilTelefon","teknisyenAd","mudurAd","hidroforCift","noktalar","vardiya"].forEach(k => { const el = document.getElementById("kr_" + k); if (el) f[k] = el.value; }); }
 function vKurulum(){
   if (!store.isTech()) return `<section class="card"><p class="hint" style="margin:0">Site kurulumunu yalnızca teknisyen değiştirebilir.</p></section>`;
   const f = kurForm(), bl = String(f.bloklar||"").split(/[,\s]+/).filter(Boolean);
@@ -2700,6 +2631,16 @@ function vKurulum(){
       <h3 style="margin:0 0 8px">İletişim</h3>
       <div class="grid2"><label class="f">Acil durum telefonu<input id="kr_acilTelefon" type="tel" value="${esc(f.acilTelefon||"")}"></label>
         <label class="f">Teknik sorumlu adı<input id="kr_teknisyenAd" value="${esc(f.teknisyenAd||"")}"></label></div>
+      <label class="f">Müdür / onay veren <small>puantajı kesinleştiren</small><input id="kr_mudurAd" value="${esc(f.mudurAd||"")}"></label>
+    </section>
+    <section class="card">
+      <h3 style="margin:0 0 8px">Devriye noktaları</h3>
+      <label class="f">Her satıra bir nokta <small>sıra = QR kart numarası</small><textarea id="kr_noktalar" rows="8" placeholder="Ana giriş kapısı&#10;Otopark girişi">${esc(f.noktalar||"")}</textarea></label>
+      <p class="hint" style="margin:-4px 0 0">Adı değiştirmek kartı geçersiz yapmaz. Yeni eklenen noktalar için QR kartlarını Devriye → "QR kartlarını yazdır"dan basın.</p>
+    </section>
+    <section class="card">
+      <h3 style="margin:0 0 8px">Güvenlik vardiyaları</h3>
+      <label class="f">Her satıra bir vardiya <small>amirin yanına * koyun</small><textarea id="kr_vardiya" rows="4" placeholder="1. Vardiya: Ahmet Yılmaz *, Mehmet Kaya">${esc(f.vardiya||"")}</textarea></label>
     </section>
     <section class="card">
       <h3 style="margin:0 0 8px">Kuşbakışı fotoğraf</h3>
@@ -2723,7 +2664,10 @@ async function kurAksiyon(act){
     const yanlis = cift.flat().filter(b => !bloklar.includes(b)); if (yanlis.length){ f.hata = `Hidrofor çiftinde olmayan blok: ${yanlis.join(", ")}`; render(); return; }
     const v = {kisa, tam: String(f.tam||"").trim() || kisa, konum: String(f.konum||"").trim(), tur: f.tur || "site", bloklar, asansorSayi: as,
       asansorFirma: String(f.asansorFirma||"").trim() || "Asansör firması", acilTelefon: String(f.acilTelefon||"").trim(), teknisyenAd: String(f.teknisyenAd||"").trim() || "Teknisyen",
-      hidroforCift: cift, harita: f.harita || "harita-hd.jpg"};
+      hidroforCift: cift, harita: f.harita || "harita-hd.jpg", haritaW: +f.haritaW || SITE.haritaW, haritaH: +f.haritaH || SITE.haritaH, mudurAd: String(f.mudurAd||"").trim() || "Müdür",
+      noktalar: String(f.noktalar||"").split("\n").map(x => x.trim()).filter(Boolean).map((ad, i) => { const e = (SITE.noktalar||[])[i]; return {id: e ? e.id : "n" + String(i+1).padStart(2,"0"), no: i + 1, ad, k: e ? e.k : kurKod()}; }),
+      vardiya: String(f.vardiya||"").split("\n").map(x => x.trim()).filter(Boolean).map(x => { const [ad, ...r] = x.split(":"); const kis = r.join(":").split(",").map(y => y.trim()).filter(Boolean).map(y => /\*$/.test(y) ? [y.replace(/\s*\*$/, ""), 1] : [y]); return {ad: ad.trim(), kisiler: kis}; }).filter(v => v.ad && v.kisiler.length)};
+    if (!v.noktalar.length){ f.hata = "En az bir devriye noktası yazın"; render(); return; }
     SKR.mesgul = true; f.hata = ""; render();
     try { await store.kurulumYaz(v); localStorage.setItem("site-kurulum", JSON.stringify(v)); toast("✓ Kaydedildi, uygulanıyor…"); setTimeout(() => { location.hash = "#panel"; location.reload(); }, 700); }
     catch(e){ SKR.mesgul = false; f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); render(); }
@@ -2731,7 +2675,9 @@ async function kurAksiyon(act){
 }
 document.addEventListener("change", async e => {
   const el = e.target; if (!el || el.dataset.act !== "kurFoto" || !el.files || !el.files[0]) return;
-  kurSync(); try { SKR.f.harita = await fotoKucult(el.files[0]); toast("Fotoğraf hazır · Kaydet'e basın"); } catch(err){ toast("Fotoğraf açılamadı"); } render();
+  kurSync(); try { const d = await fotoKucult(el.files[0]); SKR.f.harita = d;
+    await new Promise(ok => { const im = new Image(); im.onload = () => { SKR.f.haritaW = im.naturalWidth; SKR.f.haritaH = im.naturalHeight; ok(); }; im.onerror = ok; im.src = d; });
+    toast("Fotoğraf hazır · Kaydet'e basın"); } catch(err){ toast("Fotoğraf açılamadı"); } render();
 });
 async function syAksiyon(act, id){
   sySync(); const ay = SY.ay || syAyBugun();
