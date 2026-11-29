@@ -436,6 +436,10 @@ label.f.note-l{display:block;margin-top:4px}
 .kuyruk{background:#fff7e6;border:1px solid #f5d6a1;color:#7a4a05;border-radius:12px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 .turnum{font-style:normal;margin-left:auto;font:700 16px var(--mono);color:var(--accent)}
 .nlist{display:grid;gap:6px}
+.ngrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:4px 0 10px}
+.ngrid span{aspect-ratio:1;display:grid;place-items:center;border-radius:12px;background:var(--sunk);color:var(--muted);font:700 15px var(--mono);border:1px solid var(--line)}
+.ngrid span.on{background:#22a861;border-color:#22a861;color:#fff;box-shadow:0 6px 14px -8px rgba(34,168,97,.9)}
+.nkalan{margin:0 0 10px;font-size:14px;color:var(--muted)}.nkalan b{color:var(--ink)}
 .nrow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:10px;background:var(--sunk);font-size:14px}
 .nrow i{font-style:normal;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#d4dee8;color:var(--muted);font:700 12px var(--mono)}
 .nrow em{font-style:normal;font:600 12.5px var(--mono);color:#1c7a43}
@@ -1889,6 +1893,7 @@ function kurBanner(ad){
   return `<button class="kur-btn" data-act="kur" ${renk?`style="background:${renk}"`:""}>📲 <b>${ad}</b> uygulamasını telefona yükle<small>Bir kez dokunun, ana ekranda simgesi çıkar · arıza bildirmek tek dokunuş</small></button>`;
 }
 /* Hangi uygulamanın içindeyiz? (aynı sayfa birden fazla uygulamada açılabiliyor) */
+try { S.menuTum = localStorage.getItem("bz1-menu-tum") === "1"; } catch(_){}
 const appDosya = () => (location.pathname.split("/").pop() || "index.html");
 const appAdi = vars => ({"devriye.html":"B1 Devriye","teknik.html":"B1 Teknik","personel.html":"B1 Personel"})[appDosya()] || vars;
 /* Personel bildirimi gerçekten o kişiden mi? (kod + aynı telefondan gelen diğer bildirimler) */
@@ -4159,7 +4164,8 @@ function vDashGovde(tech, tiles, son, isler, ayar, yeni){
   return `
     <section class="d-kart islem-kart">
       <div class="d-bas"><h2>İşlem Menüsü</h2>${tech ? `<a class="d-link" href="#panel" data-act="dFiltre" data-v="acik">Arıza listesi ${ic("sag")}</a>` : ""}</div>
-      <div class="d-grid">${tiles.join("")}</div>
+      <div class="d-grid">${(MASA.matches || S.menuTum || tiles.length <= 9 ? tiles : tiles.slice(0, 9)).join("")}</div>
+      ${!MASA.matches && tiles.length > 9 ? `<button class="tr-tum" data-act="menuTum">${S.menuTum ? "Daha az göster" : `Tüm işlemler (${tiles.length - 9} tane daha)`}</button>` : ""}
     </section>
     ${malzemeKart()}
     ${tech ? "" : pBildirimlerKart()}
@@ -4850,12 +4856,14 @@ function vDevriyeIc(){
   ${izinGuvenlik(d.kim.ad)}
   ${vardiyaKart(d.kim)}
   <button class="scan-btn" data-act="dTara"><svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>QR Okut</button>
-  <p class="hint" style="text-align:center;margin:8px 0 14px">Telefonun kendi kamerasıyla okutursanız da kaydedilir.</p>
+  <p class="hint" style="text-align:center;margin:8px 0 14px">Telefonun kendi kamerasıyla da okutabilirsiniz.</p>
   ${!navigator.onLine ? `<p class="kuyruk">📵 İnternet yok. Okutmaya devam edin, hepsi telefonda saklanıyor ve internet gelince kendiliğinden gönderilecek.</p>` : ""}
   ${kuyruk ? `<p class="kuyruk">📶 ${kuyruk} okutma henüz gönderilmedi, otomatik tekrar denenecek.${S.d.hata?`<br><b>${esc(S.d.hata)}</b>`:""}</p>` : ""}
   <section class="step"><h2><span>🔁</span>Bu tur <em class="turnum">${Object.keys(tur).length}/21</em></h2>
-    <p class="hint">Bu turda okuttuğunuz noktalar yeşil. Tur ilk QR'la başlar, ${DEV_NOKTA.length} nokta bitince liste sıfırlanır.</p>
-    <div class="nlist">${DEV_NOKTA.map(n=>`<div class="nrow${tur[n.id]?" on":""}"><i>${n.no}</i><span>${esc(n.ad)}</span><em>${tur[n.id]?saatStr(tur[n.id]):""}</em></div>`).join("")}</div>
+    <div class="ngrid">${DEV_NOKTA.map(n=>`<span class="${tur[n.id]?"on":""}" title="${esc(n.ad)}">${n.no}</span>`).join("")}</div>
+    ${(() => { const kalan = DEV_NOKTA.filter(n=>!tur[n.id]); return kalan.length && Object.keys(tur).length ? `<p class="nkalan">Kalan ${kalan.length} nokta · sıradaki: <b>${kalan[0].no}. ${esc(kalan[0].ad)}</b></p>` : !Object.keys(tur).length ? `<p class="nkalan">İlk QR'ı okutunca tur başlar.</p>` : ""; })()}
+    <button class="tr-tum" data-act="nAdlar">${S.nAdlar ? "Nokta adlarını gizle" : "Nokta adlarını göster"}</button>
+    ${S.nAdlar ? `<div class="nlist" style="margin-top:8px">${DEV_NOKTA.map(n=>`<div class="nrow${tur[n.id]?" on":""}"><i>${n.no}</i><span>${esc(n.ad)}</span><em>${tur[n.id]?saatStr(tur[n.id]):""}</em></div>`).join("")}</div>` : ""}
   </section>
 
   <section class="step"><h2><span>⚡</span>Elektrik kesintisi</h2>
@@ -5303,7 +5311,6 @@ function vPanel(){
   AM_SON = gruplar;
   const sayac = (k, renk, n, t) => `<button class="pn-sy ${renk}" data-act="filtre" data-v="${k}" aria-pressed="${S.filter===k}"><b>${n}</b><span>${t}</span></button>`;
   if (!S.panelEski) return vDash(`
-    <div class="pn-sayac">${sayac("yeni","mavi",all.filter(a=>a.status==="bekliyor").length,"Yeni")}${sayac("isleniyor","mor",all.filter(a=>a.status==="onaylandi").length,"İlgilenilen")}${sayac("tamam","yesil",bugunBiten,"Bugün biten")}</div>
     <div class="filters pn-filtre">${Object.keys(ad).map(k=>`<button class="pill-btn" data-act="filtre" data-v="${k}" aria-current="${S.filter===k}">${ad[k]}</button>`).join("")}</div>
     ${list.length ? gruplar.map(g=>`<div class="group-h">${esc(g.b)} <span class="pn-gs">${g.l.length}</span></div><div class="pn-liste">${g.l.map(fisPanel).join("")}</div>`).join("")
       : `<div class="empty"><strong>Bu filtrede iş yok</strong>Sakinler arıza bildirdikçe burada görünür.</div>`}`, `
@@ -7013,6 +7020,8 @@ document.addEventListener("click", async e => {
     }
     else if (act==="filtre"){ syncForm(); S.filter = v; render(); }
     else if (act==="trTum"){ S.trAcik = !S.trAcik; render(); }
+    else if (act==="menuTum"){ S.menuTum = !S.menuTum; try { localStorage.setItem("bz1-menu-tum", S.menuTum ? "1" : "0"); } catch(_){} render(); }
+    else if (act==="nAdlar"){ S.nAdlar = !S.nAdlar; render(); }
     else if (act==="amDetay"){ syncForm(); S.amDetay = id; S.armed = null; render(); }
     else if (act==="amKapat"){ if (e.target.closest(".am-sh") && !e.target.closest(".am-kapat")) return; syncForm(); S.amDetay = null; S.armed = null; render(); }
     else if (act==="durum"){ syncForm(); const a = find(S.all); const patch = {status: v}; try { localStorage.setItem("bz1-son-islem", JSON.stringify({id, ts:Date.now()})); } catch(e){} if (v==="tamamlandi") patch.completedAt = Date.now(); if (v==="onaylandi") patch.onayTs = Date.now(); if (S.notes[id] !== undefined && String(S.notes[id]).trim() !== String(a.note||"").trim()) patch.note = S.notes[id];
