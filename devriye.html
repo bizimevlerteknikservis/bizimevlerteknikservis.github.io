@@ -1754,7 +1754,7 @@ function FirebaseStore(cfg){
     /* Personel kayıt isteği: kişi kendisi gönderir, teknisyen onaylayınca kod istek belgesine yazılır */
     async kayitIstekGonder(v){ await ready; const r = fs.doc(fs.collection(db,"kayitIstek")); await fs.setDoc(r, {...v, uid: auth.currentUser ? auth.currentUser.uid : "", durum:"bekliyor", ts: Date.now()}); return r.id; },
     kayitIstekDinle(id, cb){ let un = () => {}, dur = false; ready.then(() => { if (!dur) un = fs.onSnapshot(fs.doc(db,"kayitIstek",id), d => cb(d.exists() ? d.data() : null), e => { console.warn("kayitIstek", e.code); }); }); return () => { dur = true; un(); }; },
-    kayitIstekleri(cb){ return fs.onSnapshot(fs.collection(db,"kayitIstek"), s => cb(s.docs.map(d => ({id:d.id, ...d.data()}))), e => { console.warn("kayitIstekleri", e.code); cb([]); }); },
+    kayitIstekleri(cb){ return fs.onSnapshot(fs.collection(db,"kayitIstek"), s => { KI.hata = ""; cb(s.docs.map(d => ({id:d.id, ...d.data()}))); }, e => { console.warn("kayitIstekleri", e.code); KI.hata = e.code || "hata"; cb([]); }); },
     async kayitIstekGuncelle(id, p){ await fs.setDoc(fs.doc(db,"kayitIstek",id), p, {merge:true}); },
     async deleteKod(id){ await fs.deleteDoc(fs.doc(db,"kod",id)); },
     async updateKod(id, p){ await fs.updateDoc(fs.doc(db,"kod",id), p); },
@@ -6702,13 +6702,14 @@ function kodPanel(){
              <button class="pill-btn cikis-btn" data-act="kodAktif" data-id="${k.id}" data-v="0">İşten ayrıldı · kapat</button>`}
       </div></div>`;
   const ist = KI.liste.filter(x => x.durum === "bekliyor").sort((a,b) => a.ts - b.ts);
-  return `${ist.length ? `<section class="card ki-kart"><h2>📥 Kayıt istekleri <span class="ts-say">${ist.length}</span></h2>
-      <p class="hint" style="margin:0 0 8px">Personel kendini kaydetti. Onaylayınca kodu otomatik oluşur ve kişinin telefonu kendiliğinden açılır.</p>
+  return `${!ist.length ? `<details class="card t-ayar" style="margin-top:14px"><summary><b>📥 Kayıt istekleri</b> · bekleyen yok</summary>
+      <p class="hint" style="margin:8px 0 0">Personel "Kodum yok, kayıt ol" ile, yönetim "Hesabım yok, oluştur" ile kendini kaydedince istek burada çıkar. Siz onaylayınca açılır.${KI.hata ? `<br><b style="color:#a3261b">⚠️ İstekler okunamadı (${esc(KI.hata)}). Firebase kurallarının yeni hali yayınlanmış mı?</b>` : ""}</p></details>` : `<section class="card ki-kart"><h2>📥 Kayıt istekleri <span class="ts-say">${ist.length}</span></h2>
+      <p class="hint" style="margin:0 0 8px">Kendini kaydeden kişiler. Onaylayınca personelin kodu otomatik oluşur; yönetim hesabının yetkisi açılır.</p>
       ${ist.map(x => x.gorev === HESAP_ISTEK ? `<div class="ki-satir"><div><b>${esc(x.ad)}</b><small>👔 Kendi hesabını açtı · ${tarihSaat(x.ts)} · Hangi ekranlar açılsın?</small></div>
         <div class="ki-b"><button class="pill-btn" data-act="kayitRed" data-id="${x.id}">Reddet</button><button class="pill-btn ki-onay" data-act="hesapOnay" data-v="yonetim" data-id="${x.id}">✓ Kontrol Merkezi</button><button class="pill-btn ki-onay" data-act="hesapOnay" data-v="tesis" data-id="${x.id}">✓ + Tesis</button></div></div>`
       : `<div class="ki-satir"><div><b>${esc(x.ad)}</b><small>${esc(x.gorev || "")}${x.vardiya && x.gorev === "Güvenlik" ? " · " + esc(x.vardiya) : ""} · ${esc(x.tel || "telefon yok")} · ${tarihSaat(x.ts)}</small></div>
         <div class="ki-b">${x.tel ? `<a class="pill-btn" href="tel:${esc(String(x.tel).replace(/[^\d+]/g, ""))}" aria-label="Ara">📞</a>` : ""}<button class="pill-btn" data-act="kayitRed" data-id="${x.id}">Reddet</button><button class="pill-btn ki-onay" data-act="kayitOnay" data-id="${x.id}">✓ Onayla</button></div></div>`).join("")}
-    </section>` : ""}<details class="card t-ayar" style="margin-top:14px" id="kodKart" ${S.kodAcik?"open":""}><summary><b>🔑 Personel ve güvenlik kodları</b> · ${L.filter(k=>k.aktif!==false).length} aktif</summary>
+    </section>`}<details class="card t-ayar" style="margin-top:14px" id="kodKart" ${S.kodAcik?"open":""}><summary><b>🔑 Personel ve güvenlik kodları</b> · ${L.filter(k=>k.aktif!==false).length} aktif</summary>
     <p class="hint">Personel ve güvenlik uygulamaları sadece geçerli kodla çalışır. İşten ayrılan kişide <b>İşten ayrıldı · kapat</b>'a basın: kodu tek tuşla kapanır, telefonundaki uygulama açılışta durur, bildirimleri kesilir. Yanlış kod denemesi 5'i geçince o telefon 5 dakika (tekrarlarsa 1 saate kadar) bekletilir.</p>
     ${KOD.yeni ? `<div class="t-uyari yesil">✓ <b>${esc(KOD.yeni.ad)}</b> için kod: <b style="font-size:20px;letter-spacing:2px">${esc(KOD.yeni.id)}</b></div>` : ""}
     <div class="prefs"><button class="pref" data-act="kodTip" data-v="personel" aria-pressed="${f.tip==="personel"}">👷 Personel</button><button class="pref" data-act="kodTip" data-v="guvenlik" aria-pressed="${f.tip==="guvenlik"}">🛡️ Güvenlik</button><button class="pref" data-act="kodTip" data-v="yonetim" aria-pressed="${f.tip==="yonetim"}">👔 Yönetim</button></div>
