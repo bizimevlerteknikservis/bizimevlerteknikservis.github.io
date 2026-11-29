@@ -1260,7 +1260,7 @@ function devriyePanel(){
     const atl = Object.entries(ATLA).sort((x,y)=>y[1].ts-x[1].ts);
     if (atl.length) ek += `<div class="card"><h2>⛔ Atlanan noktalar</h2><div class="rows">${atl.map(([id,o])=>`<div class="row"><div><b>${N[id].no}. ${esc(N[id].ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(o.gorevli)} · ${N[o.onceki].no} → ${N[o.simdiki].no} gitti</small></div><em>${saat(new Date(o.ts))}</em></div>`).join("")}</div><p class="note">Yalnızca devam eden turda görünür; tur bitince turun özetine eksik olarak yazılır.</p></div>`;
     const sup = supheliOkutmalar(DEV.kayit).filter(o=>o.k.ts > Date.now() - 24*36e5);
-    if (sup.length) ek += `<div class="card" style="border-color:var(--bad)"><h2 style="color:var(--bad)">📍 Şüpheli okutmalar</h2><div class="rows">${sup.slice(0,6).map(o=>`<div class="row"><div><b>${esc(kisaAd(o.k.gorevli))} · ${o.tur==="ayni"?"aynı yerden":o.tur==="uzak"?"siteden uzak":"konumsuz"}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(o.neden)}</small></div><em>${saat(new Date(o.k.ts))}</em></div>`).join("")}</div><p class="note">QR fotoğrafından ya da başka bir telefondan okutma belirtisi olabilir. Son 24 saat.</p></div>`;
+    if (sup.length) ek += `<div class="card" style="border-color:var(--bad)"><h2 style="color:var(--bad)">📍 Şüpheli okutmalar</h2><div class="rows">${sup.slice(0,6).map(o=>`<div class="row"><div><b>${esc(kisaAd(o.k.gorevli))} · ${o.tur==="ayni"?"aynı yerden":o.tur==="uzak"?"siteden uzak":"konumsuz"}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(o.neden)}</small></div><em>${saat(new Date(o.k.ts))}</em></div>`).join("")}</div><p class="note">QR fotoğrafından ya da başka bir telefondan okutma belirtisi olabilir; telefonun GPS'i zayıfken de çıkabilir. Kesin karar vermeden saatlere bakın, kamerayla teyit edin. Son 24 saat.</p></div>`;
     const sorunlar = DEV.sorun.slice(0,5);
     if (sorunlar.length) ek += `<div class="card"><h2>Bildirilen sorunlar</h2><div class="rows">${sorunlar.map(k=>`<div class="row"><div><b>${esc((N[k.nokta]?.no||"")+". "+(N[k.nokta]?.ad||"Nokta"))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(k.not||"Sorun bildirildi")} · ${esc(k.gorevli)}</small></div><em>${saat(new Date(k.ts))}</em></div>`).join("")}</div></div>`;
   } else {
@@ -1468,7 +1468,9 @@ const mYaz = m => m >= 1000 ? (m/1000).toFixed(1).replace(".",",") + " km" : Mat
 function supheliOkutmalar(kayit){
   const ok = kayit.filter(k=>k.tip!=="sorun" && N[k.nokta]).sort((a,b)=>a.ts-b.ts), out = [];
   // 1) siteden uzak
-  if (SITE_K && SITE_K.lat) ok.forEach(k=>{ if (k.konum && k.konum.lat){ const m = mesafeM(k.konum, SITE_K); if (m > SUP_UZAK_M) out.push({k, tur:"uzak", neden:`siteden ${mYaz(m)} uzakta okutuldu`}); } });
+  /* Kaba konum (GPS yerine baz istasyonu) yüzlerce metre şaşabilir: uyarı olarak gösterilir ama nedeni yazılır */
+  const zayif = k => k.konum && (k.konum.kaba || (k.konum.acc || 0) > 60);
+  if (SITE_K && SITE_K.lat) ok.forEach(k=>{ if (k.konum && k.konum.lat){ const m = mesafeM(k.konum, SITE_K); if (m > SUP_UZAK_M) out.push({k, tur:"uzak", zayif: zayif(k), neden:`siteden ${mYaz(m)} uzakta okutuldu${zayif(k) ? ` · konum zayıf (±${k.konum.acc || "?"} m), GPS şaşmış olabilir` : ""}`}); } });
   // 2) aynı yerden art arda (fotoğraf/ekran görüntüsünden okutma belirtisi)
   const kisi = {}; ok.forEach(k=>(kisi[k.gorevli] ||= []).push(k));
   Object.values(kisi).forEach(L=>{
@@ -1477,7 +1479,10 @@ function supheliOkutmalar(kayit){
       const bas = L[i]; if (!bas.konum || !bas.konum.lat){ i++; continue; }
       let j = i + 1; const noktalar = new Set([bas.nokta]);
       while (j < L.length && L[j].konum && L[j].konum.lat && L[j].ts - L[j-1].ts < 15*6e4 && mesafeM(L[j].konum, bas.konum) <= Math.max(SUP_AYNI_M, Math.min(25, (bas.konum.acc||0)/2))){ noktalar.add(L[j].nokta); j++; }
-      if (noktalar.size >= SUP_ARDISIK){ const grup = L.slice(i, j); out.push({k:grup[grup.length-1], ilk:bas, tur:"ayni", sayi:noktalar.size, neden:`${noktalar.size} farklı nokta aynı yerden okutuldu (${grup.map(g=>N[g.nokta].no).join(", ")})`}); i = j; }
+      if (noktalar.size >= SUP_ARDISIK){ const grup = L.slice(i, j), sn = Math.round((grup[grup.length-1].ts - grup[0].ts) / 1000);
+        /* Konumlar birebir aynıysa telefon konumu yenilememiş olabilir (önbellek): yine gösterilir, ama not düşülür */
+        const ayniKoord = grup.every(g => g.konum.lat === bas.konum.lat && g.konum.lng === bas.konum.lng);
+        out.push({k:grup[grup.length-1], ilk:bas, tur:"ayni", sayi:noktalar.size, zayif: ayniKoord, neden:`${noktalar.size} farklı nokta aynı yerden okutuldu (${grup.map(g=>N[g.nokta].no).join(", ")}) · ${grup.map(g=>saat(new Date(g.ts))).join(", ")} · toplam ${sn < 90 ? sn + " sn" : Math.round(sn/60) + " dk"}${ayniKoord ? " · konum birebir aynı: telefon konumu yenilememiş olabilir" : ""}`}); i = j; }
       else i++;
     }
   });
