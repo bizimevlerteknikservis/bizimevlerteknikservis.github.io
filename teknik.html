@@ -694,6 +694,25 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .karne-t th{text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#5f7591);padding:6px 4px;border-bottom:1px solid var(--line,#e3e9f2)}
 .karne-t td{padding:8px 4px;border-bottom:1px solid var(--line,#e3e9f2)}
 .karne-t tr.tk td{background:#fff7ea}.karne-t tr.kr td{background:#fdeaea}
+.ak-liste{display:grid;gap:10px;margin:10px 0 6px}
+@media(min-width:720px){.ak-liste{grid-template-columns:1fr 1fr}}
+.ak{border:1px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--surface);border-top:4px solid #9aa8bb}
+.ak.ak-tk{border-top-color:#e3a21b}.ak.ak-kr{border-top-color:#d63a35}
+.ak-ust{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.ak-ad{min-width:0}.ak-ad b{display:block;font-family:var(--display);font-size:17px;line-height:1.2}.ak-ad small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ak-say{flex:none;text-align:center;min-width:52px;padding:4px 8px;border-radius:12px;background:var(--sunk)}.ak-say b{display:block;font-size:20px;line-height:1.1}.ak-say span{font-size:11px;color:var(--muted);font-weight:700}
+.ak.ak-tk .ak-say{background:rgba(227,162,27,.14);color:#a0650a}.ak.ak-kr .ak-say{background:rgba(214,58,53,.12);color:#c0302b}
+.ak-roz{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.ak-roz span{font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px}
+.r-acik{background:rgba(214,58,53,.12);color:#c0302b}.r-kr{background:rgba(214,58,53,.08);color:#b3322d}.r-tk{background:rgba(227,162,27,.14);color:#9a600a}
+.ak-k{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.ak-k div{background:var(--sunk);border-radius:12px;padding:7px 10px}
+.ak-k span{display:block;font-size:11.5px;color:var(--muted);font-weight:600}.ak-k b{font-size:14.5px;white-space:nowrap}
+.ak-z{list-style:none;margin:10px 0 0;padding:0 0 0 2px}
+.ak-z li{position:relative;display:flex;align-items:baseline;gap:8px;padding:5px 0 5px 16px;font-size:13px;border-left:2px solid var(--line);margin-left:4px}
+.ak-nok{position:absolute;left:-6px;top:10px;width:10px;height:10px;border-radius:50%;background:#9aa8bb;border:2px solid var(--surface)}
+.ak-z li.acik .ak-nok{background:#d63a35}.ak-z li.acik .ak-d{color:#c0302b;font-weight:700}
+.ak-ts{flex:1;min-width:0;color:var(--ink)}.ak-ts b{font-weight:700;margin-right:2px}.ak-d{flex:none;color:var(--muted);white-space:nowrap}
+.ak-daha summary{cursor:pointer;font-size:12.5px;color:var(--accent);font-weight:700;margin-top:6px;padding-left:20px}
+.ak-dev{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
 .bld-kart{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap;border:2px dashed var(--line,#e3e9f2);border-radius:18px;padding:12px 14px;margin-bottom:12px;background:var(--card,#fff)}
 .bld-kart.ac{border-style:solid;border-color:#2b7cd3}
 .yd-plan{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}.yd-plan h3{margin:0 0 6px;font-size:15.5px}
@@ -6037,31 +6056,48 @@ function karneHesap(hangi){
   const asan = {};
   ortu.forEach(k => { const o = asan[k.ekipman] ||= {id:k.ekipman, sayi:0, dk:0, gelis:[], mahsur:0, acik:false};
     o.dk += dk(Math.min(k.cozuldu||Date.now(), son) - Math.max(k.ts, a)); if (!k.cozuldu) o.acik = true; });
-  ar.forEach(k => { const o = asan[k.ekipman] ||= {id:k.ekipman, sayi:0, dk:0, gelis:[], mahsur:0, acik:!k.cozuldu}; o.sayi++; if (k.mahsur) o.mahsur++; if (k.geldi) o.gelis.push(dk(k.geldi-(k.bildirildi||k.ts))); });
+  ar.forEach(k => { const o = asan[k.ekipman] ||= {id:k.ekipman, sayi:0, dk:0, gelis:[], mahsur:0, acik:!k.cozuldu}; (o.liste ||= []).push(k); o.sayi++; if (k.mahsur) o.mahsur++; if (k.geldi) o.gelis.push(dk(k.geldi-(k.bildirildi||k.ts))); });
   const L = Object.values(asan).sort((x,y)=>y.sayi-x.sayi || y.dk-x.dk);
   const toplamDk = L.reduce((s,o)=>s+o.dk,0), kapasiteDk = ASANSOR.length * Math.max(1, dk(son - a));
   return {a, e, ayAd, ar, L, gelisOrt:ort(gelis), gelisMax: gelis.length ? Math.max(...gelis) : null, gelisSay: gelis.length, bekleyenGelis: ar.filter(k=>k.bildirildi && !k.geldi).length,
     bildirmeOrt: ort(bildirme), cozumOrt: ort(cozum), mahsur: ar.filter(k=>k.mahsur).length, toplamDk, calisma: 100 - toplamDk/kapasiteDk*100,
     tekrar: L.filter(o=>o.sayi>=2), kronik: kronikler()};
 }
+/* Karne: asansör başına kart (tablo yerine; telefonda alt alta binmesin) */
+const akSure = dk => dk >= 1440 ? `${Math.floor(dk/1440)} gün ${Math.floor(dk%1440/60)} sa` : sureYaz(dk);
+const akTarih = ts => { const d = new Date(ts); return `${d.getDate()} ${d.toLocaleDateString("tr-TR",{month:"short"})} ${d.toLocaleDateString("tr-TR",{weekday:"short"})}`; };
+function akKart(o){
+  const ad = asAd(o.id), i = ad.indexOf(" · "), blok = i>0 ? ad.slice(0,i) : ad, alt = i>0 ? ad.slice(i+3) : "";
+  const altY = /hangisi belirtilmemiş/.test(alt) ? "Hangi asansör olduğu belirtilmemiş" : alt.charAt(0).toUpperCase()+alt.slice(1);
+  const sinif = o.sayi>=KRONIK_ESIK ? "ak-kr" : o.sayi>=2 ? "ak-tk" : "";
+  const gelis = o.gelis.length ? akSure(Math.round(o.gelis.reduce((a,b)=>a+b,0)/o.gelis.length)) : "—";
+  const L = (o.liste||[]).slice().sort((a,b)=>b.ts-a.ts), G = 5;
+  const satir = k => { const kapali = !!k.cozuldu, sure = Math.round(((k.cozuldu||Date.now()) - k.ts)/6e4);
+    return `<li class="${kapali?"":"acik"}"><span class="ak-nok"></span><span class="ak-ts"><b>${akTarih(k.ts)}</b> ${saatStr(k.ts)}</span><span class="ak-d">${k.mahsur?"🚨 ":""}${kapali ? `${akSure(sure)}` : `açık · ${akSure(sure)}`}</span></li>`; };
+  return `<article class="ak ${sinif}">
+    <div class="ak-ust"><div class="ak-ad"><b>${esc(blok)}</b>${altY?`<small>${esc(altY)}</small>`:""}</div>
+      <div class="ak-say"><b>${o.sayi}</b><span>arıza</span></div></div>
+    ${(o.acik||o.sayi>=KRONIK_ESIK||o.sayi===2||o.mahsur) ? `<div class="ak-roz">${o.acik?`<span class="r-acik">● Şu an arızalı</span>`:""}${o.sayi>=KRONIK_ESIK?`<span class="r-kr">♻️ Kronik</span>`:o.sayi===2?`<span class="r-tk">↻ Tekrar</span>`:""}${o.mahsur?`<span class="r-kr">🚨 ${o.mahsur} mahsur</span>`:""}</div>` : ""}
+    <div class="ak-k"><div><span>Arızalı kaldı</span><b>${akSure(o.dk)}</b></div><div><span>Ort. servis geliş</span><b>${gelis}</b></div></div>
+    ${L.length ? `<ul class="ak-z">${L.slice(0,G).map(satir).join("")}</ul>${L.length>G?`<details class="ak-daha"><summary>+${L.length-G} arıza daha</summary><ul class="ak-z">${L.slice(G).map(satir).join("")}</ul></details>`:""}` : `<p class="ak-dev">Geçen aydan devreden arıza</p>`}
+  </article>`;
+}
 function tKarne(){
   const R = karneHesap(T.karneAy), F = firmaAd();
-  const s = dkx => dkx===null ? "—" : sureYaz(dkx);
+  const s = dkx => dkx===null ? "—" : akSure(dkx);
   const renkGelis = R.gelisOrt===null ? "" : R.gelisOrt <= 120 ? "yesil" : R.gelisOrt <= 360 ? "turuncu" : "kirmizi";
   return `<div class="card karne"><h2 style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">📋 ${esc(F)} karnesi
       <span class="prefs" style="margin:0"><button class="pref" data-t="karneAy" data-v="bu" aria-pressed="${T.karneAy==="bu"}">Bu ay</button><button class="pref" data-t="karneAy" data-v="gecen" aria-pressed="${T.karneAy==="gecen"}">Geçen ay</button></span></h2>
     <p class="hint" style="margin-top:0">${esc(R.ayAd)} · ${ASANSOR.length} asansör</p>
     <div class="karne-k">
       <div><b>${R.ar.length}</b><span>Arıza</span>${R.mahsur?`<em class="kirmizi">${R.mahsur} mahsur</em>`:""}</div>
-      <div><b class="${renkGelis}">${s(R.gelisOrt)}</b><span>Ort. geliş süresi</span>${R.gelisMax!==null?`<em>en uzun ${sureYaz(R.gelisMax)}</em>`:""}</div>
-      <div><b>${R.toplamDk ? sureYaz(R.toplamDk) : "0 dk"}</b><span>Toplam arızalı kalma</span></div>
+      <div><b class="${renkGelis}">${s(R.gelisOrt)}</b><span>Ort. geliş süresi</span>${R.gelisMax!==null?`<em>en uzun ${akSure(R.gelisMax)}</em>`:""}</div>
+      <div><b>${R.toplamDk ? akSure(R.toplamDk) : "0 dk"}</b><span>Toplam arızalı kalma</span></div>
       <div><b class="${R.calisma>=99?"yesil":R.calisma>=97?"turuncu":"kirmizi"}">%${R.calisma.toFixed(1)}</b><span>Çalışır durumda</span></div>
     </div>
     ${R.bekleyenGelis ? `<div class="t-uyari turuncu">⏳ ${R.bekleyenGelis} arızaya ${esc(F)} henüz gelmedi</div>` : ""}
-    ${R.kronik.length ? `<div class="t-uyari kirmizi">♻️ <b>Kronik arıza:</b> ${R.kronik.map(([id,n])=>`${esc(asAd(id))} (${KRONIK_GUN} günde ${n} kez)`).join(" · ")}</div>` : ""}
-    ${R.L.length ? `<div class="tblwrap" style="overflow-x:auto"><table class="karne-t"><thead><tr><th>Asansör</th><th>Arıza</th><th>Arızalı kaldı</th><th>Ort. geliş</th></tr></thead><tbody>
-      ${R.L.map(o=>`<tr class="${o.sayi>=KRONIK_ESIK?"kr":o.sayi>=2?"tk":""}"><td><b>${esc(asAd(o.id))}</b>${o.acik?` <span class="chip" data-s="bekliyor">açık</span>`:""}${o.mahsur?` 🚨`:""}</td><td>${o.sayi}${o.sayi>=2?` <small>${o.sayi>=KRONIK_ESIK?"♻️":"↻"}</small>`:""}</td><td>${sureYaz(o.dk)}</td><td>${o.gelis.length?sureYaz(Math.round(o.gelis.reduce((a,b)=>a+b,0)/o.gelis.length)):"—"}</td></tr>`).join("")}
-    </tbody></table></div>` : `<div class="t-uyari yesil">✓ Bu dönemde asansör arızası yok</div>`}
+    ${R.kronik.length ? `<div class="t-uyari kirmizi">♻️ <b>Kronik arıza:</b> ${R.kronik.map(([id,n])=>`${esc(asAd(id).replace(" · asansör (hangisi belirtilmemiş)",""))} (${n} kez)`).join(" · ")} <small>son ${KRONIK_GUN} gün</small></div>` : ""}
+    ${R.L.length ? `<div class="ak-liste">${R.L.map(akKart).join("")}</div>` : `<div class="t-uyari yesil">✓ Bu dönemde asansör arızası yok</div>`}
     <p class="hint" style="margin-bottom:4px">⏱️ Ortalama çözüm süresi (arızanın açılışından çözülmesine kadar): <b>${s(R.cozumOrt)}</b>${R.bildirmeOrt!==null?` · Firmaya bildirme: <b>${sureYaz(R.bildirmeOrt)}</b>`:""}</p>
     <p class="hint">Geliş süresi: "${esc(F)}'a bildirildi"den "Servis geldi"ye kadar. Doğru ölçülmesi için arıza adımlarını zamanında işaretleyin.${R.bildirmeOrt!==null?` Bizim firmaya bildirme süremiz ortalama ${sureYaz(R.bildirmeOrt)}.`:""}</p>
     <div class="grid2"><button class="cta ghost" data-t="karnePaylas">📲 Özeti paylaş</button><button class="cta ghost" data-t="karneExcel">⬇ Excel</button></div>
