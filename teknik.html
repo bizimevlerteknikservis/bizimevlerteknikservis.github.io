@@ -3413,17 +3413,17 @@ function devHata(e){
 function devDonem(ts){ const d = new Date(ts), h = d.getHours(); if (h >= 21) d.setHours(21,0,0,0); else if (h < 7){ d.setDate(d.getDate()-1); d.setHours(21,0,0,0); } else d.setHours(7,0,0,0);
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}`; }
 const turId = ts => { const k = S.d && S.d.kim && S.d.kim.kod; return k ? `${k}_${devDonem(ts)}` : null; };
-let TUR_SON = 0;
+let TUR_SON = 0, TUR_KAPALI = false;   // okuma kotasını korumak için: en fazla dakikada bir; izin/kota hatasında bu oturumda bir daha denenmez
 const DV_BEKLEYEN = new Set(); let AG_SON = 0;
 async function turSenk(zorla){
   const id = turId(Date.now()); if (!id || !store.turOku || !navigator.onLine) return;
-  if (!zorla && Date.now() - TUR_SON < 25000) return; TUR_SON = Date.now();
+  if (TUR_KAPALI || (Date.now() - TUR_SON < (zorla ? 60000 : 600000))) return; TUR_SON = Date.now();
   try {
     const L = await store.turOku(id); if (!L || !L.length) return;
     const gec = yerel("bz1-devriye-gecmis") || [], var_ = new Set(gec.map(k => k.nokta + "|" + k.ts)); let ek = 0;
     L.forEach(x => { const [nokta, t] = String(x).split("|"); const ts = +t; if (nokta && ts && !var_.has(nokta + "|" + ts) && Date.now() - ts < 24*36e5){ gec.push({nokta, ts}); ek++; } });
     if (ek){ gec.sort((a,b) => a.ts - b.ts); yerel("bz1-devriye-gecmis", gec); if (S.view === "devriye") render(); }
-  } catch(e){ console.warn("tur senk", e); }
+  } catch(e){ console.warn("tur senk", e); if (/permission|exhausted|quota/i.test(String(e && (e.code || e.message)))) TUR_KAPALI = true; }
 }
 function devKuyruk(){ return yerel("bz1-devriye-kuyruk") || []; }
 /* =================== MESAİ: QR ile işe giriş / çıkış (puantaja otomatik bağlanır) =================== */
@@ -4840,7 +4840,7 @@ async function hsiOku(){
   catch(e){ HSI.hata = e.message; }
   if (S.view === "halisaha") render();
 }
-function hsiBaslat(){ if (HSI.zam) return; hsiOku(); HSI.zam = setInterval(() => { if (document.visibilityState === "visible") hsiOku(); }, 10000); }
+function hsiBaslat(){ if (HSI.zam) return; hsiOku(); HSI.zam = setInterval(() => { if (document.visibilityState === "visible") hsiOku(); }, 20000); }
 function hsiDur(){ if (HSI.zam){ clearInterval(HSI.zam); HSI.zam = null; } }
 const hsiZaman = ms => { const d = new Date(ms), b = new Date(); b.setHours(0,0,0,0); return (d >= b ? "Bugün " : d >= b - 864e5 ? "Dün " : d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"}) + " ") + saatYaz(ms); };
 function hsiLogSatir(l){
@@ -7392,7 +7392,7 @@ store.ready.then(() => {
   unMine = store.listenMine(list => { S.mine = list; if (S.view==="randevularim" || S.view==="personel") render(); });
   if (store.isTech()) startPanel();
   route();
-  kuyrukGonder(); tgKuyrukGonder(); setInterval(()=>{ kuyrukGonder(); tgKuyrukGonder(); if (S.view==="devriye" && !document.hidden) turSenk(); if (DV_BEKLEYEN.size && navigator.onLine && store.agYenile) store.agYenile(); }, 30000); window.addEventListener("online", kuyrukGonder);
+  kuyrukGonder(); tgKuyrukGonder(); setInterval(()=>{ kuyrukGonder(); tgKuyrukGonder(); if (DV_BEKLEYEN.size && navigator.onLine && store.agYenile) store.agYenile(); }, 30000); window.addEventListener("online", kuyrukGonder);
   setTimeout(() => turSenk(true), 3000); document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (DV_BEKLEYEN.size && store.agYenile) store.agYenile(); kuyrukGonder(); if (S.view==="devriye") turSenk(true); });
 }).catch(err => {
   console.error(err);

@@ -620,6 +620,12 @@ async function borsaYanit(req, url) {
 const TEKNISYEN_EPOSTA = ["teknisyenzeynel91@gmail.com"];
 const CIHAZLAR = ["halisaha"];
 const YETKI_ON = new Map();   // uid+kod → {kim, son}
+let ROLLER_ON = null;   // ayar/roller 10 dk önbellek (Firestore okuma kotası)
+async function rollerOku(sa) {
+  if (ROLLER_ON && ROLLER_ON.son > Date.now()) return ROLLER_ON.r;
+  try { const r = await fsOku(sa, "ayar/roller"); ROLLER_ON = { r, son: Date.now() + 10 * 6e4 }; return r; }
+  catch (e) { if (ROLLER_ON) return ROLLER_ON.r; throw e; }
+}
 const HS_SAY = new Map();
 function hsSinir(anahtar, n) {
   const dk = Math.floor(Date.now() / 6e4);
@@ -642,6 +648,10 @@ async function hsKim(sa, g) {
   const kod = /^\d{6}$/.test(String(g.kod || "")) ? String(g.kod) : "";
   const anahtar = yuk.sub + "|" + kod, on = YETKI_ON.get(anahtar);
   if (on && on.son > Date.now()) return on.kim;
+  try { return await hsKimBul(sa, g, yuk, kod, anahtar); }
+  catch (e) { if (on && on.kim && on.son + 864e5 > Date.now()) return on.kim; throw e; }   // Firestore okuma kotası/hatası: son 24 saatteki yetki geçerli sayılır
+}
+async function hsKimBul(sa, g, yuk, kod, anahtar) {
   const anonim = (yuk.firebase && yuk.firebase.sign_in_provider) === "anonymous";
   // E-posta: teknisyen hesabı doğrulama olmadan da kabul edilir (Firebase'de aynı e-postayla ikinci hesap açılamaz);
   // müdür/yönetim için doğrulanmış e-posta ya da eski (doğrulama öncesi) listede olmak gerekir — Firestore kurallarıyla aynı
@@ -650,7 +660,7 @@ async function hsKim(sa, g) {
   let kim = null;
   if (eposta && TEKNISYEN_EPOSTA.includes(eposta)) kim = { ad: adTemiz(g.ad) || "Teknisyen", rol: "teknisyen", program: true };
   else if (eposta) {
-    const r = await fsOku(sa, "ayar/roller"); const low = L => (L || []).map(x => String(x).toLowerCase().trim());
+    const r = await rollerOku(sa); const low = L => (L || []).map(x => String(x).toLowerCase().trim());
     if (r && !dogru && !low(r.eski).includes(eposta)) g._neden = "e-posta doğrulanmamış (" + eposta + ")";
     else if (r && low(r.tesis).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Müdür", rol: "mudur", program: true };
     else if (r && low(r.yonetim).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Yönetim", rol: "yonetim", program: true };
@@ -734,7 +744,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.3: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
