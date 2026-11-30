@@ -638,18 +638,21 @@ async function rt(env, sa, yontem, yol, govde, ek = "") {
   return r.json();
 }
 async function hsKim(sa, g) {
-  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return null;
+  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk){ g._neden = "oturum doğrulanamadı, uygulamadan çıkış yapıp tekrar girin"; return null; }
   const kod = /^\d{6}$/.test(String(g.kod || "")) ? String(g.kod) : "";
   const anahtar = yuk.sub + "|" + kod, on = YETKI_ON.get(anahtar);
   if (on && on.son > Date.now()) return on.kim;
   const anonim = (yuk.firebase && yuk.firebase.sign_in_provider) === "anonymous";
-  const eposta = !anonim && yuk.email_verified !== false ? String(yuk.email || "").toLowerCase() : "";
+  // E-posta: teknisyen hesabı doğrulama olmadan da kabul edilir (Firebase'de aynı e-postayla ikinci hesap açılamaz);
+  // müdür/yönetim için doğrulanmış e-posta ya da eski (doğrulama öncesi) listede olmak gerekir — Firestore kurallarıyla aynı
+  const eposta = !anonim ? String(yuk.email || "").toLowerCase().trim() : "", dogru = yuk.email_verified === true;
   const adTemiz = x => String(x || "").replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, 40);
   let kim = null;
   if (eposta && TEKNISYEN_EPOSTA.includes(eposta)) kim = { ad: adTemiz(g.ad) || "Teknisyen", rol: "teknisyen", program: true };
   else if (eposta) {
     const r = await fsOku(sa, "ayar/roller"); const low = L => (L || []).map(x => String(x).toLowerCase().trim());
-    if (r && low(r.tesis).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Müdür", rol: "mudur", program: true };
+    if (r && !dogru && !low(r.eski).includes(eposta)) g._neden = "e-posta doğrulanmamış (" + eposta + ")";
+    else if (r && low(r.tesis).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Müdür", rol: "mudur", program: true };
     else if (r && low(r.yonetim).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Yönetim", rol: "yonetim", program: true };
   }
   if (!kim && kod) {
@@ -657,6 +660,7 @@ async function hsKim(sa, g) {
     if (k && k.aktif === true && k.tip === "guvenlik") kim = { ad: adTemiz(k.ad) || "Güvenlik", rol: "guvenlik", program: false };
   }
   if (kim) YETKI_ON.set(anahtar, { kim, son: Date.now() + 5 * 6e4 });
+  else if (!g._neden) g._neden = eposta ? eposta + " yetkili listesinde yok" : anonim ? "kodla girişte güvenlik kodu gerekli" : "hesapta e-posta yok";
   return kim;
 }
 async function hsDurum(env, sa, c) {
@@ -669,7 +673,7 @@ async function hsDurum(env, sa, c) {
 async function halisaha(env, sa, g, ip) {
   const c = "halisaha";
   if (!hsSinir("ip" + ip, 40)) return { hata: "çok sık", kod: 429 };
-  const kim = await hsKim(sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok", kod: 403 };
+  const kim = await hsKim(sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok" + (g._neden ? " · " + g._neden : ""), kod: 403 };
   // Şimdilik yalnızca teknisyen. Güvenlik, müdür ve yönetime açmak için Cloudflare'de HALISAHA_HERKES = "1" ekleyin.
   if (env.HALISAHA_HERKES !== "1" && kim.rol !== "teknisyen") return { hata: "Halı saha şimdilik yalnızca teknisyende", kod: 403 };
   const islem = String(g.islem || "durum");
@@ -727,7 +731,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
