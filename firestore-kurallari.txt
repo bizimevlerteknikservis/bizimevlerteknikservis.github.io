@@ -111,6 +111,15 @@ service cloud.firestore {
       allow delete: if isTech();
     }
 
+    // Güvenlik görevlisinin bu gece okuttuğu noktalar (kod_dönem): telefon/tarayıcı değişse de "Bu tur" sayacı doğru kalsın
+    match /turDurum/{id} {
+      allow get: if signedIn() && kodGecerli(id.split('_')[0]);
+      allow create, update: if signedIn() && kodGecerli(id.split('_')[0])
+        && request.resource.data.keys().hasOnly(['L', 'ts'])
+        && request.resource.data.L is list && request.resource.data.L.size() <= 200;
+      allow read, delete: if isTech();
+    }
+
     match /foto/{id} {
       allow create: if signedIn()
         && (isTech() || isTesis() || kodGecerli(request.resource.data.get('kod', '')))
