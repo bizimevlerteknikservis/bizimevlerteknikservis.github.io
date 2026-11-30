@@ -1786,9 +1786,13 @@ function FirebaseStore(cfg){
     /* Güvenlik görevlisinin bu gece okuttukları (kod başına): telefon/tarayıcı değişse de "Bu tur" doğru görünsün */
     async turYaz(id, x){ if (!user) return; await fs.setDoc(fs.doc(db,"turDurum",id), {L: fs.arrayUnion(x), ts: Date.now()}, {merge:true}); },
     async turOku(id){ if (!user) return null; const d = await fs.getDoc(fs.doc(db,"turDurum",id)); return d.exists() ? (d.data().L || []) : []; },
+    /* İnternet varken sunucu bağlantısı takılı kalırsa (telefon uykudan/şebeke değişiminden sonra) bağlantıyı sıfırla */
+    async agYenile(){ if (Date.now() - AG_SON < 20000) return; AG_SON = Date.now(); try { await fs.disableNetwork(db); await fs.enableNetwork(db); } catch(e){ console.warn("ag yenile", e); } },
     async addDevriye(r){
       if (!user) throw {code:"oturum-yok"};
       const yaz = fs.addDoc(fs.collection(db,"devriye"), {...r, kod: (S.d.kim && S.d.kim.kod) || "", uid: user.uid}).then(() => "ok");
+      DV_BEKLEYEN.add(yaz); yaz.finally(() => { DV_BEKLEYEN.delete(yaz); if (S.view==="devriye") render(); }).catch(() => {});
+      if (navigator.onLine) setTimeout(() => { if (DV_BEKLEYEN.has(yaz)) this.agYenile(); }, 8000);
       // İnternet yoksa Firebase kaydı telefonda tutar ve bağlantı gelince kendisi gönderir; beklemeden devam et
       return Promise.race([yaz, new Promise(ok => setTimeout(() => ok("bekliyor"), navigator.onLine ? 6000 : 800))]);
     },
@@ -3410,6 +3414,7 @@ function devDonem(ts){ const d = new Date(ts), h = d.getHours(); if (h >= 21) d.
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}`; }
 const turId = ts => { const k = S.d && S.d.kim && S.d.kim.kod; return k ? `${k}_${devDonem(ts)}` : null; };
 let TUR_SON = 0;
+const DV_BEKLEYEN = new Set(); let AG_SON = 0;
 async function turSenk(zorla){
   const id = turId(Date.now()); if (!id || !store.turOku || !navigator.onLine) return;
   if (!zorla && Date.now() - TUR_SON < 25000) return; TUR_SON = Date.now();
@@ -4959,7 +4964,7 @@ function vDevriyeIc(){
       if (bitti || (tur[k.nokta] && k.nokta !== son && say >= 10)) { tur = {}; bitti = false; }
       tur[k.nokta] = k.ts; son = k.nokta; if (Object.keys(tur).length >= DEV_NOKTA.length) bitti = true; });
     if (bitti) tur = {}; }
-  const kuyruk = devKuyruk().length;
+  const kuyruk = devKuyruk().length + DV_BEKLEYEN.size;
   const son = d.son && Date.now() - d.son.ts < 3*6e4 ? d.son : null;
   return `
   <section class="step who"><div><small>${esc(d.kim.vardiya)}</small><b>${esc(d.kim.ad)}</b></div>${d.kim.kod ? `<button class="pill-btn" data-act="kodCikis" data-v="guvenlik">Kodu değiştir</button>` : `<button class="pill-btn" data-act="dKimAc">Değiştir</button>`}</section>
@@ -7387,8 +7392,8 @@ store.ready.then(() => {
   unMine = store.listenMine(list => { S.mine = list; if (S.view==="randevularim" || S.view==="personel") render(); });
   if (store.isTech()) startPanel();
   route();
-  kuyrukGonder(); tgKuyrukGonder(); setInterval(()=>{ kuyrukGonder(); tgKuyrukGonder(); if (S.view==="devriye" && !document.hidden) turSenk(); }, 30000); window.addEventListener("online", kuyrukGonder);
-  setTimeout(() => turSenk(true), 3000); document.addEventListener("visibilitychange", () => { if (!document.hidden && S.view==="devriye") turSenk(true); });
+  kuyrukGonder(); tgKuyrukGonder(); setInterval(()=>{ kuyrukGonder(); tgKuyrukGonder(); if (S.view==="devriye" && !document.hidden) turSenk(); if (DV_BEKLEYEN.size && navigator.onLine && store.agYenile) store.agYenile(); }, 30000); window.addEventListener("online", kuyrukGonder);
+  setTimeout(() => turSenk(true), 3000); document.addEventListener("visibilitychange", () => { if (document.hidden) return; if (DV_BEKLEYEN.size && store.agYenile) store.agYenile(); kuyrukGonder(); if (S.view==="devriye") turSenk(true); });
 }).catch(err => {
   console.error(err);
   $("#view").innerHTML = `<div class="empty"><strong>Bağlantı kurulamadı</strong>Sayfayı yenileyin. Sorun sürerse teknisyene haber verin.</div>`;
