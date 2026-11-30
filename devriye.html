@@ -193,7 +193,9 @@ button.d-hava{width:100%;text-align:left;font:inherit;cursor:pointer;position:re
 .sy-oz{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}.sy-oz div{background:var(--panel2,#f1f5fb);border-radius:14px;padding:10px;text-align:center}.sy-oz b{display:block;font-size:17px}.sy-oz small{color:var(--muted)}
 .sy-fiyat{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;font-size:13.5px}.sy-fiyat>span{flex-basis:100%;font-weight:700}.sy-fiyat input{width:84px!important;flex:0 0 84px;padding:6px 8px;min-height:0;text-align:right}.sy-fiyat label{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .sy-l{display:grid;gap:10px;margin-top:12px}@media (min-width:900px){.sy-l{grid-template-columns:1fr 1fr}}
-.sy-k{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:12px 14px}.sy-k.ok{border-color:rgba(22,128,92,.45)}
+.sy-k{background:var(--card,#fff);border:1px solid var(--line);border-radius:18px;padding:12px 14px}.sy-k.ok{border-color:rgba(22,128,92,.45)}.sy-k.uy{border-color:rgba(220,38,38,.55);box-shadow:0 0 0 3px rgba(220,38,38,.08)}
+.sy-graf{display:flex;align-items:flex-end;gap:6px;margin:26px 0 2px;height:74px;position:relative}.sy-graf div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}.sy-graf i{display:block;width:100%;max-width:34px;border-radius:6px 6px 2px 2px;background:#c9d6e8}.sy-graf .bu i{background:#1e5bd8}.sy-graf small{font-size:10.5px;color:var(--muted)}.sy-graf span{position:absolute;left:0;top:-18px;font-size:11px;color:var(--muted)}
+.sy-fat{margin-top:8px;font-size:13.5px;background:var(--panel2,#f1f5fb);border-radius:12px;padding:8px 10px}.sy-fat small{color:var(--muted)}.sy-ok{color:#16805c;font-weight:700;margin-left:4px}.sy-uyk{background:rgba(220,38,38,.1)!important;color:#b91c1c}
 .sy-ust{display:flex;align-items:center;gap:10px;margin-bottom:8px}.sy-ust>div{flex:1}.sy-ust b{display:block}.sy-ust small{color:var(--muted)}.sy-ik{font-size:24px}
 .sy-sat{display:flex;gap:10px;align-items:center}.sy-sat img{width:70px;height:70px;object-fit:cover;border-radius:10px;cursor:zoom-in}.sy-r{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}.sy-r b{color:var(--ink)}.sy-tl{font-size:18px;font-weight:800;color:#16805c;flex-basis:100%}
 .sy-b{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.sy-od{background:#16805c!important;color:#fff!important;border-color:#16805c!important}.sy-oku{margin-top:2px}.sy-onc{display:block;color:var(--muted);margin-top:6px}
@@ -1767,7 +1769,7 @@ function FirebaseStore(cfg){
     izinFormDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","==","izinform")), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^if_/,"")}))), e => { console.warn("izinform", e && e.code); cb([]); }); },
     async izinFormYaz(id, v){ await fs.setDoc(fs.doc(db,"puantaj","if_"+id), {...v, tur:"izinform"}); },
     async izinFormSil(id){ await fs.deleteDoc(fs.doc(db,"puantaj","if_"+id)); },
-    sayacDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","in",["sayacAbone","sayacOkuma","sayacAyar"])), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^sa_/,"")}))), e => { console.warn("sayac", e && e.code); cb([]); }); },
+    sayacDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","in",["sayacAbone","sayacOkuma","sayacAyar","sayacFatura"])), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^sa_/,"")}))), e => { console.warn("sayac", e && e.code); cb([]); }); },
     async sayacYaz(id, v){ await fs.setDoc(fs.doc(db,"puantaj",id), v); },
     async sayacSil(id){ await fs.deleteDoc(fs.doc(db,"puantaj",id)); },
     msjKanallarDinle(cb){ return fs.onSnapshot(fs.collection(db,"sohbet"), sn => cb(sn.docs.map(d => ({id:d.id, ...d.data()}))), e => { console.warn("sohbet", e && e.code); cb([]); }); },
@@ -2532,7 +2534,7 @@ async function ttAksiyon(act, id){
 /* ================= Süzme sayaç okuma (dükkân · market) =================
    Her ay sayacın fotoğrafı çekilir, endeks yazılır → önceki aya göre fark × çarpan × birim fiyat = tutar.
    Kayıt: puantaj koleksiyonu (sayacAbone / sayacOkuma / sayacAyar) → personel ve sakinler göremez. */
-const SY = {A:[], O:[], fiyat:{elektrik:"", su:"", dogalgaz:""}, un:null, ay:null, f:null, af:null, mesgul:false};
+const SY = {A:[], O:[], F:[], ff:null, fiyat:{elektrik:"", su:"", dogalgaz:""}, un:null, ay:null, f:null, af:null, mesgul:false};
 const SY_CINS = {elektrik:{ad:"Elektrik", ik:"⚡", br:"kWh"}, su:{ad:"Su", ik:"💧", br:"m³"}, dogalgaz:{ad:"Doğalgaz", ik:"🔥", br:"m³"}};
 const SY_AYLAR = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
 const syAyBugun = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}`; };
@@ -2543,8 +2545,8 @@ const syNum = v => { const s = String(v ?? "").trim().replace(/\s/g, ""); if (!s
 const syYaz = n => isFinite(n) ? (+n).toLocaleString("tr-TR", {maximumFractionDigits:3}) : "–";
 const syYetki = () => store.isTech() || (store.isTesis && store.isTesis()) || (store.isYetkili && store.isYetkili());
 function syBaslat(){ if (SY.un || !store.sayacDinle) return; SY.un = true;
-  SY.un = store.sayacDinle(L => { SY.A = L.filter(x => x.tur === "sayacAbone"); SY.O = L.filter(x => x.tur === "sayacOkuma"); const a = L.find(x => x.tur === "sayacAyar"); if (a && a.fiyat) SY.fiyat = {...SY.fiyat, ...a.fiyat};
-    if (S.view === "sayac" && !SY.f && !SY.af) setTimeout(render, 0); }); }
+  SY.un = store.sayacDinle(L => { SY.A = L.filter(x => x.tur === "sayacAbone"); SY.O = L.filter(x => x.tur === "sayacOkuma"); SY.F = L.filter(x => x.tur === "sayacFatura"); const a = L.find(x => x.tur === "sayacAyar"); if (a && a.fiyat) SY.fiyat = {...SY.fiyat, ...a.fiyat};
+    if (S.view === "sayac" && !SY.f && !SY.af && !SY.ff) setTimeout(render, 0); }); }
 /* Bir abonenin seçilen aydaki okuması ve ondan önceki son okuma */
 function syHesap(ab, ay){
   const L = SY.O.filter(o => o.abone === ab.id).sort((a,b) => a.ay.localeCompare(b.ay));
@@ -2555,10 +2557,75 @@ function syHesap(ab, ay){
     r.fiyat = bu.fiyat != null && bu.fiyat !== "" ? +bu.fiyat : syNum(SY.fiyat[ab.cins]); r.tutar = isFinite(r.fiyat) ? r.tuketim * r.fiyat : null; }
   return r;
 }
+/* ---- Ortak alan sayaçları: tüketim trendi, olağan dışı artış ve fatura karşılaştırması ---- */
+const syOrtak = a => a.grup === "ortak";
+const syFatura = (ab, ay) => SY.F.find(x => x.abone === ab.id && x.ay === ay) || null;
+/* Ay ay tüketim; günlük ortalama iki okuma arasındaki gün sayısına göre (ay uzunluğu ve okuma günü farkı dengelenir) */
+function syDizi(ab){
+  const L = SY.O.filter(o => o.abone === ab.id).sort((a,b) => a.ay.localeCompare(b.ay));
+  return L.map(o => { const r = syHesap(ab, o.ay); if (r.tuketim == null || r.tuketim < 0) return {ay:o.ay, tuketim:null};
+    const gun = r.onc && r.onc.ts && o.ts ? Math.max(1, (o.ts - r.onc.ts) / 864e5) : 30; return {ay:o.ay, tuketim:r.tuketim, gunluk:r.tuketim / gun, gun}; });
+}
+function syAnaliz(ab, ay){
+  const D = syDizi(ab), bu = D.find(x => x.ay === ay), onceki = D.filter(x => x.ay < ay && x.tuketim != null).slice(-3);
+  const z = {bu, uyari:[], bilgi:[]}, C = SY_CINS[ab.cins] || SY_CINS.elektrik;
+  if (bu && bu.tuketim != null && onceki.length){
+    const taban = onceki.reduce((t,x) => t + x.gunluk, 0) / onceki.length; z.taban = taban;
+    if (taban > 0){ z.artis = (bu.gunluk / taban - 1) * 100;
+      if (z.artis >= 30) z.uyari.push(`📈 Son ${onceki.length} ayın ortalamasından <b>%${Math.round(z.artis)}</b> fazla tüketim${ab.cins === "su" ? " · kaçak olabilir, gece sayacı kontrol edin" : " · açık kalan cihaz ya da arıza olabilir"}`);
+      else if (z.artis <= -30) z.bilgi.push(`📉 Ortalamadan %${Math.round(-z.artis)} az tüketim`); }
+    const gy = D.find(x => x.ay === syAyKay(ay, -12));
+    if (gy && gy.tuketim != null && gy.gunluk > 0) z.bilgi.push(`Geçen yılın aynı ayına göre ${bu.gunluk >= gy.gunluk ? "+" : "−"}%${Math.round(Math.abs(bu.gunluk / gy.gunluk - 1) * 100)}`);
+  }
+  const f = syFatura(ab, ay); z.f = f;
+  if (f && isFinite(+f.tuketim) && +f.tuketim > 0 && bu && bu.tuketim != null){
+    z.faturaFark = (bu.tuketim - +f.tuketim) / +f.tuketim * 100;
+    if (Math.abs(z.faturaFark) >= 10) z.uyari.push(`🧾 Fatura <b>${syYaz(+f.tuketim)} ${C.br}</b>, sayaç <b>${syYaz(bu.tuketim)} ${C.br}</b> · fark %${Math.round(Math.abs(z.faturaFark))}${z.faturaFark < 0 ? " (fatura fazla)" : " (fatura az)"} · okuma günleri ya da faturayı kontrol edin`); }
+  if (f && isFinite(+f.tutar) && +f.tutar > 0 && isFinite(+f.tuketim) && +f.tuketim > 0) z.birim = +f.tutar / +f.tuketim;
+  const fo = SY.F.find(x => x.abone === ab.id && x.ay === syAyKay(ay, -1));
+  if (f && fo && +fo.tutar > 0 && +f.tutar > 0){ const t = (+f.tutar / +fo.tutar - 1) * 100; if (t >= 40) z.uyari.push(`💸 Fatura tutarı geçen aydan <b>%${Math.round(t)}</b> yüksek`); }
+  return z;
+}
+/* Son 6 ay mini çubuk grafik (günlük ortalamaya göre) */
+function syGrafik(ab, ay){
+  const D = syDizi(ab).filter(x => x.ay <= ay && x.tuketim != null).slice(-6); if (D.length < 2) return "";
+  const mx = Math.max(...D.map(x => x.gunluk)) || 1, C = SY_CINS[ab.cins] || SY_CINS.elektrik;
+  return `<div class="sy-graf" title="Günlük ortalama tüketim (${C.br}/gün)">${D.map(x => `<div class="${x.ay === ay ? "bu" : ""}"><i style="height:${Math.max(4, Math.round(x.gunluk / mx * 52))}px"></i><small>${SY_AYLAR[+x.ay.split("-")[1]-1].slice(0,3)}</small></div>`).join("")}<span>Günlük ortalama · ${C.br}/gün</span></div>`;
+}
+function syOrtakKart(a, ay){
+  const r = syHesap(a, ay), C = SY_CINS[a.cins] || SY_CINS.elektrik, z = syAnaliz(a, ay), f = z.f;
+  return `<div class="sy-k ortak${z.uyari.length ? " uy" : r.bu ? " ok" : ""}">
+    <div class="sy-ust"><span class="sy-ik">${C.ik}</span><div><b>${esc(a.ad)}</b><small>${C.ad} · ortak alan${a.no ? " · No " + esc(a.no) : ""}${(syNum(a.carpan)||1) !== 1 ? " · çarpan ×" + esc(a.carpan) : ""}</small></div>
+      <button class="pill-btn" data-act="syAboneDuz" data-id="${a.id}" aria-label="Düzenle">✏️</button></div>
+    ${r.bu ? `<div class="sy-sat">${r.bu.foto ? `<img src="${r.bu.foto}" alt="Sayaç" data-act="syFotoBak" data-id="${r.bu.id}">` : ""}
+        <div class="sy-r"><span>Önceki <b>${r.once != null ? syYaz(r.once) : "—"}</b></span><span>Bu ay <b>${syYaz(+r.bu.endeks)}</b></span>
+        <span>Tüketim <b>${r.fark != null ? syYaz(r.tuketim) + " " + C.br : "ilk okuma"}</b></span>${z.bu && z.bu.tuketim != null ? `<span>Günlük <b>${syYaz(Math.round(z.bu.gunluk*100)/100)} ${C.br}</b></span>` : ""}</div></div>`
+      : `<button class="cta sy-oku" data-act="syOku" data-id="${a.id}">📷 Sayacı oku</button>${r.onc ? `<small class="sy-onc">Geçen okuma: ${syYaz(+r.onc.endeks)} · ${syAyAd(r.onc.ay)}</small>` : ""}`}
+    ${syGrafik(a, ay)}
+    ${f ? `<div class="sy-fat">🧾 Fatura: <b>${isFinite(+f.tuketim) && +f.tuketim > 0 ? syYaz(+f.tuketim) + " " + C.br : "—"}</b>${+f.tutar > 0 ? ` · <b>${syTL(+f.tutar)}</b>` : ""}${z.birim ? ` <small>(≈ ${syTL(z.birim)}/${C.br})</small>` : ""}${z.faturaFark != null && Math.abs(z.faturaFark) < 10 ? ` <span class="sy-ok">✓ sayaçla uyumlu</span>` : ""}</div>` : ""}
+    ${z.uyari.map(u => `<p class="t-uyari kirmizi" style="margin:8px 0 0">${u}</p>`).join("")}${z.bilgi.length ? `<p class="hint" style="margin:6px 0 0">${z.bilgi.join(" · ")}</p>` : ""}
+    <div class="sy-b">${r.bu ? `<button class="pill-btn" data-act="syOku" data-id="${a.id}">✏️ Okumayı düzelt</button>` : ""}<button class="pill-btn" data-act="syFatura" data-id="${a.id}">🧾 ${f ? "Faturayı düzelt" : "Fatura gir"}</button></div>
+  </div>`;
+}
+function syFaturaForm(){
+  const f = SY.ff, a = SY.A.find(x => x.id === f.abone) || {}, C = SY_CINS[a.cins] || SY_CINS.elektrik, r = syHesap(a, f.ay);
+  return `<div class="t-sheet"><div class="t-sheet-in">
+    <h2>🧾 ${esc(a.ad || "")} · fatura</h2><p class="hint" style="margin-top:0">${C.ad} · ${syAyAd(f.ay)} dönemi. Faturadaki tüketimi ve ödenecek tutarı yazın.</p>
+    <div class="grid2"><div><label class="lbl" for="sf_tuketim">Faturadaki tüketim (${C.br})</label><input id="sf_tuketim" inputmode="decimal" value="${esc(f.tuketim ?? "")}" placeholder="örn. 1240"></div>
+      <div><label class="lbl" for="sf_tutar">Fatura tutarı (₺)</label><input id="sf_tutar" inputmode="decimal" value="${esc(f.tutar ?? "")}" placeholder="örn. 5320,40"></div></div>
+    ${r.tuketim != null ? `<p class="hint">Sayaca göre bu ay: <b>${syYaz(r.tuketim)} ${C.br}</b></p>` : `<p class="hint">Bu ay sayaç okuması yok; fatura yine kaydedilir, okuma girilince karşılaştırılır.</p>`}
+    <label class="lbl">Fatura fotoğrafı (isteğe bağlı)</label>
+    <label class="sy-foto">${f.foto ? `<img src="${f.foto}" alt="">` : `<span>📷 Fotoğraf çek</span>`}<input type="file" accept="image/*" capture="environment" id="sf_foto" hidden></label>
+    ${f.hata ? `<p class="err">${esc(f.hata)}</p>` : ""}
+    <button class="cta" data-act="syFaturaKaydet" ${SY.mesgul || f.fotoYuk ? "disabled" : ""}>${SY.mesgul ? "Kaydediliyor…" : f.fotoYuk ? "Fotoğraf hazırlanıyor…" : "💾 Kaydet"}</button>
+    <div class="grid2" style="margin-top:8px">${f.id ? `<button class="cta ghost" data-act="syFaturaSil" data-id="${f.id}">🗑️ Faturayı sil</button>` : ""}<button class="cta ghost" data-act="syKapat">Vazgeç</button></div>
+  </div></div>`;
+}
 function vSayac(){
   if (!syYetki()) return vPanel();
   syBaslat(); const ay = SY.ay || (SY.ay = syAyBugun());
-  const A = SY.A.filter(a => a.aktif !== false).sort((a,b) => (a.ad||"").localeCompare(b.ad||"", "tr"));
+  const AT = SY.A.filter(a => a.aktif !== false).sort((a,b) => (a.ad||"").localeCompare(b.ad||"", "tr"));
+  const A = AT.filter(a => !syOrtak(a)), AO = AT.filter(syOrtak);
   let toplam = 0, okunan = 0, odenen = 0;
   const kart = a => { const r = syHesap(a, ay), C = SY_CINS[a.cins] || SY_CINS.elektrik; if (r.bu) okunan++; if (r.tutar != null) toplam += r.tutar; if (r.bu && r.bu.odendi) odenen++;
     return `<div class="sy-k${r.bu ? " ok" : ""}">
@@ -2573,18 +2640,25 @@ function vSayac(){
       : `<button class="cta sy-oku" data-act="syOku" data-id="${a.id}">📷 Sayacı oku</button>${r.onc ? `<small class="sy-onc">Geçen okuma: ${syYaz(+r.onc.endeks)} · ${syAyAd(r.onc.ay)}</small>` : ""}`}
     </div>`; };
   const kartlar = A.map(kart).join("");
+  const oUy = AO.filter(a => syAnaliz(a, ay).uyari.length).length, oOk = AO.filter(a => syHesap(a, ay).bu).length;
+  const oFat = AO.reduce((t, a) => { const f = syFatura(a, ay); return t + (f && +f.tutar > 0 ? +f.tutar : 0); }, 0);
+  const ortakBolum = AO.length ? `<section class="card" style="margin-top:12px"><h3 style="margin:0 0 8px;font:600 18px var(--display)">🏢 Ortak alan sayaçları</h3>
+      <div class="sy-oz"><div><b>${oOk}/${AO.length}</b><small>okundu</small></div><div><b>${oFat ? syTL(oFat) : "—"}</b><small>fatura</small></div><div${oUy ? ' class="sy-uyk"' : ""}><b>${oUy ? "⚠️ " + oUy : "✓"}</b><small>${oUy ? "uyarı" : "sorun yok"}</small></div></div>
+      <p class="hint" style="margin:0">Sitenin kendi giderleri. Tüketim son 3 ayın ortalamasıyla ve faturayla karşılaştırılır; olağan dışı artışta uyarı çıkar.</p></section>
+    <div class="sy-l">${AO.map(a => syOrtakKart(a, ay)).join("")}</div>
+    <h3 style="margin:18px 0 0;font:600 18px var(--display)">🏪 Dükkân / süzme sayaçlar</h3>` : "";
   return `<div class="sayfa-bas" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
       <h2 style="margin:0;font:600 22px/1.2 var(--display)">Sayaç Okuma</h2><a class="pill-btn" href="#panel" style="text-decoration:none;color:var(--ink)">${store.isTech() ? "← İş paneli" : "← Menü"}</a></div>
     <section class="card">
       <div class="sy-ay"><button class="pill-btn" data-act="syAy" data-id="-1">‹</button><b>${syAyAd(ay)}</b><button class="pill-btn" data-act="syAy" data-id="1" ${ay >= syAyBugun() ? "disabled" : ""}>›</button></div>
-      <div class="sy-oz"><div><b>${okunan}/${A.length}</b><small>okundu</small></div><div><b>${syTL(toplam)}</b><small>toplam</small></div><div><b>${odenen}</b><small>ödendi</small></div></div>
+      <div class="sy-oz"><div><b>${okunan}/${A.length}</b><small>okundu</small></div><div><b>${syTL(toplam)}</b><small>${SY.A.some(syOrtak) ? "dükkân toplamı" : "toplam"}</small></div><div><b>${odenen}</b><small>ödendi</small></div></div>
       <div class="sy-fiyat"><span>Birim fiyat:</span>${Object.entries(SY_CINS).map(([k, c]) => `<label>${c.ik} <input id="syf_${k}" inputmode="decimal" value="${SY.fiyat[k] !== "" && SY.fiyat[k] != null && isFinite(+SY.fiyat[k]) ? String(SY.fiyat[k]).replace(".", ",") : ""}" placeholder="0,00"> ₺/${c.br}</label>`).join("")}<button class="pill-btn" data-act="syFiyatKaydet">Kaydet</button></div>
       <p class="hint" style="margin:6px 0 0">Fiyatı faturadaki birim fiyata göre girin. Okuma kaydedilirken o günkü fiyat kayda yazılır; sonradan fiyat değişse eski aylar değişmez.</p>
     </section>
-    ${A.length ? `<div class="sy-l">${kartlar}</div>` : `<section class="card"><p class="hint" style="margin:0">Henüz sayaç eklenmedi. Aşağıdan dükkân / market sayaçlarını ekleyin.</p></section>`}
-    <div class="grid2" style="margin-top:12px"><button class="cta ghost" data-act="syAboneYeni">＋ Sayaç / dükkân ekle</button><button class="cta ghost" data-act="syListe">🖨️ Aylık liste</button></div>
+    ${ortakBolum}${A.length ? `<div class="sy-l">${kartlar}</div>` : `<section class="card"><p class="hint" style="margin:0">${AO.length ? "Dükkân sayacı yok." : "Henüz sayaç eklenmedi. Aşağıdan ortak alan ya da dükkân sayaçlarını ekleyin."}</p></section>`}
+    <div class="grid2" style="margin-top:12px"><button class="cta ghost" data-act="syAboneYeni">＋ Sayaç ekle</button><button class="cta ghost" data-act="syListe">🖨️ Aylık liste</button></div>
     ${SY.A.some(a => a.aktif === false) ? `<p class="hint" style="margin-top:8px">Pasif sayaçlar: ${SY.A.filter(a => a.aktif === false).map(a => `<a href="#" data-act="syAboneDuz" data-id="${a.id}">${esc(a.ad)}</a>`).join(", ")}</p>` : ""}
-    ${SY.f ? syOkuForm() : ""}${SY.af ? syAboneForm() : ""}`;
+    ${SY.f ? syOkuForm() : ""}${SY.af ? syAboneForm() : ""}${SY.ff ? syFaturaForm() : ""}`;
 }
 function syOkuForm(){
   const f = SY.f, a = SY.A.find(x => x.id === f.abone) || {}, C = SY_CINS[a.cins] || SY_CINS.elektrik, r = syHesap(a, f.ay);
@@ -2615,7 +2689,8 @@ function syAboneForm(){
   const f = SY.af, V = k => esc(f[k] ?? "");
   return `<div class="t-sheet"><div class="t-sheet-in">
     <h2>${f.id ? "Sayacı düzenle" : "Sayaç / dükkân ekle"}</h2>
-    <label class="lbl" for="sya_ad">Dükkân / abone adı</label><input id="sya_ad" maxlength="60" value="${V("ad")}" placeholder="örn. Market, Kuaför, Eczane">
+    <label class="lbl">Kimin sayacı?</label><div class="seg">${[["dukkan","🏪 Dükkân · borç çıkar"],["ortak","🏢 Ortak alan · site gideri"]].map(([k, t]) => `<button type="button" class="seg-b${(f.grup||"dukkan")===k?" on":""}" data-act="syGrup" data-id="${k}">${t}</button>`).join("")}</div>
+    <label class="lbl" for="sya_ad">${f.grup === "ortak" ? "Sayaç adı" : "Dükkân / abone adı"}</label><input id="sya_ad" maxlength="60" value="${V("ad")}" placeholder="${f.grup === "ortak" ? "örn. Ana elektrik, Bahçe suyu, Hidrofor" : "örn. Market, Kuaför, Eczane"}">
     <label class="lbl">Sayaç türü</label><div class="seg">${Object.entries(SY_CINS).map(([k, c]) => `<button type="button" class="seg-b${f.cins===k?" on":""}" data-act="syCins" data-id="${k}">${c.ik} ${c.ad}</button>`).join("")}</div>
     <div class="grid2"><div><label class="lbl" for="sya_no">Sayaç no (isteğe bağlı)</label><input id="sya_no" maxlength="30" value="${V("no")}"></div>
       <div><label class="lbl" for="sya_carpan">Çarpan</label><input id="sya_carpan" inputmode="decimal" value="${V("carpan") || "1"}"></div></div>
@@ -2636,6 +2711,12 @@ document.addEventListener("input", e => {
   if (e.target.id.startsWith("sya_")) return sySync();
   if (e.target.id === "sy_endeks" && SY.f){ if (e.isTrusted) SY.f.elle = true; sySync(); const a = SY.A.find(x => x.id === SY.f.abone) || {}, r = syHesap(a, SY.f.ay), h = document.getElementById("sy_hes");
     if (h) h.innerHTML = syHesYaz(r.once, syNum(SY.f.endeks), syNum(a.carpan) || 1, syNum(SY.fiyat[a.cins]), SY_CINS[a.cins] || SY_CINS.elektrik); }
+});
+function syFaturaSync(){ if (!SY.ff) return; ["tuketim","tutar"].forEach(k => { const el = document.getElementById("sf_" + k); if (el) SY.ff[k] = el.value; }); }
+document.addEventListener("input", e => { if (e.target.id === "sf_tuketim" || e.target.id === "sf_tutar") syFaturaSync(); });
+document.addEventListener("change", e => {
+  if (e.target.id !== "sf_foto" || !SY.ff) return; const fl = e.target.files && e.target.files[0]; if (!fl) return;
+  syFaturaSync(); SY.ff.fotoYuk = true; render(); ttFotoKucult(fl).then(u => { if (SY.ff){ SY.ff.foto = u || SY.ff.foto; SY.ff.fotoYuk = false; render(); } });
 });
 document.addEventListener("change", e => {
   if (e.target.id !== "sy_foto" || !SY.f) return; const fl = e.target.files && e.target.files[0]; if (!fl) return;
@@ -2734,14 +2815,15 @@ async function syPdf(html, ad){
 async function syAksiyon(act, id){
   sySync(); const ay = SY.ay || syAyBugun();
   if (act === "syAy"){ SY.ay = syAyKay(ay, +id); if (SY.ay > syAyBugun()) SY.ay = syAyBugun(); render(); return; }
-  if (act === "syKapat"){ SY.f = null; SY.af = null; render(); return; }
+  if (act === "syKapat"){ SY.f = null; SY.af = null; SY.ff = null; render(); return; }
   if (act === "syAboneYeni"){ SY.af = {cins:"elektrik", carpan:"1"}; render(); return; }
   if (act === "syAboneDuz"){ const a = SY.A.find(x => x.id === id); if (a){ SY.af = {...a}; render(); } return; }
   if (act === "syCins"){ if (SY.af){ SY.af.cins = id; render(); } return; }
+  if (act === "syGrup"){ if (SY.af){ SY.af.grup = id; render(); } return; }
   if (act === "syAboneKaydet"){ const f = SY.af; if (!String(f.ad||"").trim()){ f.hata = "Dükkân / abone adını yazın"; render(); return; }
     if (f.ilkEndeks && !isFinite(syNum(f.ilkEndeks))){ f.hata = "Başlangıç endeksi sayı olmalı"; render(); return; }
     if (!isFinite(syNum(f.carpan || "1")) || syNum(f.carpan || "1") <= 0){ f.hata = "Çarpan sayı olmalı (normalde 1)"; render(); return; }
-    const sid = f.id || ("a" + Date.now().toString(36)), v = {cins: f.cins || "elektrik", aktif: f.aktif !== false}; SYA_ALAN.forEach(k => v[k] = String(f[k] ?? "").trim()); if (!v.carpan) v.carpan = "1";
+    const sid = f.id || ("a" + Date.now().toString(36)), v = {cins: f.cins || "elektrik", grup: f.grup === "ortak" ? "ortak" : "dukkan", aktif: f.aktif !== false}; SYA_ALAN.forEach(k => v[k] = String(f[k] ?? "").trim()); if (!v.carpan) v.carpan = "1";
     try { await store.sayacYaz("sa_" + sid, {...v, tur:"sayacAbone"}); SY.af = null; toast("✓ Sayaç kaydedildi"); } catch(e){ f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); } render(); return; }
   if (act === "syAbonePasif"){ const a = SY.A.find(x => x.id === id); if (!a) return; const {id:_, ...v} = a; try { await store.sayacYaz("sa_" + id, {...v, aktif: a.aktif === false}); SY.af = null; toast(a.aktif === false ? "Sayaç tekrar aktif" : "Sayaç pasif yapıldı (geçmiş kayıtlar durur)"); } catch(e){ toast("Kaydedilemedi"); } render(); return; }
   if (act === "syFiyatKaydet"){ const F = {}; for (const k of Object.keys(SY_CINS)){ const el = document.getElementById("syf_" + k), v = el ? el.value.trim() : ""; if (v && !isFinite(syNum(v))){ toast("Fiyat sayı olmalı"); return; } F[k] = v ? String(syNum(v)) : ""; }
@@ -2759,6 +2841,16 @@ async function syAksiyon(act, id){
     SY.mesgul = true; render();
     try { await store.sayacYaz(oid, v); SY.f = null; toast("✓ Okuma kaydedildi"); } catch(e){ f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); }
     SY.mesgul = false; render(); return; }
+  if (act === "syFatura"){ const a = SY.A.find(x => x.id === id); if (!a) return; const v = syFatura(a, ay);
+    SY.ff = v ? {id: v.id, abone: id, ay, tuketim: v.tuketim != null ? String(v.tuketim).replace(".", ",") : "", tutar: v.tutar != null ? String(v.tutar).replace(".", ",") : "", foto: v.foto || null, ts: v.ts} : {abone: id, ay, tuketim: "", tutar: "", foto: null}; render(); return; }
+  if (act === "syFaturaKaydet"){ const f = SY.ff; syFaturaSync(); const t = syNum(f.tuketim), tl = syNum(f.tutar);
+    if (!isFinite(t) && !isFinite(tl)){ f.hata = "Tüketim ya da tutardan en az birini yazın"; render(); return; }
+    if ((f.tuketim && !isFinite(t)) || (f.tutar && !isFinite(tl))){ f.hata = "Rakamları kontrol edin"; render(); return; }
+    const v = {tur:"sayacFatura", abone: f.abone, ay: f.ay, tuketim: isFinite(t) ? t : null, tutar: isFinite(tl) ? tl : null, ...(f.foto ? {foto: f.foto} : {}), ts: f.ts || Date.now(), guncel: Date.now(), by: dashAd() || ""};
+    SY.mesgul = true; render();
+    try { await store.sayacYaz(f.id || `sf_${f.abone}_${f.ay}`, v); SY.ff = null; toast("✓ Fatura kaydedildi"); } catch(e){ f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); }
+    SY.mesgul = false; render(); return; }
+  if (act === "syFaturaSil"){ if (!confirmBas("syFaturaSil")) return; try { await store.sayacSil(id); SY.ff = null; toast("Fatura silindi"); } catch(e){ toast("Silinemedi"); } render(); return; }
   if (act === "syOdendi"){ const o = SY.O.find(x => x.id === id); if (!o) return; const {id:_, ...v} = o; try { await store.sayacYaz(id, {...v, odendi: !o.odendi, odemeTs: !o.odendi ? Date.now() : null}); } catch(e){ toast("Kaydedilemedi"); } return; }
   if (act === "syFotoBak"){ const o = SY.O.find(x => x.id === id); if (o && o.foto){ const w = window.open(); if (w) w.document.write(`<title>Sayaç</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${o.foto}" style="max-width:100%;max-height:100vh">`); } return; }
   if (act === "syListe"){ a4Yazdir(syListeHTML(ay), TT_CSS + SY_CSS, syDosya(null, ay)); return; }
