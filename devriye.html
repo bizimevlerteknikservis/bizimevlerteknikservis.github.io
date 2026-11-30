@@ -2679,6 +2679,7 @@ function syFaturaForm(){
     ${r.tuketim != null ? `<p class="hint">Sayaca göre bu ay: <b>${syYaz(r.tuketim)} ${C.br}</b></p>` : `<p class="hint">Bu ay sayaç okuması yok; fatura yine kaydedilir, okuma girilince karşılaştırılır.</p>`}
     <label class="lbl">Fatura fotoğrafı (isteğe bağlı)</label>
     <label class="sy-foto">${f.foto ? `<img src="${f.foto}" alt="">` : `<span>📷 Fotoğraf çek</span>`}<input type="file" accept="image/*" capture="environment" id="sf_foto" hidden></label>
+    ${store.isTech() ? `<label class="ks-onay"><input type="checkbox" id="sf_kasaIsle" ${f.kasaIsle !== false ? "checked" : ""}> Kasa & Gider › Sabit'te "${esc(a.ad || "")}" için ${syAyAd(ksOdemeAy(f.ay))} ödemesi olarak işaretle (kasadan düşmez)</label>` : ""}
     ${f.hata ? `<p class="err">${esc(f.hata)}</p>` : ""}
     <button class="cta" data-act="syFaturaKaydet" ${SY.mesgul || f.fotoYuk ? "disabled" : ""}>${SY.mesgul ? "Kaydediliyor…" : f.fotoYuk ? "Fotoğraf hazırlanıyor…" : "💾 Kaydet"}</button>
     <div class="grid2" style="margin-top:8px">${f.id ? `<button class="cta ghost" data-act="syFaturaSil" data-id="${f.id}">🗑️ Faturayı sil</button>` : ""}<button class="cta ghost" data-act="syKapat">Vazgeç</button></div>
@@ -2775,8 +2776,8 @@ document.addEventListener("input", e => {
   if (e.target.id === "sy_endeks" && SY.f){ if (e.isTrusted) SY.f.elle = true; sySync(); const a = SY.A.find(x => x.id === SY.f.abone) || {}, r = syHesap(a, SY.f.ay), h = document.getElementById("sy_hes");
     if (h) h.innerHTML = syHesYaz(r.once, syNum(SY.f.endeks), syNum(a.carpan) || 1, syNum(SY.fiyat[a.cins]), SY_CINS[a.cins] || SY_CINS.elektrik); }
 });
-function syFaturaSync(){ if (!SY.ff) return; ["tuketim","tutar"].forEach(k => { const el = document.getElementById("sf_" + k); if (el) SY.ff[k] = el.value; }); }
-document.addEventListener("input", e => { if (e.target.id === "sf_tuketim" || e.target.id === "sf_tutar") syFaturaSync(); });
+function syFaturaSync(){ if (!SY.ff) return; ["tuketim","tutar"].forEach(k => { const el = document.getElementById("sf_" + k); if (el) SY.ff[k] = el.value; }); const kc = document.getElementById("sf_kasaIsle"); if (kc) SY.ff.kasaIsle = kc.checked; }
+document.addEventListener("input", e => { if (e.target.id === "sf_tuketim" || e.target.id === "sf_tutar" || e.target.id === "sf_kasaIsle") syFaturaSync(); });
 document.addEventListener("change", e => {
   if (e.target.id !== "sf_foto" || !SY.ff) return; const fl = e.target.files && e.target.files[0]; if (!fl) return;
   syFaturaSync(); SY.ff.fotoYuk = true; render(); ttFotoKucult(fl).then(u => { if (SY.ff){ SY.ff.foto = u || SY.ff.foto; SY.ff.fotoYuk = false; render(); } });
@@ -2906,15 +2907,18 @@ async function syAksiyon(act, id){
     try { await store.sayacYaz(oid, v); SY.f = null; toast("✓ Okuma kaydedildi"); } catch(e){ f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); }
     SY.mesgul = false; render(); return; }
   if (act === "syFatura"){ const a = SY.A.find(x => x.id === id); if (!a) return; const v = syFatura(a, ay);
-    SY.ff = v ? {id: v.id, abone: id, ay, tuketim: v.tuketim != null ? String(v.tuketim).replace(".", ",") : "", tutar: v.tutar != null ? String(v.tutar).replace(".", ",") : "", foto: v.foto || null, ts: v.ts} : {abone: id, ay, tuketim: "", tutar: "", foto: null}; render(); return; }
+    if (store.isTech()) ksBaslat();
+    SY.ff = v ? {id: v.id, abone: id, ay, kasaIsle: true, tuketim: v.tuketim != null ? String(v.tuketim).replace(".", ",") : "", tutar: v.tutar != null ? String(v.tutar).replace(".", ",") : "", foto: v.foto || null, ts: v.ts} : {abone: id, ay, kasaIsle: true, tuketim: "", tutar: "", foto: null}; render(); return; }
   if (act === "syFaturaKaydet"){ const f = SY.ff; syFaturaSync(); const t = syNum(f.tuketim), tl = syNum(f.tutar);
     if (!isFinite(t) && !isFinite(tl)){ f.hata = "Tüketim ya da tutardan en az birini yazın"; render(); return; }
     if ((f.tuketim && !isFinite(t)) || (f.tutar && !isFinite(tl))){ f.hata = "Rakamları kontrol edin"; render(); return; }
     const v = {tur:"sayacFatura", abone: f.abone, ay: f.ay, tuketim: isFinite(t) ? t : null, tutar: isFinite(tl) ? tl : null, ...(f.foto ? {foto: f.foto} : {}), ts: f.ts || Date.now(), guncel: Date.now(), by: dashAd() || ""};
     SY.mesgul = true; render();
-    try { await store.sayacYaz(f.id || `sf_${f.abone}_${f.ay}`, v); SY.ff = null; toast("✓ Fatura kaydedildi"); } catch(e){ f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); }
+    try { await store.sayacYaz(f.id || `sf_${f.abone}_${f.ay}`, v); SY.ff = null;
+      let k = ""; if (store.isTech() && f.kasaIsle !== false && isFinite(tl) && tl > 0){ try { k = await ksSayacFatura(SY.A.find(x => x.id === f.abone) || {id:f.abone}, f.ay, tl, f.foto); } catch(e){ console.warn(e); k = " · Kasa & Gider'e işlenemedi"; } }
+      toast("✓ Fatura kaydedildi" + k); } catch(e){ f.hata = "Kaydedilemedi: " + (e.code || e.message || ""); }
     SY.mesgul = false; render(); return; }
-  if (act === "syFaturaSil"){ if (!confirmBas("syFaturaSil")) return; try { await store.sayacSil(id); SY.ff = null; toast("Fatura silindi"); } catch(e){ toast("Silinemedi"); } render(); return; }
+  if (act === "syFaturaSil"){ if (!confirmBas("syFaturaSil")) return; try { const fa = SY.F.find(x => x.id === id); await store.sayacSil(id); if (fa && store.isTech()) ksSayacFaturaSil(fa.abone, fa.ay).catch(() => {}); SY.ff = null; toast("Fatura silindi"); } catch(e){ toast("Silinemedi"); } render(); return; }
   if (act === "syOdendi"){ const o = SY.O.find(x => x.id === id); if (!o) return; const {id:_, ...v} = o; try { await store.sayacYaz(id, {...v, odendi: !o.odendi, odemeTs: !o.odendi ? Date.now() : null}); } catch(e){ toast("Kaydedilemedi"); } return; }
   if (act === "syFotoBak"){ const o = SY.O.find(x => x.id === id); if (o && o.foto){ const w = window.open(); if (w) w.document.write(`<title>Sayaç</title><body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${o.foto}" style="max-width:100%;max-height:100vh">`); } return; }
   if (act === "syListe"){ a4Yazdir(syListeHTML(ay), TT_CSS + SY_CSS, syDosya(null, ay)); return; }
@@ -7642,8 +7646,8 @@ function ksOcrYaz(){ const el = document.getElementById("ks_ocr"); if (el && KS.
 function ksFotoAc(src){ if (!src) return; const w = window.open(); if (w) w.document.write(`<title>Fiş</title><body style="margin:0;background:#111;display:flex;align-items:center;justify-content:center;min-height:100vh"><img src="${src}" style="max-width:100%;max-height:100vh"></body>`); }
 /* ---- Görünüm ---- */
 function ksSatir(h){
-  const giris = h.yon === "giris", av = h.tur === "harcama";
-  const alt = [ksKatAd(h.kategori), h.firma, av ? "avanstan" : "", h.isAd ? "🔧 " + h.isAd : "", h.stok ? `📦 depoya +${h.stok.adet}` : "", h.fisNo ? "Fiş " + h.fisNo : ""].filter(Boolean).map(esc).join(" · ");
+  const giris = h.yon === "giris", av = h.tur === "harcama" && h.kaynak !== "banka";
+  const alt = [ksKatAd(h.kategori), h.firma, av ? "avanstan" : h.kaynak === "banka" ? "🏦 yönetim ödedi" : "", h.isAd ? "🔧 " + h.isAd : "", h.stok ? `📦 depoya +${h.stok.adet}` : "", h.fisNo ? "Fiş " + h.fisNo : ""].filter(Boolean).map(esc).join(" · ");
   return `<div class="ks-sat${h.iptal ? " iptal" : ""}">
     <span class="ks-gun">${esc(ksTarih(h.tarih))}</span>
     <div class="ks-ne"><b>${esc(h.aciklama || h.firma || ksKatAd(h.kategori))}</b><small>${alt}</small>${h.iptal ? `<small class="ks-ip">İptal: ${esc(h.iptal.neden || "")}</small>` : ""}</div>
@@ -7668,7 +7672,7 @@ function ksSekmeKasa(){
     </section>
     <section class="card" style="margin-top:12px">
       <div class="sy-ay"><button class="pill-btn" data-act="ksAy" data-id="-1">‹</button><b>${syAyAd(ay)}</b><button class="pill-btn" data-act="ksAy" data-id="1" ${ay >= syAyBugun() ? "disabled" : ""}>›</button></div>
-      <div class="sy-oz"><div><b class="ks-g">${syTL(giris)}</b><small>giriş</small></div><div><b class="ks-c">${syTL(cikis)}</b><small>kasadan çıkış</small></div><div><b>${syTL(giderT)}</b><small>gider (avans dahil)</small></div></div>
+      <div class="sy-oz"><div><b class="ks-g">${syTL(giris)}</b><small>giriş</small></div><div><b class="ks-c">${syTL(cikis)}</b><small>kasadan çıkış</small></div><div><b>${syTL(giderT)}</b><small>toplam gider</small></div></div>
       ${dagL.length ? `<div class="ks-dag">${dagL.map(([k, v]) => `<div><span>${esc(ksKatAd(k))}</span><i style="--w:${Math.max(4, Math.round(v / dagMax * 100))}%"></i><b>${syTL(v)}</b></div>`).join("")}</div>` : ""}
       <div class="ks-liste">${H.length ? H.map(ksSatir).join("") : `<p class="hint" style="margin:8px 0">Bu ay kayıt yok.</p>`}</div>
       ${H.length ? `<button class="cta ghost" style="margin-top:10px" data-act="ksYazdir">🖨️ ${syAyAd(ay)} kasa defteri</button>` : ""}
@@ -7710,7 +7714,7 @@ function ksSekmeSabit(){
   const kart = s => { const d = ksSabitDurum(s, ay), c = chip(d);
     return `<div class="sy-k${d.durum === "gecikti" ? " uy" : d.durum === "odendi" ? " ok" : ""}">
       <div class="sy-ust"><span class="sy-ik">🔁</span><div><b>${esc(s.ad)}</b><small>${esc(ksKatAd(s.kategori))} · her ay ${+s.gun || 1}. gün${s.tutar ? " · ≈ " + syTL(syNum(s.tutar)) : ""}</small></div><span class="ks-chip ${c[0]}">${c[1]}</span></div>
-      ${d.o ? `<p class="hint" style="margin:0">Ödenen <b>${syTL(+d.o.tutar)}</b> · ${esc(ksTarihUzun(d.o.tarih))}${d.o.kasadan ? " · kasadan" : ""}</p>` : ""}
+      ${d.o ? `<p class="hint" style="margin:0">Ödenen <b>${syTL(+d.o.tutar)}</b> · ${esc(ksTarihUzun(d.o.tarih))}${d.o.kasadan ? " · kasadan" : ""}${d.o.kaynak === "sayac" ? ` · ⚡ Sayaç'tan (${syAyAd(d.o.donem)} dönemi)` : ""}</p>` : ""}
       <div class="sy-b">${d.o ? `${d.o.foto ? `<button class="pill-btn" data-act="ksFoto" data-id="${d.o.id}">📷 Dekont</button>` : ""}<button class="pill-btn" data-act="ksSabitGeri" data-id="${d.o.id}">↺ Geri al</button>`
         : `<button class="pill-btn sy-od" data-act="ksSabitOde" data-id="${s.id}">✓ Ödendi</button>`}<button class="pill-btn" data-act="ksSabitDuz" data-id="${s.id}">✏️</button></div>
     </div>`; };
@@ -7749,7 +7753,7 @@ function ksForm(){
     const stok = (typeof skListe === "function" && T.ayar) ? skListe() : [];
     const avansKilit = f.kilitAvans ? acik.find(v => v.id === f.kaynak) : null;
     return sh(`<h2>🧾 Harcama / fiş</h2>${f.talepAd ? `<p class="hint" style="margin-top:0">📦 Talep: <b>${esc(f.talepAd)}</b></p>` : ""}
-      ${avansKilit ? `<p class="hint" style="margin-top:0">👤 <b>${esc(avansKilit.kisi)}</b> avansından · kalan ${syTL(ksAvansDurum(avansKilit).kalan)}</p>` : `<label class="lbl">Para nereden çıktı?</label>${ksSeg("kaynak", [["kasa", `💰 Kasadan (${syTL(bak)})`], ...acik.map(v => [v.id, `👤 ${v.kisi} avansı`])])}`}
+      ${avansKilit ? `<p class="hint" style="margin-top:0">👤 <b>${esc(avansKilit.kisi)}</b> avansından · kalan ${syTL(ksAvansDurum(avansKilit).kalan)}</p>` : `<label class="lbl">Para nereden çıktı?</label>${ksSeg("kaynak", [["kasa", `💰 Kasadan (${syTL(bak)})`], ["banka", "🏦 Yönetim ödedi (banka)"], ...acik.map(v => [v.id, `👤 ${v.kisi} avansı`])])}${f.kaynak === "banka" ? `<p class="hint" style="margin:6px 0 0">Gider olarak kaydedilir, kasadan düşmez.</p>` : ""}`}
       ${ksFotoAlan("Fişin fotoğrafı")}<p class="sy-ocr" id="ks_ocr">${ksOcrHTML(f)}</p>
       <div class="grid2">${ksInp("tutar", "Tutar (₺)", "örn. 845,50", "num")}${ksInp("tarih", "Tarih", "", "date")}</div>
       <div class="grid2">${ksInp("firma", "Firma / mağaza", "örn. Koçtaş")}${ksInp("fisNo", "Fiş / fatura no", "isteğe bağlı")}</div>
@@ -7784,6 +7788,7 @@ function ksForm(){
       <div class="grid2">${ksInp("tutar", "Yaklaşık tutar (₺)", "isteğe bağlı", "num")}${ksInp("gun", "Ayın kaçında ödenir?", "1-31", "int")}</div>
       <label class="lbl">Kategori</label>${ksSeg("kategori", KS_GIDER)}
       ${ksInp("not", "Not", "örn. abone no, IBAN, firma")}
+      ${(syBaslat(), SY.A.some(syOrtak)) ? `<label class="lbl" for="ksf_sayac">Bağlı ortak alan sayacı (isteğe bağlı)</label><select id="ksf_sayac"><option value="">— Yok</option>${SY.A.filter(syOrtak).map(a => `<option value="${a.id}"${f.sayac === a.id ? " selected" : ""}>${esc(a.ad)}</option>`).join("")}</select><p class="hint" style="margin:4px 0 0">Bağlarsanız Sayaç Okuma'da fatura girince bu gider kendiliğinden "ödendi" olur.</p>` : ""}
       ${ksKaydetBtn()}${ksVazgec(f.id ? `<button class="cta ghost" data-act="ksSabitPasif" data-id="${f.id}">${f.aktif === false ? "↺ Tekrar aktif" : "⏸️ Pasif yap"}</button>` : "")}`);
   if (f.tip === "sabitOde"){ const s = ksSabitler().find(x => x.id === f.sabit) || {};
     return sh(`<h2>✓ ${esc(s.ad || "")} ödendi</h2><p class="hint" style="margin-top:0">${syAyAd(f.ay)} dönemi</p>
@@ -7828,7 +7833,9 @@ function ksDefterHTML(ay){
   const H = ksTur("hareket").filter(h => !h.iptal && (h.tarih||"") >= bas && (h.tarih||"") < sonr).sort((a, b) => (a.tarih||"").localeCompare(b.tarih||"") || (a.ts||0) - (b.ts||0));
   let b = dev; const sat = H.map(h => { b = ks2(b + (h.yon === "giris" ? +h.tutar : -h.tutar));
     return `<tr><td>${esc(ksTarihUzun(h.tarih))}</td><td>${esc(h.aciklama || h.firma || "")}${h.firma && h.aciklama ? ` <small>(${esc(h.firma)})</small>` : ""}</td><td>${esc(ksKatAd(h.kategori).replace(/^\S+\s/, ""))}</td><td>${h.yon === "giris" ? syTL(+h.tutar) : ""}</td><td>${h.yon === "cikis" ? syTL(+h.tutar) : ""}</td><td>${syTL(b)}</td></tr>`; }).join("");
-  const AV = ksTur("harcama").filter(h => !h.iptal && (h.tarih||"") >= bas && (h.tarih||"") < sonr).sort((a, b) => (a.tarih||"").localeCompare(b.tarih||""));
+  const HR = ksTur("harcama").filter(h => !h.iptal && (h.tarih||"") >= bas && (h.tarih||"") < sonr).sort((a, b) => (a.tarih||"").localeCompare(b.tarih||""));
+  const AV = HR.filter(h => h.kaynak !== "banka"), BK = HR.filter(h => h.kaynak === "banka");
+  const bkL = BK.map(h => `<tr><td>${esc(ksTarihUzun(h.tarih))}</td><td>${esc(h.firma || "")}</td><td>${esc(h.aciklama || "")}${h.fisNo ? ` <small>(No ${esc(h.fisNo)})</small>` : ""}</td><td>${esc(ksKatAd(h.kategori).replace(/^\S+\s/, ""))}</td><td>${syTL(+h.tutar)}</td></tr>`).join("");
   const avL = AV.map(h => { const v = ksAvanslar().find(x => x.id === h.avans) || {}; return `<tr><td>${esc(ksTarihUzun(h.tarih))}</td><td>${esc(v.kisi || "")}</td><td>${esc(h.aciklama || "")}${h.firma ? ` <small>(${esc(h.firma)})</small>` : ""}</td><td>${esc(ksKatAd(h.kategori).replace(/^\S+\s/, ""))}</td><td>${syTL(+h.tutar)}</td></tr>`; }).join("");
   const gT = ksTop(H.filter(h => h.yon === "giris")), cT = ksTop(H.filter(h => h.yon === "cikis"));
   return `<div class="izf-a4 sy"><div class="tt-ust"><b>BİZİMEVLER 1 SİTESİ · TEKNİK KASA</b><span>${new Date().toLocaleDateString("tr-TR")}</span></div>
@@ -7837,8 +7844,24 @@ function ksDefterHTML(ay){
       <tr><td></td><td><b>Önceki aydan devir</b></td><td></td><td></td><td></td><td><b>${syTL(dev)}</b></td></tr>${sat}
       <tr class="t"><td></td><td><b>Toplam</b></td><td></td><td><b>${syTL(gT)}</b></td><td><b>${syTL(cT)}</b></td><td><b>${syTL(b)}</b></td></tr></table>
     ${avL ? `<p class="metin" style="margin:14px 0 6px"><b>Avanstan yapılan harcamalar</b> (kasadan avans olarak çıkan paranın fişleri)</p><table class="l"><tr><th>Tarih</th><th>Kişi</th><th>Açıklama</th><th>Kategori</th><th>Tutar</th></tr>${avL}<tr class="t"><td></td><td></td><td><b>Toplam</b></td><td></td><td><b>${syTL(ksTop(AV))}</b></td></tr></table>` : ""}
+    ${bkL ? `<p class="metin" style="margin:14px 0 6px"><b>Yönetimin bankadan ödediği faturalar</b> (kasadan çıkmadı)</p><table class="l"><tr><th>Tarih</th><th>Firma</th><th>Açıklama</th><th>Kategori</th><th>Tutar</th></tr>${bkL}<tr class="t"><td></td><td></td><td><b>Toplam</b></td><td></td><td><b>${syTL(ksTop(BK))}</b></td></tr></table>` : ""}
     <div class="imza son"><div><span>Hazırlayan</span><b></b><span>İmza</span><i style="height:50px"></i></div><div><span>Kontrol eden</span><b></b><span>İmza</span><i style="height:50px"></i></div></div></div>`;
 }
+/* Sayaç Okuma'da girilen ortak alan faturası → Sabit giderde o ayın ödemesi (dönem ayından sonraki ay ödenir) */
+const ksOdemeAy = ay => { const s = syAyKay(ay, 1), b = syAyBugun(); return s > b ? b : s; };
+const ksSayacSabit = abId => ksSabitler().find(x => x.sayac === abId);
+async function ksSayacFatura(ab, donem, tutar, foto){
+  if (!KS.geldi) return " · Kasa & Gider henüz yüklenmedi, Sabit'ten elle işaretleyin";
+  let sb = ksSayacSabit(ab.id); const ay = ksOdemeAy(donem), now = Date.now();
+  if (!sb){ const sid = "sb_sy_" + ab.id; sb = {id:sid, ad: ab.ad || "Ortak alan faturası", gun: new Date().getDate()};
+    await store.kasaYaz(sid, {tur:"sabit", ad: sb.ad, gun: sb.gun, tutar, kategori:"fatura", not:"Sayaç Okuma'dan otomatik eklendi · ödeme gününü düzenleyebilirsiniz", aktif:true, sayac: ab.id, ts: now}); }
+  const oid = `so_${sb.id}_${ay}`, eski = KS.L.find(x => x.id === oid);
+  if (eski && !eski.iptal && eski.kaynak !== "sayac") return ` · ${syAyAd(ay)} ödemesi zaten işaretli`;
+  await store.kasaYaz(oid, {tur:"sabitOdeme", sabit: sb.id, ay, donem, tutar, tarih: ksBugun(), foto: foto || null, kasadan:false, hareket:null, kaynak:"sayac", ts: now, iptal:null});
+  return ` · Kasa & Gider'de ${syAyAd(ay)} ödendi`;
+}
+async function ksSayacFaturaSil(abId, donem){ const sb = ksSayacSabit(abId); if (!sb) return; const o = KS.L.find(x => x.id === `so_${sb.id}_${ksOdemeAy(donem)}`);
+  if (o && o.kaynak === "sayac" && o.donem === donem && !o.iptal) await store.kasaYaz(o.id, {iptal:{ts:Date.now(), neden:"Sayaç faturası silindi"}}); }
 /* ---- Aksiyonlar ---- */
 const ksKayit = async (id, v) => store.kasaYaz(id, v);
 async function ksAksiyon(act, id){
@@ -7885,21 +7908,21 @@ async function ksAksiyon(act, id){
       if (!String(f.aciklama || "").trim() && !String(f.firma || "").trim()) return hata("Ne alındığını ya da firmayı yazın");
       const sAdet = parseInt(f.stokAdet, 10); if (f.stok && !(sAdet > 0)) return hata("Depoya eklenecek adedi yazın");
       if (!f.dupOk){ const d = ksDup(tutar, f.tarih, String(f.fisNo || "").trim(), String(f.firma || "").trim()); if (d){ f.dup = d; f.dupOk = true; render(); return; } }
-      const avans = f.kaynak && f.kaynak !== "kasa" ? f.kaynak : null, is = f.is ? (S.all || []).find(a => a.id === f.is) : null;
+      const banka = f.kaynak === "banka", avans = f.kaynak && f.kaynak !== "kasa" && !banka ? f.kaynak : null, is = f.is ? (S.all || []).find(a => a.id === f.is) : null;
       const st = f.stok && typeof skListe === "function" ? skListe().find(s => s.id === f.stok) : null;
-      const v = {tur: avans ? "harcama" : "hareket", tutar, tarih:f.tarih, firma:String(f.firma || "").trim(), fisNo:String(f.fisNo || "").trim(), kategori:f.kategori || "diger", aciklama:String(f.aciklama || "").trim(), foto:f.foto || null, ts:now};
-      if (!avans) v.yon = "cikis"; else v.avans = avans;
+      const v = {tur: avans || banka ? "harcama" : "hareket", tutar, tarih:f.tarih, firma:String(f.firma || "").trim(), fisNo:String(f.fisNo || "").trim(), kategori:f.kategori || "diger", aciklama:String(f.aciklama || "").trim(), foto:f.foto || null, ts:now};
+      if (banka) v.kaynak = "banka"; else if (!avans) v.yon = "cikis"; else v.avans = avans;
       if (is){ v.is = is.id; v.isAd = `${catOf(is.cat).ad || "Arıza"} · ${yerAd(is)}`; }
       if (st) v.stok = {id:st.id, ad:st.ad, adet:sAdet};
       if (f.talep){ v.talep = f.talep; v.talepK = f.talepK; }
       const geri = f.geriAvans, tk = f.talepK, tid = f.talep, tAp = tk === "p" ? (S.all || []).find(a => a.id === tid) : null;
       return yaz(async () => {
-        await ksKayit((avans ? "f_" : "h_") + ksId(), v);
+        await ksKayit((avans || banka ? "f_" : "h_") + ksId(), v);
         if (st) try { await store.stokDegis(st.id, sAdet); } catch(e){ toast("Depo güncellenemedi"); }
         if (tk === "p" && tAp){ try { await store.update(tAp, {status:"tamamlandi", completedAt:now, guncelTs:now, karan:"Teknisyen"}); bildirimTetik("arizaGuncel", tid); } catch(e){} }
         if (tk === "k") await ksKayit(tid, {durum:"alindi", alindiTs:now});
         if (geri) setTimeout(() => { KS.f = {tip:"avansDetay", avans:geri}; render(); }, 0);
-      }, avans ? "Fiş avansa eklendi" : "Harcama kasaya işlendi");
+      }, avans ? "Fiş avansa eklendi" : banka ? "Fatura gider olarak kaydedildi (kasadan düşmedi)" : "Harcama kasaya işlendi");
     }
     if (f.tip === "giris") return yaz(() => ksKayit("h_" + ksId(), {tur:"hareket", yon:"giris", tutar, tarih:f.tarih, kategori:f.kategori || "diger", aciklama:String(f.aciklama || "").trim(), foto:f.foto || null, ts:now}), "Para girişi kaydedildi");
     if (f.tip === "avans"){ const kisi = String(f.kisi || "").trim(); if (!kisi) return hata("Kime verildiğini yazın");
@@ -7919,7 +7942,7 @@ async function ksAksiyon(act, id){
         Math.abs(fark) < 0.01 ? "Sayım kaydedildi · kasa tuttu ✓" : `Sayım kaydedildi · fark ${syTL(fark)}`); }
     if (f.tip === "sabit"){ const ad = String(f.ad || "").trim(), gun = parseInt(f.gun, 10); if (!ad) return hata("Adını yazın"); if (!(gun >= 1 && gun <= 31)) return hata("Ödeme günü 1-31 arası olmalı");
       const tt = syNum(f.tutar); if (String(f.tutar || "").trim() && !isFinite(tt)) return hata("Tutar sayı olmalı");
-      return yaz(() => ksKayit(f.id || "sb_" + ksId(), {tur:"sabit", ad, gun, tutar: isFinite(tt) ? tt : "", kategori:f.kategori || "fatura", not:String(f.not || "").trim(), aktif: f.aktif !== false, ...(f.id ? {} : {ts:now})}), "Sabit gider kaydedildi"); }
+      return yaz(() => ksKayit(f.id || "sb_" + ksId(), {tur:"sabit", ad, gun, tutar: isFinite(tt) ? tt : "", kategori:f.kategori || "fatura", not:String(f.not || "").trim(), sayac: f.sayac || null, aktif: f.aktif !== false, ...(f.id ? {} : {ts:now})}), "Sabit gider kaydedildi"); }
     if (f.tip === "sabitOde"){ const s = ksSabitler().find(x => x.id === f.sabit); if (!s) return; const oid = `so_${s.id}_${f.ay}`, hid = f.kasadan ? `h_so_${s.id}_${f.ay}` : null;
       return yaz(async () => {
         if (hid) await ksKayit(hid, {tur:"hareket", yon:"cikis", tutar, tarih:f.tarih, kategori:s.kategori || "fatura", aciklama:`${s.ad} · ${syAyAd(f.ay)}`, sabitOdeme:oid, foto:f.foto || null, ts:now, iptal:null});
