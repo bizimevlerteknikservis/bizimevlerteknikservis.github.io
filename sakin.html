@@ -1081,7 +1081,7 @@ function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; if (V.ot
       if (u && !u.isAnonymous && TEKNISYEN.includes((u.email||"").toLowerCase())){ if ($("#uyg").hidden) baslat(); return; }
       if (u && !u.isAnonymous){   // yönetim / tesis e-postasıyla giriş yapmış kullanıcı (Teknisyen panelindeki rol listesi)
         let ok = false; try { const r = await fsm.getDoc(fsm.doc(db, "ayar", "roller")); const R = r.exists() ? r.data() : {}, e = (u.email||"").toLowerCase();
-          ok = [...(R.yonetim||[]), ...(R.tesis||[])].map(x => String(x).toLowerCase()).includes(e); } catch(_){}
+          ok = false; } catch(_){}   // şimdilik yalnızca teknisyen
         if (ok){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık."); return; }
       if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce Bizimevler 1 uygulamasına yönetim kodunla gir."); return; }
       const ad = await kodIzin();
