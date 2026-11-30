@@ -1198,11 +1198,19 @@ function turlar(kayit){
   return out;
 }
 const turRenk = t => t.durum === "Tam tur" || t.durum === "Ortak tam tur" || t.durum === "Devretti" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
+/* Gecikme: okutma telefonda bekleyip sunucuya geç geldiyse (sts = sunucu saati) */
+const GEC_DK = 5;
+const stsMs = k => k.sts ? (k.sts.toMillis ? k.sts.toMillis() : +k.sts) : 0;
+function gecikme(t){
+  const L = (t.liste || []).filter(k => stsMs(k) && stsMs(k) - k.ts > GEC_DK*6e4); if (!L.length) return "";
+  const enCok = Math.max(...L.map(k => stsMs(k) - k.ts)), dk = Math.round(enCok/6e4), gel = new Date(Math.max(...L.map(stsMs)));
+  return `<span style="display:block;margin-top:3px;color:var(--accent)">⏳ ${L.length} okutma telefonda bekledi · ${dk < 60 ? dk + " dk" : Math.floor(dk/60) + " sa " + (dk%60) + " dk"} geç geldi · sunucuya ulaşma ${saat(gel)}</span>`;
+}
 function turAlt(t){
   if (t.tek) return `1 nokta (${t.ilkNo}. nokta) · tur başlamadı` + (Date.now() - t.son < 60*6e4 ? `<span style="display:block;margin-top:3px;color:var(--muted)">Telefon internetsiz kaldıysa diğer okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
-  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda`;
+  if (t.devam) return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk · görevli turda` + gecikme(t);
   return `${t.sayi}/${NOKTA_SAYI} nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<NOKTA_SAYI && t.durum !== "Devretti" && t.durum !== "Ortak tam tur" ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
-    + (t.bekleyebilir && !t.devretti ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
+    + (t.bekleyebilir && !t.devretti ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "") + gecikme(t);
 }
 function okut(g, n){
   n.son = Date.now(); g.son = {n:n.ad,t:new Date()};

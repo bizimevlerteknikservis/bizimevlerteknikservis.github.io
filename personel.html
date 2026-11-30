@@ -1759,7 +1759,7 @@ function FirebaseStore(cfg){
     async agYenile(){ if (Date.now() - AG_SON < 20000) return; AG_SON = Date.now(); try { await fs.disableNetwork(db); await fs.enableNetwork(db); } catch(e){ console.warn("ag yenile", e); } },
     async addDevriye(r){
       if (!user) throw {code:"oturum-yok"};
-      const yaz = fs.addDoc(fs.collection(db,"devriye"), {...r, kod: (S.d.kim && S.d.kim.kod) || "", uid: user.uid}).then(() => "ok");
+      const yaz = fs.addDoc(fs.collection(db,"devriye"), {...r, kod: (S.d.kim && S.d.kim.kod) || "", uid: user.uid, sts: fs.serverTimestamp()}).then(() => "ok");
       DV_BEKLEYEN.add(yaz); yaz.finally(() => { DV_BEKLEYEN.delete(yaz); if (S.view==="devriye") render(); }).catch(() => {});
       if (navigator.onLine) setTimeout(() => { if (DV_BEKLEYEN.has(yaz)) this.agYenile(); }, 8000);
       // İnternet yoksa Firebase kaydı telefonda tutar ve bağlantı gelince kendisi gönderir; beklemeden devam et
