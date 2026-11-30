@@ -1280,7 +1280,7 @@ const AYAR = {
   teknisyenAd: "Zeynel Sarı",
   vapid: "BBAd4z3re49GlXKtq50ai2EcUMrleMh0ApjueNziDqIl6CzxPj-qJFndjEPk7TH-ceaeVp9DZDI5HWK9_f_Uu_I",                    // telefon bildirimi: Firebase → Proje ayarları → Cloud Messaging → Web Push sertifikası (ortak anahtar)
   halisahaCanli: true,    // halı saha kartı ve postacı 5.4 canlı (30.11.2026)
-  halisahaHerkes: false,  // false: halı saha yalnızca teknisyende; true: güvenlik, müdür, yönetim de açıp kapatır
+  halisahaHerkes: true,   // false: halı saha yalnızca teknisyende; true: güvenlik, müdür, yönetim de açıp kapatır
   bildirimSunucu: "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev",           // bildirim postacısı (Cloudflare Worker) adresi: https://….workers.dev
   // Firebase'den kopyaladığınız firebaseConfig nesnesini null yerine yapıştırın:
   // Yeni arıza bildirimi (Telegram)
@@ -4197,7 +4197,7 @@ function pDash(icerik){
     ${guv ? `<a href="#devriye"${S.view==="devriye" ? ` aria-current="page"` : ""}>${ic("shield")}<span>Devriye</span></a>` : ""}
     <a href="${S.view==="personel" ? "#" : bildirAdres}" ${S.view==="personel" ? `data-act="pBildirGit"${S.bldPanel ? "" : ` aria-current="page"`}` : ""}>${ic("alert")}<span>${guv ? "Arıza" : "Arıza Bildir"}</span></a>
     ${guv ? `<a href="#gtasinma"${S.view==="gtasinma" ? ` aria-current="page"` : ""}>${ic("building")}<span>Taşınma</span></a>` : ""}
-    ${guv && AYAR.halisahaHerkes ? `<a href="#halisaha"${S.view==="halisaha" ? ` aria-current="page"` : ""}>${ic("lamba")}<span>Halı saha</span></a>` : ""}
+    ${guv && hsiYetkili() ? `<a href="#halisaha"${S.view==="halisaha" ? ` aria-current="page"` : ""}>${ic("lamba")}<span>Halı saha</span></a>` : ""}
     <a href="kontrol.html">${ic("radar")}<span>Canlı</span></a>
     ${guv ? "" : `<a href="#" data-act="pGorevGit">${ic("clip")}<span>Görevler</span>${gor + tal ? `<em>${gor + tal}</em>` : ""}</a>`}
     <a href="#" data-act="bldPanel"${S.bldPanel ? ` aria-current="page"` : ""}>${ic("bell")}<span>Bildirim</span>${bildirimAcikMi() ? "" : `<em>!</em>`}</a>
@@ -4805,15 +4805,15 @@ function duyuruKontrol(){
     <p class="hint">Herkesin ekranında uyarı çıkar; istediğin an yeniden başlat.</p></details>`;
 }
 /* Güvenlik uygulamasında iki bölüm: Devriye | Arıza bildir (aynı uygulama, aynı kod) */
-const guvSekme = akt => `<nav class="guv-sekme"><a href="#devriye" aria-current="${akt==="devriye"}">🛡️ Devriye</a><a href="#personel" aria-current="${akt==="ariza"}">📝 Arıza</a><a href="#gtasinma" aria-current="${akt==="tasinma"}">🚚 Taşınma</a>${AYAR.halisahaHerkes ? `<a href="#halisaha" aria-current="${akt==="halisaha"}">⚽ Saha</a>` : ""}<a href="kontrol.html">🗺️ Canlı</a></nav>`;
+const guvSekme = akt => `<nav class="guv-sekme"><a href="#devriye" aria-current="${akt==="devriye"}">🛡️ Devriye</a><a href="#personel" aria-current="${akt==="ariza"}">📝 Arıza</a><a href="#gtasinma" aria-current="${akt==="tasinma"}">🚚 Taşınma</a>${hsiYetkili() ? `<a href="#halisaha" aria-current="${akt==="halisaha"}">⚽ Saha</a>` : ""}<a href="kontrol.html">🗺️ Canlı</a></nav>`;
 
 /* ===== Halı saha ışıkları: güvenlik (kodla), teknisyen, müdür, yönetim açar/kapatır; kim yaptıysa kayda yazılır =====
    Komutlar postacıya gider; postacı yetkiyi kontrol eder (güvenlik kodu / yönetim listesi) ve karta iletir. */
 const HSI = { veri:null, hata:"", bekle:0, sure:0, prgAc:false, zam:null, demo:null };
-const HSI_ROL = {teknisyen:"Teknisyen", mudur:"Müdür", yonetim:"Yönetim", guvenlik:"Güvenlik"};
+const HSI_ROL = {teknisyen:"Teknisyen", mudur:"Müdür", yonetim:"Yönetim", amir:"Güvenlik Amiri", guvenlik:"Güvenlik"};
 const HSI_KAYNAK = {program:"Otomatik program", bekleme:"Program kapalı", "saat-yok":"Saat bekleniyor", guncelleme:"Güncelleniyor", baslangic:"Kart açılıyor"};
 const hsiCanli = () => !!(AYAR.halisahaCanli && AYAR.firebase && AYAR.bildirimSunucu && store.idToken);
-const hsiYetkili = () => store.isTech() || (AYAR.halisahaHerkes && !!(pDashKim() || (store.isYetkili && store.isYetkili())));
+const hsiYetkili = () => store.isTech() || (AYAR.halisahaHerkes && asWaYetki());   // teknisyen, müdür/yönetim girişi, amirler ve yönetim kodlu kişiler
 function hsiDemo(){
   if (HSI.demo) return HSI.demo; const t = Date.now();
   return HSI.demo = { durum:{acik:false, kaynak:"program", son:t}, program:{aktif:true, hi:"18:00-23:00", hs:"17:30-23:30"}, simdi:t, kim:{rol:pDashKim() ? "guvenlik" : "teknisyen", program:!pDashKim()},
@@ -4850,7 +4850,7 @@ function hsiLogSatir(l){
   return `<div class="hsi-l"><span>${l.acik ? "💡" : "🌑"}</span><div><b>${l.acik ? "Açıldı" : "Kapandı"}</b><small>⚙️ ${HSI_KAYNAK[l.kaynak] || "Kart"}</small></div><time>${hsiZaman(l.ts)}</time></div>`;
 }
 function vHaliSaha(){
-  if (!hsiYetkili()) return `<section class="hsi"><h2>⚽ Halı saha ışıkları</h2><p class="hint" style="margin:0">Bu bölüm yalnızca teknisyende açık.</p></section>`;
+  if (!hsiYetkili()) return `<section class="hsi"><h2>⚽ Halı saha ışıkları</h2><p class="hint" style="margin:0">Bu bölüm teknisyen, müdür, yönetim ve güvenlik amirlerinde açık.</p></section>`;
   const geri = pDashKim() ? (appDosya()==="devriye.html" && S.d && S.d.kim && !store.isYetkili() ? guvSekme("halisaha") : "") : `<a class="pill-btn geri-eski" href="#panel" style="margin-bottom:12px;display:inline-block">← Menü</a>`;
   if (!hsiCanli() && !HSI.veri) HSI.veri = hsiDemo();
   const V = HSI.veri;

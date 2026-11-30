@@ -655,9 +655,12 @@ async function hsKim(sa, g) {
     else if (r && low(r.tesis).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Müdür", rol: "mudur", program: true };
     else if (r && low(r.yonetim).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Yönetim", rol: "yonetim", program: true };
   }
+  // Kodla giriş: yalnızca güvenlik amirleri ve yönetim kodlu kişiler (Site Müdürü, Yönetim, Teknik); sıradan görevliler değil
   if (!kim && kod) {
-    const k = await fsOku(sa, "kod/" + kod);
-    if (k && k.aktif === true && k.tip === "guvenlik") kim = { ad: adTemiz(k.ad) || "Güvenlik", rol: "guvenlik", program: false };
+    const k = await fsOku(sa, "kod/" + kod), YON = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
+    const r = k && k.aktif === true ? (k.tip === "guvenlik" ? k.vardiya : k.rol) : "";
+    if (YON.includes(r)) kim = { ad: adTemiz(k.ad) || r, rol: r === "Güvenlik Amiri" ? "amir" : r === "Site Müdürü" ? "mudur" : "yonetim", program: r !== "Güvenlik Amiri" };
+    else if (k && k.aktif === true && !g._neden) g._neden = "bu kodun halı saha yetkisi yok (yalnızca amir ve yönetim)";
   }
   if (kim) YETKI_ON.set(anahtar, { kim, son: Date.now() + 5 * 6e4 });
   else if (!g._neden) g._neden = eposta ? eposta + " yetkili listesinde yok" : anonim ? "kodla girişte güvenlik kodu gerekli" : "hesapta e-posta yok";
@@ -675,7 +678,7 @@ async function halisaha(env, sa, g, ip) {
   if (!hsSinir("ip" + ip, 40)) return { hata: "çok sık", kod: 429 };
   const kim = await hsKim(sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok" + (g._neden ? " · " + g._neden : ""), kod: 403 };
   // Şimdilik yalnızca teknisyen. Güvenlik, müdür ve yönetime açmak için Cloudflare'de HALISAHA_HERKES = "1" ekleyin.
-  if (env.HALISAHA_HERKES !== "1" && kim.rol !== "teknisyen") return { hata: "Halı saha şimdilik yalnızca teknisyende", kod: 403 };
+  // Yetkililer: teknisyen, müdür/yönetim e-posta girişi, güvenlik amirleri ve yönetim kodlu kişiler (hsKim)
   const islem = String(g.islem || "durum");
   if (islem === "durum") return { ...(await hsDurum(env, sa, c)), kim: { rol: kim.rol, program: kim.program } };
   if (!hsSinir("k" + kim.rol + kim.ad, 8)) return { hata: "Çok sık deneme, 1 dakika bekleyin", kod: 429 };
@@ -731,7 +734,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
