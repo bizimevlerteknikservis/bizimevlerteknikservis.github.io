@@ -93,6 +93,7 @@ footer{max-width:860px;margin:0 auto 40px;padding:0 16px;color:var(--muted);font
   <section class="adim" id="a3">
     <h2><i><span>3</span></i>Köprüyü çıkar, kartı yeniden başlat</h2>
     <p><b>IO0 – GND köprü kablosunu çıkar.</b> Adaptörü prizden çek, 3 saniye bekle, tekrar tak. Kart artık kendi programıyla açılır.</p>
+    <div class="uyari">Kutuda <b>"DOWNLOAD_BOOT · waiting for download"</b> görürsen (bu kart modelinde elektrik ilk verilince olabiliyor): sağ sıradaki <b>EN</b> pinini hemen yanındaki <b>GND</b> ile bir kabloyla 1 saniye birleştirip çek. Kart yeniden başlar ve <b>"SPI_FAST_FLASH_BOOT"</b> ile programla açılır. Kalıcı çözüm: IO0 ile 3V3 arasına 10k direnç.</div>
     <div class="sira"><button id="baglanBtn" class="ikincil">🔌 Kartla konuş</button><span class="dur" id="baglantiDur">Bağlı değil</span></div>
   </section>
 
