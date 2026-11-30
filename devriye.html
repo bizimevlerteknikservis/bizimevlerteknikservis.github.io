@@ -3798,8 +3798,8 @@ function yanMenuCiz(){
       ${L("bizkontrol.html", "chart", "Raporlar")}
       ${hsiYetkili() ? L("#halisaha", "lamba", "Halı Saha", v==="halisaha") : ""}
       ${tech ? L("giris.html", "shield", "Giriş Kontrol") : ""}
-      ${tech || (store.isYetkili && store.isYetkili()) ? L("sakin.html", "home", "Sakin Uygulaması") : ""}
-      ${tech || (store.isYetkili && store.isYetkili()) ? L("isletme.html", "store", "İşletme Paneli") : ""}
+      ${tech ? L("sakin.html", "home", "Sakin Uygulaması") : ""}
+      ${tech ? L("isletme.html", "store", "İşletme Paneli") : ""}
       ${tech ? L("muhasebe.html", "wallet", "Muhasebe") : ""}
       ${L("#panel", "gear", "Ayarlar", v==="panel" && dash && S.masaBolum==="ayarlar", "masaBolum\" data-v=\"ayarlar")}
     </nav>
@@ -4223,8 +4223,8 @@ function vDash(isler, ayar){
     (tech || tesis) && `<a class="d-tile turuncu" href="#tesis" data-act="tSekmeGit" data-v="ozet"><i>${ic("wrench")}</i><b>Tesis & Bakım</b><small>Asansör · takvim · stok</small></a>`,
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Halı Saha", "Işık aç · kapat"),
     store.isTech() && T("giris.html", "shield", "mavi", "Giriş Kontrol", "Plaka · misafir · kargo"),
-    (store.isTech() || (store.isYetkili && store.isYetkili())) && T("sakin.html", "home", "yesil", "Sakin Uygulaması", "Deneme sürümü"),
-    (store.isTech() || (store.isYetkili && store.isYetkili())) && T("isletme.html", "store", "turuncu", "İşletme Paneli", "Market · kuaför"),
+    store.isTech() && T("sakin.html", "home", "yesil", "Sakin Uygulaması", "Deneme sürümü"),
+    store.isTech() && T("isletme.html", "store", "turuncu", "İşletme Paneli", "Market · kuaför"),
     T("#ik", "users", "mor", "Personel", "İzin · Puantaj"),
     T("#gorev", "clip", "camgobegi", "Görev Ver"),
     T("#tutanak", "tutanak", "kirmizi", "Olay Tutanağı", "Yaz · yazdır · PDF"),
@@ -6654,7 +6654,7 @@ document.addEventListener("click", async e => {
 const KOD = { liste:[], un:null, form:{tip:"personel", ad:"", rol:"Temizlik", vardiya:"1. Vardiya", yRol:"Güvenlik Amiri"}, yeni:null };
 const YON_ROLLER = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
 /* Sakin Uygulaması deneme sürümü: yönetim kodlu davetliler (ilk ad). Sayfa açılırken kod ayrıca sunucuda doğrulanır. */
-const ONIZLEME_ADLAR = ["tuğrul", "ali"];
+const ONIZLEME_ADLAR = [];   // Sakin Uygulaması ve İşletme Paneli şimdilik yalnızca teknisyende
 function onizlemeYetki(){ const ilk = ad => String(ad||"").trim().toLocaleLowerCase("tr").split(/\s+/)[0];
   if (S.p && S.p.kod && YON_ROLLER.includes(S.p.rol) && ONIZLEME_ADLAR.includes(ilk(S.p.name))) return true;
   if (S.d && S.d.kim && S.d.kim.kod && YON_ROLLER.includes(S.d.kim.vardiya) && ONIZLEME_ADLAR.includes(ilk(S.d.kim.ad))) return true;
