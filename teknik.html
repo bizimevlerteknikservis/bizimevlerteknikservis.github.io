@@ -1528,6 +1528,8 @@ function DemoStore(){
     async login(_, pin){ if (pin !== AYAR.demoPin) throw {code:"giris"}; tech = true; save(); },
     async hesapAc(){ }, async sifreSifirla(){ },
     async addDevriye(r){ (mem.devriye ||= []).push({...r, uid: mem.uid}); save(); },
+    async turYaz(id, x){ const o = (mem.turDurum ||= {}); (o[id] ||= []).includes(x) || o[id].push(x); save(); },
+    async turOku(id){ return ((mem.turDurum||{})[id] || []).slice(); },
     async kodOku(kod, ayar){ if (ayar) return {aktif:true}; const K = (mem.kodlar ||= {"123456":{ad:"Demo Personel",rol:"Temizlik",tip:"personel",aktif:true},"654321":{ad:"Demo Güvenlik",tip:"guvenlik",vardiya:"1. Vardiya",aktif:true}}); return K[kod] ? {id:kod, ...K[kod]} : null; },
     listenKod: cb => sub(() => cb(Object.entries(mem.kodlar ||= {"123456":{ad:"Demo Personel",rol:"Temizlik",tip:"personel",aktif:true},"654321":{ad:"Demo Güvenlik",tip:"guvenlik",vardiya:"1. Vardiya",aktif:true}}).map(([id,v])=>({id,...v})))),
     async setKod(id, v){ (mem.kodlar ||= {})[id] = v; save(); },
@@ -1750,6 +1752,9 @@ function FirebaseStore(cfg){
       const s = await fs.getDocs(fs.query(fs.collection(db, "foto"), fs.where("aid", "==", aid)));
       return s.docs.map(d => d.data()).sort((a,b) => a.i - b.i).map(x => x.data);
     },
+    /* Güvenlik görevlisinin bu gece okuttukları (kod başına): telefon/tarayıcı değişse de "Bu tur" doğru görünsün */
+    async turYaz(id, x){ if (!user) return; await fs.setDoc(fs.doc(db,"turDurum",id), {L: fs.arrayUnion(x), ts: Date.now()}, {merge:true}); },
+    async turOku(id){ if (!user) return null; const d = await fs.getDoc(fs.doc(db,"turDurum",id)); return d.exists() ? (d.data().L || []) : []; },
     async addDevriye(r){
       if (!user) throw {code:"oturum-yok"};
       const yaz = fs.addDoc(fs.collection(db,"devriye"), {...r, kod: (S.d.kim && S.d.kim.kod) || "", uid: user.uid}).then(() => "ok");
@@ -3470,7 +3475,23 @@ function personelListe(){
 function devGecmis(){ return (yerel("bz1-devriye-gecmis") || []).filter(k => k.ts > Date.now() - 12*36e5); }
 function devHata(e){
   const c = (e && e.code) || "";
-  S.d.hata = c.includes("permission") ? "Sunucu kaydı reddetti (Firebase kuralı yayınlanmamış olabilir)" : c ? "Hata: " + c : (navigator.onLine ? "Bağlantı hatası" : "İnternet yok");
+  const ay = e && (e.message || e.name) ? String(e.message || e.name).slice(0, 80) : "";
+  S.d.hata = c.includes("permission") ? "Sunucu kaydı reddetti (Firebase kuralı yayınlanmamış olabilir)" : c === "oturum-yok" ? "Uygulama sunucuya henüz bağlanmadı; birkaç saniye içinde tekrar denenecek" : c ? "Hata: " + c : (navigator.onLine ? "Bağlantı hatası" + (ay ? " (" + ay + ")" : "") : "İnternet yok");
+}
+/* Tur senkronu: okutmalar kod başına sunucuda da tutulur; başka tarayıcıdan/telefondan okutulanlar buraya eklenir */
+function devDonem(ts){ const d = new Date(ts), h = d.getHours(); if (h >= 21) d.setHours(21,0,0,0); else if (h < 7){ d.setDate(d.getDate()-1); d.setHours(21,0,0,0); } else d.setHours(7,0,0,0);
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}`; }
+const turId = ts => { const k = S.d && S.d.kim && S.d.kim.kod; return k ? `${k}_${devDonem(ts)}` : null; };
+let TUR_SON = 0;
+async function turSenk(zorla){
+  const id = turId(Date.now()); if (!id || !store.turOku || !navigator.onLine) return;
+  if (!zorla && Date.now() - TUR_SON < 25000) return; TUR_SON = Date.now();
+  try {
+    const L = await store.turOku(id); if (!L || !L.length) return;
+    const gec = yerel("bz1-devriye-gecmis") || [], var_ = new Set(gec.map(k => k.nokta + "|" + k.ts)); let ek = 0;
+    L.forEach(x => { const [nokta, t] = String(x).split("|"); const ts = +t; if (nokta && ts && !var_.has(nokta + "|" + ts) && Date.now() - ts < 24*36e5){ gec.push({nokta, ts}); ek++; } });
+    if (ek){ gec.sort((a,b) => a.ts - b.ts); yerel("bz1-devriye-gecmis", gec); if (S.view === "devriye") render(); }
+  } catch(e){ console.warn("tur senk", e); }
 }
 function devKuyruk(){ return yerel("bz1-devriye-kuyruk") || []; }
 /* =================== MESAİ: QR ile işe giriş / çıkış (puantaja otomatik bağlanır) =================== */
@@ -5103,6 +5124,7 @@ async function noktaOkut(n){
   d.son = {...n, ts, kuyrukta:false}; d.sorunAc = false; d.sorunNot = "";
   gec.push({nokta:n.id, ts}); yerel("bz1-devriye-gecmis", gec.filter(k => k.ts > Date.now()-24*36e5));
   S.view = "devriye"; render(); scrollTo(0,0);
+  { const id = turId(ts); if (id && store.turYaz) store.turYaz(id, `${n.id}|${ts}`).catch(e => console.warn("tur yaz", e)); turSenk(true); }
   const konum = await konumAl();
   const ok = await devKaydet({tip:"okutma", nokta:n.id, ad:n.ad, gorevli:d.kim.ad, vardiya:d.kim.vardiya, ts, not:"", ...(konum?{konum}:{})});
   if (ok !== true){ d.son.kuyrukta = ok === "bekliyor" ? "telefon" : true; render(); }
@@ -7441,7 +7463,8 @@ store.ready.then(() => {
   unMine = store.listenMine(list => { S.mine = list; if (S.view==="randevularim" || S.view==="personel") render(); });
   if (store.isTech()) startPanel();
   route();
-  kuyrukGonder(); tgKuyrukGonder(); setInterval(()=>{ kuyrukGonder(); tgKuyrukGonder(); }, 30000); window.addEventListener("online", kuyrukGonder);
+  kuyrukGonder(); tgKuyrukGonder(); setInterval(()=>{ kuyrukGonder(); tgKuyrukGonder(); if (S.view==="devriye" && !document.hidden) turSenk(); }, 30000); window.addEventListener("online", kuyrukGonder);
+  setTimeout(() => turSenk(true), 3000); document.addEventListener("visibilitychange", () => { if (!document.hidden && S.view==="devriye") turSenk(true); });
 }).catch(err => {
   console.error(err);
   $("#view").innerHTML = `<div class="empty"><strong>Bağlantı kurulamadı</strong>Sayfayı yenileyin. Sorun sürerse teknisyene haber verin.</div>`;
