@@ -218,6 +218,9 @@ button.d-hava{width:100%;text-align:left;font:inherit;cursor:pointer;position:re
 .ks-fark{background:var(--panel2,#f1f5fb);border-radius:12px;padding:10px;margin:10px 0;font-size:14.5px}
 .ks-onay{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0;line-height:1.35}.ks-onay input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}
 .ks-h3{margin:18px 0 0;font:600 17px var(--display)}
+.sy-kiyas{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.5}.sy-kiyas b{color:var(--ink)}.sy-kiyas a{font-weight:700;white-space:nowrap}
+.sy-kz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sy-kz div{background:var(--panel2,#f1f5fb);border-radius:12px;padding:8px}.sy-kz .cok{background:#fee2e2}.sy-kz .az{background:#dcfce7}.sy-kz small{display:block;font-size:11.5px;color:var(--muted)}.sy-kz b{display:block;font-size:14px}.sy-kz span{font-size:12px}
+.sy-kt{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}.sy-kt th{font-size:11.5px;color:var(--muted);text-align:right;padding:4px}.sy-kt td{padding:6px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sy-kt td:first-child,.sy-kt th:first-child{text-align:left}.sy-kt td.b{width:30%}.sy-kt td.b i{display:block;height:9px;border-radius:5px;background:#93b4e8}.sy-kt tr.cok td.b i{background:#dc2626}.sy-kt tr.az td.b i{background:#16a34a}.sy-kt tr.bu td{font-weight:800}
 .sy-ocr{font-size:13.5px;color:var(--muted);margin:-2px 0 8px;min-height:1em}.sy-ocr b{color:var(--ink)}
 .sy-endeks{font-size:26px!important;font-weight:800;text-align:center;letter-spacing:.04em}.sy-hes{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 12px;font-size:15px}.sy-uy{color:#c0392b;font-weight:600}
 .sy-onck{display:flex;gap:10px;align-items:center;background:var(--panel2,#f1f5fb);border-radius:14px;padding:8px;margin-bottom:6px}.sy-onck img{width:64px;height:64px;object-fit:cover;border-radius:10px}.sy-onck small{display:block;color:var(--muted)}.sy-onck b{font-size:20px}
@@ -2568,7 +2571,7 @@ const syYaz = n => isFinite(n) ? (+n).toLocaleString("tr-TR", {maximumFractionDi
 const syYetki = () => store.isTech() || (store.isTesis && store.isTesis()) || (store.isYetkili && store.isYetkili());
 function syBaslat(){ if (SY.un || !store.sayacDinle) return; SY.un = true;
   SY.un = store.sayacDinle(L => { SY.A = L.filter(x => x.tur === "sayacAbone"); SY.O = L.filter(x => x.tur === "sayacOkuma"); SY.F = L.filter(x => x.tur === "sayacFatura"); const a = L.find(x => x.tur === "sayacAyar"); if (a && a.fiyat) SY.fiyat = {...SY.fiyat, ...a.fiyat};
-    if (S.view === "sayac" && !SY.f && !SY.af && !SY.ff) setTimeout(render, 0); }); }
+    if (S.view === "sayac" && !SY.f && !SY.af && !SY.ff && !SY.kiyas) setTimeout(render, 0); }); }
 /* Bir abonenin seçilen aydaki okuması ve ondan önceki son okuma */
 function syHesap(ab, ay){
   const L = SY.O.filter(o => o.abone === ab.id).sort((a,b) => a.ay.localeCompare(b.ay));
@@ -2608,6 +2611,44 @@ function syAnaliz(ab, ay){
   if (f && fo && +fo.tutar > 0 && +f.tutar > 0){ const t = (+f.tutar / +fo.tutar - 1) * 100; if (t >= 40) z.uyari.push(`💸 Fatura tutarı geçen aydan <b>%${Math.round(t)}</b> yüksek`); }
   return z;
 }
+/* Son 12 ay: en çok / en az tüketilen ay ve fatura tutarları */
+function syKiyasVeri(ab, ay){
+  const F = SY.F.filter(x => x.abone === ab.id), L = [];
+  for (let i = 11; i >= 0; i--){ const m = syAyKay(ay, -i), d = syDizi(ab).find(x => x.ay === m), f = F.find(x => x.ay === m);
+    L.push({ay:m, tuketim: d && d.tuketim != null ? d.tuketim : (f && +f.tuketim > 0 ? +f.tuketim : null), kaynak: d && d.tuketim != null ? "sayac" : f && +f.tuketim > 0 ? "fatura" : null, gunluk: d && d.tuketim != null ? d.gunluk : null, tutar: f && +f.tutar > 0 ? +f.tutar : null}); }
+  const V = L.filter(x => x.tuketim != null), T = L.filter(x => x.tutar != null);
+  const enCok = V.length ? V.reduce((a, b) => b.tuketim > a.tuketim ? b : a) : null, enAz = V.length ? V.reduce((a, b) => b.tuketim < a.tuketim ? b : a) : null;
+  const ort = V.length ? V.reduce((t, x) => t + x.tuketim, 0) / V.length : null, tutarCok = T.length ? T.reduce((a, b) => b.tutar > a.tutar ? b : a) : null;
+  return {L, V, enCok, enAz, ort, tutarCok, tutarTop: T.reduce((t, x) => t + x.tutar, 0)};
+}
+const syAyKisa = m => SY_AYLAR[+m.split("-")[1]-1].slice(0,3) + " " + m.slice(2,4);
+function syKiyasOzet(ab, ay){
+  const k = syKiyasVeri(ab, ay), C = SY_CINS[ab.cins] || SY_CINS.elektrik; if (k.V.length < 2) return "";
+  return `<p class="sy-kiyas">🔺 En çok <b>${syAyAd(k.enCok.ay)}</b> ${syYaz(Math.round(k.enCok.tuketim))} ${C.br} · 🔻 En az <b>${syAyAd(k.enAz.ay)}</b> ${syYaz(Math.round(k.enAz.tuketim))} ${C.br} <a href="#" data-act="syKiyas" data-id="${ab.id}">12 ayı karşılaştır ›</a></p>`;
+}
+function syKiyasForm(){
+  const ab = SY.A.find(x => x.id === SY.kiyas) || {}, ay = SY.ay, k = syKiyasVeri(ab, ay), C = SY_CINS[ab.cins] || SY_CINS.elektrik;
+  const mx = k.V.length ? k.enCok.tuketim : 1, bu = k.L[k.L.length-1];
+  const yuzde = (a, b) => b ? Math.round((a / b - 1) * 100) : 0;
+  const satir = x => { const cok = k.enCok && x.ay === k.enCok.ay, az = k.enAz && x.ay === k.enAz.ay && k.V.length > 1;
+    return `<tr class="${cok ? "cok" : az ? "az" : ""}${x.ay === ay ? " bu" : ""}"><td>${syAyKisa(x.ay)}${cok ? " 🔺" : az ? " 🔻" : ""}</td>
+      <td class="b">${x.tuketim != null ? `<i style="width:${Math.max(3, Math.round(x.tuketim / mx * 100))}%"></i>` : ""}</td>
+      <td>${x.tuketim != null ? syYaz(Math.round(x.tuketim)) + (x.kaynak === "fatura" ? "*" : "") : "—"}</td>
+      <td>${x.tuketim != null && k.ort ? `<span class="${x.tuketim > k.ort ? "ks-c" : "ks-g"}">${x.tuketim >= k.ort ? "+" : "−"}%${Math.abs(yuzde(x.tuketim, k.ort))}</span>` : ""}</td>
+      <td>${x.tutar != null ? syTL(x.tutar) : "—"}</td></tr>`; };
+  const fark = k.enCok && bu.tuketim != null && bu.ay !== k.enCok.ay ? `Bu ay (${syAyAd(bu.ay)}) en çok tüketilen aydan <b>%${Math.abs(yuzde(bu.tuketim, k.enCok.tuketim))} ${bu.tuketim <= k.enCok.tuketim ? "az" : "fazla"}</b> (${syYaz(Math.round(Math.abs(k.enCok.tuketim - bu.tuketim)))} ${C.br} fark).` : k.enCok && bu.ay === k.enCok.ay ? `Bu ay son 12 ayın <b>en yüksek</b> tüketimi.` : "";
+  return `<div class="t-sheet"><div class="t-sheet-in">
+    <h2>${C.ik} ${esc(ab.ad || "")} · 12 ay</h2>
+    ${k.V.length ? `<div class="sy-kz"><div class="cok"><small>🔺 En çok</small><b>${syAyAd(k.enCok.ay)}</b><span>${syYaz(Math.round(k.enCok.tuketim))} ${C.br}</span></div>
+      <div class="az"><small>🔻 En az</small><b>${syAyAd(k.enAz.ay)}</b><span>${syYaz(Math.round(k.enAz.tuketim))} ${C.br}</span></div>
+      <div><small>Aradaki fark</small><b>${syYaz(Math.round(k.enCok.tuketim - k.enAz.tuketim))} ${C.br}</b><span>en az aya göre %${yuzde(k.enCok.tuketim, k.enAz.tuketim)} fazla</span></div></div>
+      ${fark ? `<p class="hint" style="margin:8px 0 0">${fark}</p>` : ""}
+      ${k.tutarCok ? `<p class="hint" style="margin:4px 0 0">💸 En yüksek fatura: <b>${syAyAd(k.tutarCok.ay)} · ${syTL(k.tutarCok.tutar)}</b> · 12 ay fatura toplamı ${syTL(k.tutarTop)}</p>` : ""}` : `<p class="hint">Karşılaştırmak için en az iki ay okuma ya da fatura gerekli.</p>`}
+    <table class="sy-kt"><tr><th>Ay</th><th></th><th>${C.br}</th><th>Ort.</th><th>Fatura</th></tr>${k.L.map(satir).join("")}</table>
+    <p class="hint">"Ort." son 12 ayın ortalamasına göre fark. ${k.L.some(x => x.kaynak === "fatura") ? "* Sayaç okuması olmayan ayda faturadaki tüketim alındı. " : ""}Okuma günleri ay ay değişirse karşılaştırma birkaç gün kayabilir.</p>
+    <button class="cta ghost" data-act="syKapat">Kapat</button>
+  </div></div>`;
+}
 /* Son 6 ay mini çubuk grafik (günlük ortalamaya göre) */
 function syGrafik(ab, ay){
   const D = syDizi(ab).filter(x => x.ay <= ay && x.tuketim != null).slice(-6); if (D.length < 2) return "";
@@ -2623,7 +2664,7 @@ function syOrtakKart(a, ay){
         <div class="sy-r"><span>Önceki <b>${r.once != null ? syYaz(r.once) : "—"}</b></span><span>Bu ay <b>${syYaz(+r.bu.endeks)}</b></span>
         <span>Tüketim <b>${r.fark != null ? syYaz(r.tuketim) + " " + C.br : "ilk okuma"}</b></span>${z.bu && z.bu.tuketim != null ? `<span>Günlük <b>${syYaz(Math.round(z.bu.gunluk*100)/100)} ${C.br}</b></span>` : ""}</div></div>`
       : `<button class="cta sy-oku" data-act="syOku" data-id="${a.id}">📷 Sayacı oku</button>${r.onc ? `<small class="sy-onc">Geçen okuma: ${syYaz(+r.onc.endeks)} · ${syAyAd(r.onc.ay)}</small>` : ""}`}
-    ${syGrafik(a, ay)}
+    ${syGrafik(a, ay)}${syKiyasOzet(a, ay)}
     ${f ? `<div class="sy-fat">🧾 Fatura: <b>${isFinite(+f.tuketim) && +f.tuketim > 0 ? syYaz(+f.tuketim) + " " + C.br : "—"}</b>${+f.tutar > 0 ? ` · <b>${syTL(+f.tutar)}</b>` : ""}${z.birim ? ` <small>(≈ ${syTL(z.birim)}/${C.br})</small>` : ""}${z.faturaFark != null && Math.abs(z.faturaFark) < 10 ? ` <span class="sy-ok">✓ sayaçla uyumlu</span>` : ""}</div>` : ""}
     ${z.uyari.map(u => `<p class="t-uyari kirmizi" style="margin:8px 0 0">${u}</p>`).join("")}${z.bilgi.length ? `<p class="hint" style="margin:6px 0 0">${z.bilgi.join(" · ")}</p>` : ""}
     <div class="sy-b">${r.bu ? `<button class="pill-btn" data-act="syOku" data-id="${a.id}">✏️ Okumayı düzelt</button>` : ""}<button class="pill-btn" data-act="syFatura" data-id="${a.id}">🧾 ${f ? "Faturayı düzelt" : "Fatura gir"}</button></div>
@@ -2680,7 +2721,7 @@ function vSayac(){
     ${ortakBolum}${A.length ? `<div class="sy-l">${kartlar}</div>` : `<section class="card"><p class="hint" style="margin:0">${AO.length ? "Dükkân sayacı yok." : "Henüz sayaç eklenmedi. Aşağıdan ortak alan ya da dükkân sayaçlarını ekleyin."}</p></section>`}
     <div class="grid2" style="margin-top:12px"><button class="cta ghost" data-act="syAboneYeni">＋ Sayaç ekle</button><button class="cta ghost" data-act="syListe">🖨️ Aylık liste</button></div>
     ${SY.A.some(a => a.aktif === false) ? `<p class="hint" style="margin-top:8px">Pasif sayaçlar: ${SY.A.filter(a => a.aktif === false).map(a => `<a href="#" data-act="syAboneDuz" data-id="${a.id}">${esc(a.ad)}</a>`).join(", ")}</p>` : ""}
-    ${SY.f ? syOkuForm() : ""}${SY.af ? syAboneForm() : ""}${SY.ff ? syFaturaForm() : ""}`;
+    ${SY.f ? syOkuForm() : ""}${SY.af ? syAboneForm() : ""}${SY.ff ? syFaturaForm() : ""}${SY.kiyas ? syKiyasForm() : ""}`;
 }
 function syOkuForm(){
   const f = SY.f, a = SY.A.find(x => x.id === f.abone) || {}, C = SY_CINS[a.cins] || SY_CINS.elektrik, r = syHesap(a, f.ay);
@@ -2837,7 +2878,8 @@ async function syPdf(html, ad){
 async function syAksiyon(act, id){
   sySync(); const ay = SY.ay || syAyBugun();
   if (act === "syAy"){ SY.ay = syAyKay(ay, +id); if (SY.ay > syAyBugun()) SY.ay = syAyBugun(); render(); return; }
-  if (act === "syKapat"){ SY.f = null; SY.af = null; SY.ff = null; render(); return; }
+  if (act === "syKapat"){ SY.f = null; SY.af = null; SY.ff = null; SY.kiyas = null; render(); return; }
+  if (act === "syKiyas"){ SY.kiyas = id; render(); return; }
   if (act === "syAboneYeni"){ SY.af = {cins:"elektrik", carpan:"1"}; render(); return; }
   if (act === "syAboneDuz"){ const a = SY.A.find(x => x.id === id); if (a){ SY.af = {...a}; render(); } return; }
   if (act === "syCins"){ if (SY.af){ SY.af.cins = id; render(); } return; }
