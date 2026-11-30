@@ -416,6 +416,8 @@ textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid c
 .issues[data-c="kapi"]{--c:#7a55d6} .issues[data-c="asansor"]{--c:#13958a} .issues[data-c="diger"]{--c:#64748b}
 .iss{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:10px 14px;font-size:14px;font-weight:700;cursor:pointer;text-align:left;line-height:1.2}
 .iss::before{content:"";flex:0 0 16px;height:16px;border-radius:50%;border:1.5px solid #b9c8d6}
+.issues.kisa{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.issues.kisa .iss{border-radius:14px;padding:10px 10px;font-size:13.5px;min-height:46px}
 .iss[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);color:color-mix(in srgb,var(--c) 70%,#14283b)}
 .iss[aria-pressed="true"]::before{border-color:var(--c);background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12.5 4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/11px no-repeat}
 label.f.note-l{display:block;margin-top:4px}
@@ -1329,10 +1331,14 @@ const OTO_KAPI = ["Otomatik kapı açılmıyor","Otomatik kapı kapanmıyor / a�
 /* Arıza listesi başlıklı gruplar halinde (personel formu) */
 const PGRUP = {
   p_kapi: [["🚪 Otomatik (sensörlü) dış kapı", x => OTO_KAPI.includes(x)], ["🔑 Diğer kapı / kilit", x => !OTO_KAPI.includes(x)]],
-  p_asansor: [["🛗 Asansör arızası · asansör firmasına bildirilir", x => !KABIN_ARIZA.includes(x) && x !== "Diğer"], ["🔧 Kabin içi donanım · site teknik servisine gider", x => KABIN_ARIZA.includes(x) || x === "Diğer"]]
+  p_asansor: [["🛗 Asansör arızası → asansör firmasına", x => !KABIN_ARIZA.includes(x) && x !== "Diğer"], ["🔧 Kabin içi → site teknik servisine", x => KABIN_ARIZA.includes(x) || x === "Diğer"]]
 };
 /* Asansör kabini içindeki donanım arızaları asansör firmasına (Omak / Tesis) gitmez; site teknik servisine "Asansör kabini" olarak düşer */
 const KABIN_ARIZA = ["Tablet arızalı","İnterkom çalışmıyor","Kabin kamerası kırık / görüntü yok","Ekran kırık","Kabin lambası yanmıyor","Tutunma kolu çıkmış / gevşek","Ayna kırık / çatlak","Kabin duvarı / zemini hasarlı"];
+/* Kısa adlar (sadece ekranda): kayda ve firmaya tam ad gider */
+const KISA_AD = {"Asansör çalışmıyor / servis dışı":"Çalışmıyor","Asansör kapısı arızalı":"Kapı arızalı","Katta düzgün durmuyor":"Katta durmuyor","Kat / kabin butonu bozuk":"Buton bozuk","Asansörde ses / sarsıntı":"Ses / sarsıntı","Acil alarm butonu çalışmıyor":"Alarm butonu",
+  "Tablet arızalı":"Tablet","İnterkom çalışmıyor":"İnterkom","Kabin kamerası kırık / görüntü yok":"Kamera","Ekran kırık":"Ekran kırık","Kabin lambası yanmıyor":"Lamba","Tutunma kolu çıkmış / gevşek":"Tutunma kolu","Ayna kırık / çatlak":"Ayna","Kabin duvarı / zemini hasarlı":"Duvar / zemin"};
+const KISA_KAT = ["p_asansor","p_kabin"];
 const pAriza = (cat, rol) => cat === "p_malzeme" && MALZEME_LISTE[rol] ? MALZEME_LISTE[rol] : PARIZA[cat];
 const PKAT = [
   {id:"p_tasinma", ad:"Taşınma / tadilat (güvenlik)", gizli:true, ic:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'},
@@ -3365,8 +3371,8 @@ function vPersonelIc(){
   ${p.kod || p.kayitli ? sesKart() : ""}
   <section class="step"><h2><span>1</span>Ne oldu, ne lazım?</h2>
     <div class="cats">${PKAT.filter(k => rolKat(p.rol, k)).map(k => `<button class="cat" data-act="pCat" data-v="${k.id}" aria-pressed="${p.cat===k.id}"><svg viewBox="0 0 24 24">${k.ic}</svg>${k.ad}</button>`).join("")}</div>
-    ${p.cat && PGRUP[p.cat] ? (() => { const L = pAriza(p.cat, p.rol), b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}">${esc(x)}</button>`;
-        return PGRUP[p.cat].map(([bas, f], i) => `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:${i ? 12 : 8}px 0 2px">${bas}</div><div class="issues">${L.filter(f).map(b).join("")}</div>`).join(""); })()
+    ${p.cat && PGRUP[p.cat] ? (() => { const L = pAriza(p.cat, p.rol), kisa = KISA_KAT.includes(p.cat), b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${kisa && KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(kisa && KISA_AD[x] || x)}</button>`;
+        return PGRUP[p.cat].map(([bas, f], i) => `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:${i ? 12 : 8}px 0 2px">${bas}</div><div class="issues${kisa ? " kisa" : ""}">${L.filter(f).map(b).join("")}</div>`).join("") + (kisa ? `<p class="hint" style="margin:10px 0 0">Ayrıntıyı aşağıdaki <b>Not</b> alanına yazabilirsiniz. "Diğer" seçerseniz not zorunlu.</p>` : ""); })()
       : p.cat ? `<div class="issues" style="margin-top:6px">${pAriza(p.cat, p.rol).map(x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}">${esc(x)}</button>`).join("")}</div>` : ""}
   </section>
   <section class="step"><h2><span>2</span>${p.cat==="p_malzeme" ? "Nereye lazım?" : "Nerede?"}</h2>
@@ -3381,7 +3387,7 @@ function vPersonelIc(){
     : `<label class="f">Alan (isteğe bağlı)<select id="p_alan"><option value="">Seçin</option>${ALANLAR.map(x => `<option ${p.alan===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`}
     ${p.cat==="p_asansor" && p.yerTip==="blok" ? `<div class="f" style="margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--muted)">Hangi asansör?</span><div class="prefs" style="margin-top:6px">${[["2","Sol asansör"],["1","Sağ asansör"],["","Bilmiyorum"]].map(([v2,a2])=>`<button class="pref" data-act="pAsNo" data-v="${v2}" aria-pressed="${(p.asNo||"")===v2}">${a2}</button>`).join("")}</div></div>` : ""}
     <label class="f note-l" for="p_desc">Kısa not <span>${p.issues.length===1&&/^Diğer/.test(p.issues[0])?"(gerekli)":"(isteğe bağlı)"}</span></label>
-    <textarea id="p_desc" maxlength="300" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti, 1 adet çöp kovası" : "Örn. Merdiven tarafındaki lamba, iki gündür yanmıyor."}">${esc(p.desc)}</textarea>
+    <textarea id="p_desc" maxlength="300" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti, 1 adet çöp kovası" : KISA_KAT.includes(p.cat) ? "Örn. 5. katta kapı yarım açılıp kapanıyor" : "Örn. Merdiven tarafındaki lamba, iki gündür yanmıyor."}">${esc(p.desc)}</textarea>
     <div class="foto-alan">
       ${p.foto.map((f,i)=>`<div class="foto-k"><img src="${f}" alt="Fotoğraf ${i+1}"><button type="button" data-act="pFotoSil" data-v="${i}" aria-label="Fotoğrafı kaldır">✕</button></div>`).join("")}
       ${p.foto.length < 3 ? `<div class="foto-btns">
