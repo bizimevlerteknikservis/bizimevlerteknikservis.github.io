@@ -199,12 +199,21 @@ async function ornekCevap(satir){
 async function baglan(){
   if (ORNEK){ await bekle(400); }
   else {
+    if (seri){ yaz("Bağlantı zaten açık; kartın elektriğini kesip verebilirsiniz.", "ok"); return; }
     const port = await navigator.serial.requestPort();
     await port.open({ baudRate: 115200 });
     yazici = port.writable.getWriter(); seri = port;
-    (async () => { const okuyucu = port.readable.getReader(), coz = new TextDecoder(); let tampon = "";
-      try { for (;;){ const { value, done } = await okuyucu.read(); if (done) break; tampon += coz.decode(value); let i; while ((i = tampon.indexOf("\n")) >= 0){ satirGeldi(tampon.slice(0, i).replace(/\r$/, "")); tampon = tampon.slice(i + 1); } } }
-      catch(e){ yaz("Bağlantı kesildi", "hata"); } $("#baglantiDur").classList.remove("acik"); $("#baglantiDur").textContent = "Bağlı değil"; })();
+    /* Kartın elektriği kesilince hat bir an bozulur (BreakError/FramingError); bağlantıyı kapatmadan okumaya devam et */
+    (async () => { const coz = new TextDecoder(); let tampon = "";
+      while (port.readable){
+        const okuyucu = port.readable.getReader();
+        try { for (;;){ const { value, done } = await okuyucu.read(); if (done) break; tampon += coz.decode(value, {stream:true}); let i; while ((i = tampon.indexOf("\n")) >= 0){ satirGeldi(tampon.slice(0, i).replace(/\r$/, "")); tampon = tampon.slice(i + 1); } } }
+        catch(e){ if (/Break|Framing|Parity|BufferOverrun/i.test(e && e.name || "")){ yaz("(kartın elektriği gitti/geldi · dinlemeye devam)"); tampon = ""; continue; } yaz("Bağlantı kesildi: " + (e && e.message || e), "hata"); break; }
+        finally { try { okuyucu.releaseLock(); } catch(_){} }
+        break;
+      }
+      seri = null; try { yazici.releaseLock(); } catch(_){} try { await port.close(); } catch(_){}
+      $("#baglantiDur").classList.remove("acik"); $("#baglantiDur").textContent = "Bağlı değil"; })();
   }
   $("#baglantiDur").classList.add("acik"); $("#baglantiDur").textContent = "Kartla bağlantı açık";
   ["#ayarBtn","#testBtn","#durumBtn"].forEach(s => $(s).disabled = false); tamam("#a3");
