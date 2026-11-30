@@ -856,7 +856,7 @@ svg.addEventListener("pointerup", ()=>{
    cihaz/halisaha/durum         {acik, kaynak, son, ip, surum, saat, elleBitis}  ← kart yazar
    cihaz/halisaha/log/*         {acik, kaynak, kim?, ts}                         ← kart yazar
    Komutlar postacıdan geçer; yetki: teknisyen, yönetim, müdür (Kontrol Merkezi) ve güvenlik (uygulamadan). Demo'da yerel benzetim. */
-const HS_CANLI = false;   // kart kurulup postacı güncellenince true (o zamana kadar canlı ekranda görünmez)
+const HS_CANLI = true;    // halı saha kartı ve postacı 5.4 canlı (30.11.2026); canlıda yalnızca teknisyen
 const HS = { veri:null, log:[], hazir:false, yaz:null, bekle:0, sure:0, prgAc:false };
 function hsDemoKur(){
   if (HS.hazir || LIVE.on) return; HS.hazir = true;
