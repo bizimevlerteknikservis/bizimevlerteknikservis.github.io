@@ -90,6 +90,14 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 
 /* Gövde */
 .main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;min-height:0}
+/* Harita tam ekran (TV): sadece harita, tüm ekran */
+html.harita-tam .mapwrap{position:fixed;inset:0;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:60;border-radius:0;border:0;display:flex;flex-direction:column}
+html.harita-tam .mapwrap svg.map,html.harita-tam .mapwrap .map3d{flex:1;width:100%;height:auto;max-height:none;min-height:0;aspect-ratio:auto}
+html.harita-tam .maphead{position:absolute;left:0;right:0;top:0;z-index:6;background:linear-gradient(rgba(6,14,26,.55),transparent)}
+html.harita-tam .legend{position:absolute;left:12px;bottom:12px;z-index:6;margin:0}
+html.harita-tam .tvbar,html.harita-tam .tvakis{z-index:70}html.harita-tam .g3arac{top:60px}html.harita-tam .g3esle{top:60px}
+html.harita-tam:has(#tvAkis) .mapwrap{height:calc(100vh - 80px);height:calc(100dvh - 80px)}
+@media (max-height:699px),(max-width:600px){html.harita-tam:has(#tvAkis) .mapwrap{height:calc(100dvh - 54px)}}
 .mapwrap{align-self:start;position:relative;background:var(--panel);border:1px solid var(--line);border-radius:22px;overflow:hidden;min-width:0;transition:background .6s,border-color .6s}
 .mapwrap svg.map{display:block;width:100%;height:auto;aspect-ratio:1063/661;max-height:calc(100vh - 230px)}
 .maphead{position:relative;padding:12px 14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
@@ -412,7 +420,7 @@ window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
 
   <div class="main">
     <section class="mapwrap" aria-label="Site haritası">
-      <div class="maphead"><b id="mapTitle">Arıza haritası</b><span id="mapSub">Bizimevler 1 · kuşbakışı</span><div class="mh-sag"><button class="editbtn g3btn" id="g3Btn" aria-pressed="false" hidden title="2D / 3D görünüm">🧊 3D</button><button class="editbtn" id="edit" aria-pressed="false">Yerleri düzenle</button></div></div>
+      <div class="maphead"><b id="mapTitle">Arıza haritası</b><span id="mapSub">Bizimevler 1 · kuşbakışı</span><div class="mh-sag"><button class="editbtn g3btn" id="g3Btn" aria-pressed="false" hidden title="2D / 3D görünüm">🧊 3D</button><button class="editbtn" id="edit" aria-pressed="false">Yerleri düzenle</button><button class="editbtn" id="haritaTam" aria-pressed="false" title="Haritayı tam ekran yap (TV)">⛶ Tam ekran</button></div></div>
       <div class="editbar" id="editBar" hidden>
         <span><b>1.</b> Bir blok etiketine ya da numaralı devriye noktasına dokunun (mavi olur). <b>2.</b> Fotoğrafta doğru yere dokunun, oraya gider. Sürükleyerek de taşıyabilirsiniz.</span>
         <button id="copyPos">Konumları kopyala</button><button id="resetPos">Varsayılana dön</button><button id="doneEdit" class="primary">Bitti</button>
@@ -1772,6 +1780,21 @@ const GUN = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumart
 function saatGuncelle(){ const d=new Date(); $("#clock").firstChild.nodeValue = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`; $("#date").textContent = `${d.getDate()} ${AY[d.getMonth()]} ${GUN[d.getDay()]}`; }
 setInterval(saatGuncelle,1000); saatGuncelle();
 
+/* Haritayı tam ekran yap (TV): tercih bu cihazda hatırlanır */
+let HT_YER = null;
+function haritaTam(ac){
+  const mw = document.querySelector(".mapwrap");
+  if (ac && !HT_YER){ HT_YER = document.createComment("harita"); mw.before(HT_YER); document.body.appendChild(mw); }   // üst kutular sabit konumu bozmasın
+  if (!ac && HT_YER){ HT_YER.replaceWith(mw); HT_YER = null; }
+  document.documentElement.classList.toggle("harita-tam", ac);
+  const b = $("#haritaTam"); b.setAttribute("aria-pressed", ac); b.textContent = ac ? "✕ Küçült" : "⛶ Tam ekran";
+  try { localStorage.setItem("bz1-harita-tam", ac ? "1" : "0"); } catch(e){}
+  if (ac){ try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); } catch(e){} try { if ("wakeLock" in navigator) navigator.wakeLock.request("screen").catch(()=>{}); } catch(e){} }
+  setTimeout(() => window.dispatchEvent(new Event("resize")), 60);
+}
+$("#haritaTam").onclick = () => haritaTam(!document.documentElement.classList.contains("harita-tam"));
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.documentElement.classList.contains("harita-tam")) haritaTam(false); });
+try { if (localStorage.getItem("bz1-harita-tam") === "1") haritaTam(true); } catch(e){}
 /* Tam ekran + ekranı açık tut (TV için) */
 $("#fs").onclick = async () => {
   try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); else await document.exitFullscreen(); } catch(e){}
