@@ -6749,9 +6749,9 @@ function tasSatir(k, yonet){
   </article>`;
 }
 /* Güvenliğin kapıdan bildirdiği taşınma / tadilat (arıza kaydı, cat p_tasinma) → Taşınma bölümünde görünür */
-function tasKapiBildirim(gun){
+function tasKapiBildirim(gun, baslat){
   const kaynak = store.isTech() ? (S.all || []) : (IK.pers || []);
-  if (!store.isTech() && !IK.unP && store.listenPersonelSon) IK.unP = store.listenPersonelSon(L => { IK.pers = L; if (["tasinma","gtasinma","panel"].includes(S.view)) setTimeout(render,0); });
+  if (baslat && !store.isTech() && !IK.unP && store.listenPersonelSon) IK.unP = store.listenPersonelSon(L => { IK.pers = L; if (["tasinma","gtasinma","panel"].includes(S.view)) setTimeout(render,0); });
   return kaynak.filter(a => a.cat === "p_tasinma" && a.status !== "iptal" && !a.sample && (a.createdAt || 0) > Date.now() - (gun || 3) * 864e5).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
 }
 const tasKapiAcik = a => a.status === "bekliyor" || a.status === "onaylandi";
@@ -6786,7 +6786,7 @@ function vTasinma(){
       <h2 style="margin:0;font:600 22px/1.2 var(--display)">Taşınma & Tadilat</h2>
       ${tasKodYon() ? "" : `<a class="pill-btn" href="#panel" style="text-decoration:none;color:var(--ink)">${store.isTech() ? "← İş paneli" : "← Menü"}</a>`}</div>
     <div class="t-uyari" style="margin-bottom:14px">📋 <b>Kural:</b> Pazartesi–Cumartesi ${TAS_KURAL.bas}–${TAS_KURAL.bit} · <b>Pazar yasak</b></div>
-    ${(() => { const K = tasKapiBildirim(3), A = K.filter(tasKapiAcik), B = K.filter(a => !tasKapiAcik(a)).slice(0, 5);
+    ${(() => { const K = tasKapiBildirim(3, true), A = K.filter(tasKapiAcik), B = K.filter(a => !tasKapiAcik(a)).slice(0, 5);
       return K.length ? `<div class="group-h">🛡️ Güvenliğin kapıdan bildirdikleri${A.length ? ` · <b style="color:var(--bad,#d63a35)">${A.length} açık</b>` : ""}</div>
         <div class="list" style="margin-bottom:14px">${A.map(a => tasKapiSatir(a, true)).join("")}${B.map(a => tasKapiSatir(a, false)).join("")}</div>` : ""; })()}
     <section class="step"><h2><span>＋</span>Yeni kayıt</h2>

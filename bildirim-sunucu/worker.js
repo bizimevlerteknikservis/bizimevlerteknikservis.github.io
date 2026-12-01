@@ -621,10 +621,29 @@ const TEKNISYEN_EPOSTA = ["teknisyenzeynel91@gmail.com"];
 const CIHAZLAR = ["halisaha"];
 const YETKI_ON = new Map();   // uid+kod → {kim, son}
 let ROLLER_ON = null;   // ayar/roller 10 dk önbellek (Firestore okuma kotası)
-async function rollerOku(sa) {
+/* Yetki yedeği (5.4.4): Firestore günlük okuma kotası dolunca (429) halı saha durmasın.
+   Her başarılı okumada yetki bilgisi Realtime Database'e (cihaz/halisaha/yedek) kopyalanır; Firestore hata verirse oradan okunur.
+   Kod numarası açık yazılmaz (SHA-256 özeti anahtar olur). */
+const YEDEK_YAZ = new Map();   // aynı bilgiyi 6 saatte bir kez yaz
+async function yedekAnahtar(x) { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bz1|" + x))); return [...h.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join(""); }
+async function yedekYaz(env, sa, yol, v) {
+  try { const j = JSON.stringify(v), o = YEDEK_YAZ.get(yol); if (o && o.j === j && o.son > Date.now()) return;
+    await rt(env, sa, "PUT", "cihaz/halisaha/yedek/" + yol, { ...v, ts: Date.now() }); YEDEK_YAZ.set(yol, { j, son: Date.now() + 6 * 36e5 }); } catch (e) {}
+}
+async function rollerOku(sa, env) {
   if (ROLLER_ON && ROLLER_ON.son > Date.now()) return ROLLER_ON.r;
-  try { const r = await fsOku(sa, "ayar/roller"); ROLLER_ON = { r, son: Date.now() + 10 * 6e4 }; return r; }
-  catch (e) { if (ROLLER_ON) return ROLLER_ON.r; throw e; }
+  try { const r = await fsOku(sa, "ayar/roller"); ROLLER_ON = { r, son: Date.now() + 10 * 6e4 };
+    if (env && r) await yedekYaz(env, sa, "roller", { tesis: r.tesis || [], yonetim: r.yonetim || [], eski: r.eski || [] }); return r; }
+  catch (e) { if (ROLLER_ON) return ROLLER_ON.r;
+    if (env) { const y = await rt(env, sa, "GET", "cihaz/halisaha/yedek/roller").catch(() => null); if (y) { ROLLER_ON = { r: y, son: Date.now() + 10 * 6e4 }; return y; } }
+    throw e; }
+}
+async function kodOku(sa, env, kod) {
+  const ya = "kod/" + await yedekAnahtar(kod);
+  try { const k = await fsOku(sa, "kod/" + kod);
+    await yedekYaz(env, sa, ya, k ? { aktif: k.aktif === true, tip: k.tip || "", vardiya: k.vardiya || "", rol: k.rol || "", ad: k.ad || "" } : { aktif: false });
+    return k; }
+  catch (e) { const y = await rt(env, sa, "GET", "cihaz/halisaha/yedek/" + ya).catch(() => null); if (y) return y; throw e; }
 }
 const HS_SAY = new Map();
 function hsSinir(anahtar, n) {
@@ -643,15 +662,15 @@ async function rt(env, sa, yontem, yol, govde, ek = "") {
   if (!r.ok) throw new Error("rtdb " + yol + " " + r.status);
   return r.json();
 }
-async function hsKim(sa, g) {
+async function hsKim(env, sa, g) {
   const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk){ g._neden = "oturum doğrulanamadı, uygulamadan çıkış yapıp tekrar girin"; return null; }
   const kod = /^\d{6}$/.test(String(g.kod || "")) ? String(g.kod) : "";
   const anahtar = yuk.sub + "|" + kod, on = YETKI_ON.get(anahtar);
   if (on && on.son > Date.now()) return on.kim;
-  try { return await hsKimBul(sa, g, yuk, kod, anahtar); }
+  try { return await hsKimBul(env, sa, g, yuk, kod, anahtar); }
   catch (e) { if (on && on.kim && on.son + 864e5 > Date.now()) return on.kim; throw e; }   // Firestore okuma kotası/hatası: son 24 saatteki yetki geçerli sayılır
 }
-async function hsKimBul(sa, g, yuk, kod, anahtar) {
+async function hsKimBul(env, sa, g, yuk, kod, anahtar) {
   const anonim = (yuk.firebase && yuk.firebase.sign_in_provider) === "anonymous";
   // E-posta: teknisyen hesabı doğrulama olmadan da kabul edilir (Firebase'de aynı e-postayla ikinci hesap açılamaz);
   // müdür/yönetim için doğrulanmış e-posta ya da eski (doğrulama öncesi) listede olmak gerekir — Firestore kurallarıyla aynı
@@ -660,14 +679,14 @@ async function hsKimBul(sa, g, yuk, kod, anahtar) {
   let kim = null;
   if (eposta && TEKNISYEN_EPOSTA.includes(eposta)) kim = { ad: adTemiz(g.ad) || "Teknisyen", rol: "teknisyen", program: true };
   else if (eposta) {
-    const r = await rollerOku(sa); const low = L => (L || []).map(x => String(x).toLowerCase().trim());
+    const r = await rollerOku(sa, env); const low = L => (L || []).map(x => String(x).toLowerCase().trim());
     if (r && !dogru && !low(r.eski).includes(eposta)) g._neden = "e-posta doğrulanmamış (" + eposta + ")";
     else if (r && low(r.tesis).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Müdür", rol: "mudur", program: true };
     else if (r && low(r.yonetim).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Yönetim", rol: "yonetim", program: true };
   }
   // Kodla giriş: yalnızca güvenlik amirleri ve yönetim kodlu kişiler (Site Müdürü, Yönetim, Teknik); sıradan görevliler değil
   if (!kim && kod) {
-    const k = await fsOku(sa, "kod/" + kod), YON = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
+    const k = await kodOku(sa, env, kod), YON = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
     const r = k && k.aktif === true ? (k.tip === "guvenlik" ? k.vardiya : k.rol) : "";
     if (YON.includes(r)) kim = { ad: adTemiz(k.ad) || r, rol: r === "Güvenlik Amiri" ? "amir" : r === "Site Müdürü" ? "mudur" : "yonetim", program: r !== "Güvenlik Amiri" };
     else if (k && k.aktif === true && !g._neden) g._neden = "bu kodun halı saha yetkisi yok (yalnızca amir ve yönetim)";
@@ -686,7 +705,7 @@ async function hsDurum(env, sa, c) {
 async function halisaha(env, sa, g, ip) {
   const c = "halisaha";
   if (!hsSinir("ip" + ip, 40)) return { hata: "çok sık", kod: 429 };
-  const kim = await hsKim(sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok" + (g._neden ? " · " + g._neden : ""), kod: 403 };
+  const kim = await hsKim(env, sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok" + (g._neden ? " · " + g._neden : ""), kod: 403 };
   // Şimdilik yalnızca teknisyen. Güvenlik, müdür ve yönetime açmak için Cloudflare'de HALISAHA_HERKES = "1" ekleyin.
   // Yetkililer: teknisyen, müdür/yönetim e-posta girişi, güvenlik amirleri ve yönetim kodlu kişiler (hsKim)
   const islem = String(g.islem || "durum");
@@ -744,7 +763,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.3: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.4: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
