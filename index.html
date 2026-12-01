@@ -4373,7 +4373,7 @@ function pDash(icerik){
     ${guv ? "" : `<a href="#" data-act="dUst">${ic("home")}<span>Ana Sayfa</span></a>`}
     ${guv ? `<a href="#devriye"${S.view==="devriye" ? ` aria-current="page"` : ""}>${ic("shield")}<span>Devriye</span></a>` : ""}
     <a href="${S.view==="personel" ? "#" : bildirAdres}" ${S.view==="personel" ? `data-act="pBildirGit"${S.bldPanel ? "" : ` aria-current="page"`}` : ""}>${ic("alert")}<span>${guv ? "Arıza" : "Arıza Bildir"}</span></a>
-    ${guv ? `<a href="#gtasinma"${S.view==="gtasinma" ? ` aria-current="page"` : ""}>${ic("building")}<span>Taşınma</span></a>` : ""}
+    ${guv || tasKodYon() ? `<a href="#gtasinma"${S.view==="gtasinma" ? ` aria-current="page"` : ""}>${ic("building")}<span>Taşınma</span></a>` : ""}
     ${guv && hsiYetkili() ? `<a href="#halisaha"${S.view==="halisaha" ? ` aria-current="page"` : ""}>${ic("lamba")}<span>Halı saha</span></a>` : ""}
     <a href="kontrol.html">${ic("radar")}<span>Canlı</span></a>
     ${guv ? "" : `<a href="#" data-act="pGorevGit">${ic("clip")}<span>Görevler</span>${gor + tal ? `<em>${gor + tal}</em>` : ""}</a>`}
@@ -4400,6 +4400,7 @@ function vDash(isler, ayar){
     (tech || tesis) && `<a class="d-tile turuncu" href="#tesis" data-act="tSekmeGit" data-v="ozet"><i>${ic("wrench")}</i><b>Tesis & Bakım</b><small>Asansör · takvim · stok</small></a>`,
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Halı Saha", "Işık aç · kapat"),
+    (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
     store.isTech() && T("giris.html", "shield", "mavi", "Giriş Kontrol", "Plaka · misafir · kargo"),
     store.isTech() && T("sakin.html", "home", "yesil", "Sakin Uygulaması", "Deneme sürümü"),
     store.isTech() && T("isletme.html", "store", "turuncu", "İşletme Paneli", "Market · kuaför"),
@@ -5104,6 +5105,7 @@ function gtSync(){ const f = S.gt; if (!f) return; [["gt_blok","blok"],["gt_dair
 /* güvenlik için taşınma / tadilat (sadece okuma): bugün + 7 gün */
 function vGuvTasinma(){
   tasBaslat();
+  if (tasKodYon()) return `${S.d.kim && !store.isYetkili() ? guvSekme("tasinma") : ""}${vTasinma()}`;
   const g0 = new Date(); g0.setHours(0,0,0,0);
   const L = TS.kayit.filter(k => !k.iptal).sort((a,b)=>a.bas-b.bas);
   const bugun = L.filter(k => tasAktifBugun(k));
@@ -6744,8 +6746,16 @@ function tasSatir(k, yonet){
     <small class="hint">Kaydeden: ${esc(k.by||"")}</small>
   </article>`;
 }
+/* kodla giren amir / site müdürü / yönetim: taşınma-tadilat kaydı açabilir (kural: kodYon) */
+function tasKodYon(){
+  if (store.isYetkili && store.isYetkili()) return null;
+  const Y = YON_ROLLER;
+  if (S.d && S.d.kim && S.d.kim.kod && Y.includes(S.d.kim.vardiya)) return {kod:S.d.kim.kod, ad:S.d.kim.ad};
+  if (S.p && S.p.kod && Y.includes(S.p.rol)) return {kod:S.p.kod, ad:S.p.name || S.p.rol};
+  return null;
+}
 function vTasinma(){
-  if (!(store.isYetkili && store.isYetkili())) return vPanel();
+  if (!((store.isYetkili && store.isYetkili()) || tasKodYon())) return vPanel();
   tasBaslat();
   const f = TS.f || (TS.f = {tur:"", blok:"", daire:"", gun:"", gunBit:"", sbas:TAS_KURAL.bas, sbit:TAS_KURAL.bit, firma:"", plaka:"", asansor:null, not:""});
   const hata = TS.denendi ? tasDogrula(f) : "";
@@ -6753,7 +6763,7 @@ function vTasinma(){
   const bugun = L.filter(k=>tasAktifBugun(k)), sonra = L.filter(k=>!tasAktifBugun(k) && k.bas > Date.now() && !k.bitti), geciken = L.filter(k=>k.tur==="tadilat" && !k.bitti && Date.now() > k.bit);
   return `<div class="sayfa-bas" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px">
       <h2 style="margin:0;font:600 22px/1.2 var(--display)">Taşınma & Tadilat</h2>
-      <a class="pill-btn" href="#panel" style="text-decoration:none;color:var(--ink)">${store.isTech() ? "← İş paneli" : "← Menü"}</a></div>
+      ${tasKodYon() ? "" : `<a class="pill-btn" href="#panel" style="text-decoration:none;color:var(--ink)">${store.isTech() ? "← İş paneli" : "← Menü"}</a>`}</div>
     <div class="t-uyari" style="margin-bottom:14px">📋 <b>Kural:</b> Pazartesi–Cumartesi ${TAS_KURAL.bas}–${TAS_KURAL.bit} · <b>Pazar yasak</b></div>
     <section class="step"><h2><span>＋</span>Yeni kayıt</h2>
       <div class="prefs">${Object.entries(tasTur).map(([k,v])=>`<button class="pref" data-t="tsTur" data-v="${k}" aria-pressed="${f.tur===k}">${v}</button>`).join("")}</div>
@@ -6811,6 +6821,7 @@ document.addEventListener("click", async e => {
     const son = f.tur==="tadilat" ? (f.gunBit || f.gun) : f.gun;
     const rec = {tur:f.tur, blok:f.blok, daire:String(f.daire).trim(), bas:tsOf(f.gun, f.sbas), bit:tsOf(son, f.sbit),
       firma:f.firma.trim(), plaka:f.plaka.trim().toUpperCase(), asansor:!!f.asansor, not:f.not.trim(), by: store.kim ? store.kim() : "", ts:Date.now()};
+    const ky = tasKodYon(); if (ky){ rec.kod = ky.kod; rec.by = ky.ad; }
     TS.kaydediliyor = true; render();
     try {
       await store.addTasinma(rec);
@@ -6822,7 +6833,8 @@ document.addEventListener("click", async e => {
   }
   else if (t==="tasIptal" || t==="tasBitti"){
     if (b.dataset.onay !== "1"){ b.dataset.onay = "1"; b.textContent = "Emin misiniz? Tekrar basın"; return; }
-    try { await store.updateTasinma(id, t==="tasIptal" ? {iptal:true, iptalBy: store.kim ? store.kim() : ""} : {bitti:Date.now()}); toast(t==="tasIptal" ? "İptal edildi" : "Tadilat bitti olarak kaydedildi"); }
+    const ky = tasKodYon(), ek = ky ? {sonKod:ky.kod} : {};
+    try { await store.updateTasinma(id, t==="tasIptal" ? {iptal:true, iptalBy: ky ? ky.ad : (store.kim ? store.kim() : ""), ...ek} : {bitti:Date.now(), ...ek}); toast(t==="tasIptal" ? "İptal edildi" : "Tadilat bitti olarak kaydedildi"); }
     catch(err){ console.error(err); toast("Kaydedilemedi"); }
   }
 });

@@ -32,6 +32,12 @@ service cloud.firestore {
     }
     function canView() { return isTech() || isYonetim() || isTesis(); }
     // Geçerli (aktif) personel/güvenlik kodu
+    // kodla giren amir / site müdürü / yönetim / teknik (kod belgesinde vardiya ya da rol)
+    function kodYon(k) {
+      return kodGecerli(k)
+        && (get(/databases/$(database)/documents/kod/$(k)).data.get('vardiya', '') in ['Güvenlik Amiri', 'Site Müdürü', 'Yönetim', 'Teknik']
+          || get(/databases/$(database)/documents/kod/$(k)).data.get('rol', '') in ['Güvenlik Amiri', 'Site Müdürü', 'Yönetim', 'Teknik']);
+    }
     function kodGecerli(k) {
       return k is string && k.size() == 6
         && exists(/databases/$(database)/documents/kod/$(k))
@@ -150,11 +156,11 @@ service cloud.firestore {
     match /tasinma/{id} {
       allow create: if isTech();   // yedekten geri yükleme
       allow read: if signedIn();
-      allow create: if (isTech() || isYonetim() || isTesis())
+      allow create: if (isTech() || isYonetim() || isTesis() || kodYon(request.resource.data.get('kod', '')))
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.daire.size() <= 6
         && request.resource.data.not.size() <= 200;
-      allow update: if isTech() || isYonetim() || isTesis();
+      allow update: if isTech() || isYonetim() || isTesis() || kodYon(request.resource.data.get('sonKod', ''));
       allow delete: if isTech();
     }
 
