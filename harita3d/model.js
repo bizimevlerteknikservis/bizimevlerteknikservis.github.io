@@ -329,8 +329,14 @@ const KR={bad:0xffd0cb,warn:0xffe3b8,ok:0xd5f0de},SIRA={ok:1,warn:2,bad:3};
 function durumUygula(){const kd={};for(const id in ET){const o=ET[id],s=DURUM[id];if(!s){o.i.hidden=true;continue}
   o.i.hidden=false;o.i.className=s.d;o.i.textContent=s.d=='ok'?'✓':s.n;const ki=ANK[BLOK[id]].ki;if(!kd[ki]||SIRA[s.d]>SIRA[kd[ki]])kd[ki]=s.d}
  KULE.forEach((k,ki)=>k.me.material.color.setHex(kd[ki]?KR[kd[ki]]:k.renk))}
-etk.addEventListener('click',e=>{const t=e.target.closest('.et');if(t)ust('blokDetay',t.dataset.blok)});
-window.M3={veri(v){v=v||{};if(v.konum){const j=JSON.stringify(v.konum);if(j!==sonKonum){sonKonum=j;ata(v.konum)}}DURUM=v.durum||{};durumUygula()}};
+etk.addEventListener('click',e=>{const t=e.target.closest('.et');if(t)ust('g3BlokTik',t.dataset.blok)});
+let IS={};
+const isaret=list=>{const yeni={};for(const o of list||[]){let e=IS[o.k];delete IS[o.k];if(!e){const d=document.createElement('div');etk.append(d);e={d,html:null}}
+  e.d.className='is '+(o.konum||'')+' '+(o.cls||'');if(e.html!==o.html){e.d.innerHTML=o.html;e.html=o.html}
+  if(o.blok){const ai=BLOK[o.blok];if(ai==null){e.d.remove();continue}const a=ANK[ai];e.p=V(a.x,TH+6,a.w)}else{const[x,w]=px(o.x*2000/1063,o.y*2000/1063);e.p=V(x,o.h??1,w)}
+  e.k=o.konum||'';yeni[o.k]=e}
+ for(const k in IS)IS[k].d.remove();IS=yeni};
+window.M3={isaret,veri(v){v=v||{};if(v.konum){const j=JSON.stringify(v.konum);if(j!==sonKonum){sonKonum=j;ata(v.konum)}}DURUM=v.durum||{};durumUygula()}};
 ata(VARS);
 {const ray=new THREE.Raycaster(),nd=new THREE.Vector2();let bas=null;
  renderer.domElement.addEventListener('pointerdown',e=>{bas={x:e.clientX,y:e.clientY,t:performance.now()}});
@@ -338,7 +344,7 @@ ata(VARS);
   nd.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);ray.setFromCamera(nd,camera);const h=ray.intersectObjects(KULE.map(k=>k.me),false)[0];
   if(!h)return ust('blokDetayKapat');const ki=KULE.findIndex(k=>k.me===h.object);let en=null,ed=1e9;
   for(const id in BLOK){const a=ANK[BLOK[id]];if(a.ki!==ki)continue;const d=Math.hypot(a.x-h.point.x,a.w+h.point.z);if(d<ed){ed=d;en=id}}
-  if(en)ust('blokDetay',en)})}
+  if(en)ust('g3BlokTik',en)})}
 
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
 renderer.setAnimationLoop(()=>{
@@ -354,6 +360,7 @@ renderer.setAnimationLoop(()=>{
  for(const c of movers){c.t=(c.t+c.d*dt*.012+1)%1;route.getPointAt(c.t,tmp);const q=route.getTangentAt(c.t);c.g.rotation.y=Math.atan2(q.x,q.z);c.g.position.set(tmp.x+q.z*3*c.d,0,tmp.z-q.x*3*c.d)}
  sky.position.copy(camera.position);
  renderer.render(scene,camera);
+ for(const k in IS){const o=IS[k];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,${o.k=='ust'?'-100%':o.k=='alt'?'3px':'-50%'})`}
  for(const id in ET){const o=ET[id];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
 });
 {const d=new Date(),t=Math.min(21.5,Math.max(7,d.getHours()+d.getMinutes()/60));saat.value=t;setTime(t)}go('foto');ust('g3ModelHazir');

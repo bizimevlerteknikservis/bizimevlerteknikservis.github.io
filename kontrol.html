@@ -1986,13 +1986,13 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=4");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=5");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
 }
 async function g3Ac(ac){
-  if (ac && (MODE!=="gunduz" || DUZENLE)) ac = false;
+  if (ac && (MODE==="afet" || DUZENLE)) ac = false;
   G3.acik = ac; try { localStorage.setItem("bz1-3d", ac ? "1" : "0"); } catch(e){}
   $("#g3Btn").setAttribute("aria-pressed", ac); $("#g3Btn").textContent = ac ? "🗺️ 2D" : "🧊 3D";
   $("#map").style.display = ac ? "none" : ""; $("#map3d").hidden = !ac;
@@ -2002,14 +2002,38 @@ async function g3Ac(ac){
 }
 /* Mod değişince: 3D sadece Arıza haritasında; düzenleme sırasında 2D */
 window.g3Mod = function(){
-  const uygun = MODE==="gunduz" && !DUZENLE;
+  const uygun = MODE!=="afet" && !DUZENLE;
   $("#g3Btn").hidden = !uygun;
   blokDetayKapat();
-  let tercih = false; try { tercih = localStorage.getItem("bz1-3d") === "1"; } catch(e){}
+  let tercih = true; try { if (localStorage.getItem("bz1-3dilk") !== "1"){ localStorage.setItem("bz1-3dilk", "1"); localStorage.setItem("bz1-3d", "1"); } tercih = localStorage.getItem("bz1-3d") !== "0"; } catch(e){}
   if (!uygun){ if (G3.acik || $("#map").style.display === "none"){ g3Ac(false); try { localStorage.setItem("bz1-3d", tercih ? "1" : "0"); } catch(e){} } return; }
   if (tercih !== G3.acik) g3Ac(tercih); else if (G3.acik && G3.yuklu) g3Goster();
 };
 $("#g3Btn").onclick = () => g3Ac(!G3.acik);
+window.g3BlokTik = id => { if (MODE==="gunduz") blokDetay(id); };
+/* Devriye ve Tesis modunda 3D modele işaretler: devriye noktaları + görevliler, asansör/hidrofor durumu + jeneratör */
+window.g3Isaretler = function(){
+  const L = [];
+  if (MODE==="gece"){
+    NOKTA.forEach(n => { const f = (n.dot && n.dot.style.fill) || cssv("--muted"), c = n.g ? n.g.classList : null;
+      L.push({k:n.id, x:n.x, y:n.y, html:`<span class="nk" style="background:${f}">${n.no}</span>`, cls:(c && c.contains("yanip") ? "yanip " : "") + (c && c.contains("atlandi") ? "atl" : "")}); });
+    const gv = (k, x, y, ad, op) => L.push({k:"g_"+k, x, y, h:2, konum:"ust", html:`<div class="gv" style="opacity:${op}"><b>${esc(ad)}</b><i></i></div>`});
+    if (LIVE.on) Object.entries(CG).forEach(([ad, g]) => gv(ad, g.x - 22, g.y + 4, g.label ? g.label.textContent : kisaAd(ad), g.node && g.node.style.opacity || 1));
+    else (DEV.gorevli || []).forEach(g => { const m = ((g.node && g.node.getAttribute("transform")) || "").match(/translate\(([-\d.]+) ([-\d.]+)\)/); if (m) gv(g.ad, +m[1], +m[2], g.ad, 1); });
+  } else if (MODE==="tesis"){
+    const D = tesisDurumTam(), kesik = !!D.kesik;
+    BLOK.forEach(b => { let h = [1,2].map(n => `<span class="as" style="background:${cssv(asDurum(b.id+"-"+n, D))}">${n}</span>`).join("");
+      const hp = D.pompa.filter(k => (k.ekipman.split(":")[0].match(/[A-F]\d/g)||[])[0]===b.id).length; if (hp) h += `<span class="hp">💧${hp}</span>`;
+      if (D.ariza.some(k => k.ekipman.startsWith(b.id+"-") && k.mahsur && !k.geldi)) h += `<span class="mh">🚨 MAHSUR</span>`;
+      L.push({k:"t_"+b.id, blok:b.id, konum:"alt", html:h}); });
+    const [jx, jy] = KONUM.JEN || JEN_BINA;
+    const sat = ["J1","J2","J3","J4"].map(j => { const y0 = D.yakit[j], sv = y0 ? y0.seviye : null, r = sv===null ? cssv("--muted") : sv < 30 ? cssv("--bad") : sv < 50 ? cssv("--warn") : cssv("--ok");
+      return `<div class="jr"><b>${j}</b><span><i style="width:${sv ?? 0}%;background:${r}"></i></span><em style="color:${r}">${sv===null ? "—" : "%"+sv}</em></div>`; }).join("");
+    L.push({k:"jen", x:jx, y:jy, h:3, konum:"ust", html:`<div class="jen${kesik ? " kesik" : ""}"><div class="jb">${kesik ? "⚡ JENERATÖRLER DEVREDE" : "⚡ JENERATÖR BİNASI"}</div>${sat}</div>`});
+  }
+  return L;
+};
+setInterval(() => { if (G3.acik && G3.yuklu && (MODE==="gece" || MODE==="tesis") && !document.hidden && G3.guncelle) G3.guncelle(); }, 1000);
 
 /* ============ Bloğa dokununca arıza detayı (2D ve 3D ortak) ============ */
 let BDETAY = null;
