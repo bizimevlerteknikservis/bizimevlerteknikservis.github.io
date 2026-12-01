@@ -1,0 +1,25 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bizimevler 1 · 3D site modeli</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#b9d4e8;font:14px/1.4 -apple-system,"Segoe UI",system-ui,sans-serif;color:#1e2a24}
+canvas{display:block;touch-action:none}
+#foto{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;pointer-events:none}
+#ad,#ipucu,#etb,#yuru,.kars{display:none!important}
+#panel{position:fixed;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:5px 8px;justify-content:flex-end;align-items:center;background:rgba(10,20,34,.78);color:#fff;padding:6px 8px;border-radius:11px;max-width:calc(100vw - 20px);font-size:12px;font-weight:700}
+button{font:inherit;border:0;background:transparent;color:#cfe0f2;padding:6px 9px;border-radius:8px;cursor:pointer;white-space:nowrap}button:hover{background:rgba(255,255,255,.12)}button.on{background:#fff;color:#10233d}
+:focus-visible{outline:2px solid #fff;outline-offset:2px}
+label{display:flex;gap:6px;align-items:center;white-space:nowrap;color:#cfe0f2}input[type=range]{width:90px;accent-color:#fff}output{min-width:38px;font-variant-numeric:tabular-nums}
+#etk{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.et{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:3px;pointer-events:auto;cursor:pointer;will-change:transform}
+.et b{font:700 12.5px/1 system-ui,sans-serif;letter-spacing:.04em;color:#10233d;background:rgba(255,255,255,.93);border:1px solid rgba(16,35,61,.18);padding:4px 7px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.et i{font:800 12px/22px system-ui,sans-serif;font-style:normal;color:#fff;min-width:22px;height:22px;border-radius:11px;text-align:center;padding:0 6px;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.35)}
+.et i.bad{background:#d63a35;animation:nabiz 1.4s ease-in-out infinite}.et i.warn{background:#e08a00}.et i.ok{background:#1f9d55}
+@keyframes nabiz{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@media(max-width:520px){#panel label,[data-v=park]{display:none}}
+@media(max-width:700px){#panel{font-size:11px;gap:3px;padding:4px}button{padding:5px 6px}input[type=range]{width:60px}.et b{font-size:10.5px;padding:3px 5px}.et i{font-size:10.5px;line-height:18px;min-width:18px;height:18px}}
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script></head><body>
+<img id="foto" src="../harita-hd.jpg" alt=""><div id="etk"></div><div id="ad"></div><div id="ipucu"></div>
+<div id="panel"><button data-v="foto">Fotoğraf açısı</button><button data-v="genel">Genel</button><button data-v="kus">Kuşbakışı</button><button data-v="park">Park</button><button id="tur">Tur</button><button id="yuru">Yürü</button><button id="etb">Etiketler</button>
+<label>Saat <input id="saat" type="range" min="5" max="23" step="0.1" value="13"><output id="so">13:00</output></label>
+<label class="kars">Fotoğrafla karşılaştır <input id="kars" type="range" min="0" max="1" step="0.01" value="0"></label></div>
+<script type="module" src="model.js?v=1"></script></body></html>
