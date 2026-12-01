@@ -4446,7 +4446,8 @@ function dBugun(tech, tesis){
   const n = new Date(), AYL = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"], GN = ["Pazar","Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi"];
   const C = [], bugunS = ymd(n);
   try { const iz = ((YI.v && YI.v.liste) || []).filter(z => z.bas <= bugunS && (z.bit || z.bas) >= bugunS).length; C.push(`<a class="d-bg-c" href="#izinler">🏖️ <b>${iz}</b> izinli</a>`); } catch(e){}
-  try { tasBaslat(); const t = TS.kayit.filter(k => !k.iptal && tasAktifBugun(k)).length; C.push(`<a class="d-bg-c" href="#tasinma">🚚 <b>${t}</b> taşınma</a>`); } catch(e){}
+  try { tasBaslat(); const t = TS.kayit.filter(k => !k.iptal && tasAktifBugun(k)).length, kp = tasKapiBildirim(2).filter(tasKapiAcik).length;
+    C.push(`<a class="d-bg-c" href="#tasinma">🚚 <b>${t}</b> taşınma${kp ? ` · <b style="color:#ff8a80">⚠️ ${kp} kapı</b>` : ""}</a>`); } catch(e){}
   if (tech || tesis) try { const L = takvimHesap().filter(x => x.sonraki).map(x => ({...x, kal: Math.ceil((x.sonraki - Date.now())/864e5)})).sort((a,b) => a.kal - b.kal);
     const x = L[0]; if (x && x.kal <= 14) C.push(`<a class="d-bg-c${x.kal < 0 ? " gec" : ""}" href="#tesis" data-act="tSekmeGit" data-v="takvim">${x.ik} ${esc(x.ad.replace(/ bakımı$/," "))}${x.kal < 0 ? `<b>${-x.kal} gün geçti</b>` : x.kal === 0 ? "<b>bugün</b>" : `<b>${x.kal} gün</b>`}</a>`); } catch(e){}
   return `<div class="d-bugun"><div class="d-bg-t"><b>${n.getDate()} ${AYL[n.getMonth()]}</b><span>${GN[n.getDay()]} · <span class="d-bg-saat">${pad(n.getHours())}:${pad(n.getMinutes())}</span></span></div>${C.length ? `<div class="d-bg-l">${C.join("")}</div>` : ""}</div>`;
@@ -5113,6 +5114,7 @@ function vGuvTasinma(){
   return `${S.d.kim && !store.isYetkili() ? guvSekme("tasinma") : ""}
     <div class="t-uyari mavi" style="margin-bottom:12px">📋 Taşınma ve tadilat Pazartesi–Cumartesi <b>10:00–17:00</b> arası yapılabilir, <b>Pazar yasak</b>. Listede olmayan araç ya da ekip gelirse <b>amire haber verin</b>.</div>
     ${gtForm()}
+    ${(() => { const K = tasKapiBildirim(1).filter(a => ymd(new Date(a.createdAt)) === ymd(new Date())); return K.length ? `<div class="group-h">🛡️ Bugün kapıdan bildirilen · ${K.length}</div><div class="list" style="margin-bottom:12px">${K.map(a => tasKapiSatir(a, false)).join("")}</div>` : ""; })()}
     <div class="group-h">Bugün · ${bugun.length}</div>
     ${bugun.length ? `<div class="list">${bugun.map(k=>tasSatir(k,false)).join("")}</div>` : `<p class="hint">Bugün kayıtlı taşınma ya da tadilat yok.</p>`}
     <div class="group-h" style="margin-top:14px">Önümüzdeki 7 gün · ${sonra.length}</div>
@@ -5607,7 +5609,7 @@ function vPanel(){
       : `<p class="hint" style="margin:0 0 10px">E-postanızı yazın, şifre yenileme linki gönderelim.</p><button class="cta" data-act="sifreSifirla">Link gönder</button><div class="giris-alt"><button data-act="girisMod" data-v="">← Girişe dön</button></div>`}</div>`;
   }
   const bugun = ymd(new Date());
-  const all = S.all;
+  const all = S.all.filter(a => a.cat !== "p_tasinma");   // güvenliğin taşınma bildirimleri Taşınma & Tadilat bölümünde
   const F = {
     acik: acik,
     yeni: a => a.status==="bekliyor",
@@ -6746,6 +6748,25 @@ function tasSatir(k, yonet){
     <small class="hint">Kaydeden: ${esc(k.by||"")}</small>
   </article>`;
 }
+/* Güvenliğin kapıdan bildirdiği taşınma / tadilat (arıza kaydı, cat p_tasinma) → Taşınma bölümünde görünür */
+function tasKapiBildirim(gun){
+  const kaynak = store.isTech() ? (S.all || []) : (IK.pers || []);
+  if (!store.isTech() && !IK.unP && store.listenPersonelSon) IK.unP = store.listenPersonelSon(L => { IK.pers = L; if (["tasinma","gtasinma","panel"].includes(S.view)) setTimeout(render,0); });
+  return kaynak.filter(a => a.cat === "p_tasinma" && a.status !== "iptal" && !a.sample && (a.createdAt || 0) > Date.now() - (gun || 3) * 864e5).sort((a,b) => (b.createdAt||0) - (a.createdAt||0));
+}
+const tasKapiAcik = a => a.status === "bekliyor" || a.status === "onaylandi";
+function tasKapiSatir(a, yonet){
+  const kayitsiz = /LİSTEDE YOK/.test(a.desc || ""), ac = tasKapiAcik(a);
+  const metin = String(a.desc || "").replace(/^⚠️ LİSTEDE YOK · |^Listede var, geldi · /, "");
+  return `<article class="ticket" data-s="${ac ? "bekliyor" : "tamamlandi"}">
+    <div class="t-head"><span class="t-no">🛡️ Kapıdan bildirildi</span><span class="chip" data-s="${ac ? (kayitsiz ? "bekliyor" : "onaylandi") : "tamamlandi"}">${ac ? (kayitsiz ? "⚠️ Listede yok" : "Listede var") : "İlgilenildi"}</span></div>
+    <div class="t-meta"><span>📍 <b>${esc(a.block || "")} Blok${a.flat ? " · Daire " + esc(a.flat) : ""}</b></span></div>
+    <div class="t-meta"><span>🕒 ${new Date(a.createdAt).toLocaleString("tr-TR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</span><span>👤 ${esc(a.name || "Güvenlik")}</span></div>
+    ${metin ? `<p class="t-desc">${esc(metin)}</p>` : ""}
+    ${a.note ? `<p class="t-desc">💬 ${esc(a.note)}</p>` : ""}
+    ${yonet && ac ? `<div class="actions">${kayitsiz ? `<button class="act" data-t="tasKapiKayit" data-id="${a.id}">📋 Kayda ekle</button>` : ""}${store.isTech() ? `<button class="act" data-t="tasKapiTamam" data-id="${a.id}">✓ İlgilenildi</button>` : ""}</div>` : ""}
+  </article>`;
+}
 /* kodla giren amir / site müdürü / yönetim: taşınma-tadilat kaydı açabilir (kural: kodYon) */
 function tasKodYon(){
   if (store.isYetkili && store.isYetkili()) return null;
@@ -6765,6 +6786,9 @@ function vTasinma(){
       <h2 style="margin:0;font:600 22px/1.2 var(--display)">Taşınma & Tadilat</h2>
       ${tasKodYon() ? "" : `<a class="pill-btn" href="#panel" style="text-decoration:none;color:var(--ink)">${store.isTech() ? "← İş paneli" : "← Menü"}</a>`}</div>
     <div class="t-uyari" style="margin-bottom:14px">📋 <b>Kural:</b> Pazartesi–Cumartesi ${TAS_KURAL.bas}–${TAS_KURAL.bit} · <b>Pazar yasak</b></div>
+    ${(() => { const K = tasKapiBildirim(3), A = K.filter(tasKapiAcik), B = K.filter(a => !tasKapiAcik(a)).slice(0, 5);
+      return K.length ? `<div class="group-h">🛡️ Güvenliğin kapıdan bildirdikleri${A.length ? ` · <b style="color:var(--bad,#d63a35)">${A.length} açık</b>` : ""}</div>
+        <div class="list" style="margin-bottom:14px">${A.map(a => tasKapiSatir(a, true)).join("")}${B.map(a => tasKapiSatir(a, false)).join("")}</div>` : ""; })()}
     <section class="step"><h2><span>＋</span>Yeni kayıt</h2>
       <div class="prefs">${Object.entries(tasTur).map(([k,v])=>`<button class="pref" data-t="tsTur" data-v="${k}" aria-pressed="${f.tur===k}">${v}</button>`).join("")}</div>
       <div class="grid2" style="margin-top:10px">
@@ -6814,6 +6838,13 @@ document.addEventListener("click", async e => {
   const t = b.dataset.t, v = b.dataset.v, id = b.dataset.id; tsSync();
   if (t==="tsTur"){ TS.f.tur = v; render(); }
   else if (t==="tsAs"){ TS.f.asansor = v==="1"; render(); }
+  else if (t==="tasKapiKayit"){ const a = tasKapiBildirim(7).find(x => x.id === id); if (!a) return;
+    const d = String(a.desc || ""), tur = /çıkış/i.test(d) ? "cikis" : /Tadilat/.test(d) ? "tadilat" : "giris", pl = (d.match(/Plaka: ([^·]+)/) || [])[1], fi = (d.match(/Firma: ([^·]+)/) || [])[1];
+    const g = new Date(); TS.f = {tur, blok:a.block || "", daire:a.flat || "", gun:`${g.getFullYear()}-${String(g.getMonth()+1).padStart(2,"0")}-${String(g.getDate()).padStart(2,"0")}`, gunBit:"", sbas:TAS_KURAL.bas, sbit:TAS_KURAL.bit,
+      firma:(fi || "").trim(), plaka:(pl || "").trim(), asansor:null, not:"Kapıdan bildirildi (" + (a.name || "güvenlik") + ")", kapi:a.id};
+    render(); setTimeout(() => { const el = document.getElementById("ts_gun"); if (el) el.scrollIntoView({block:"center", behavior:"smooth"}); }, 50); toast("Form dolduruldu; saati ve asansörü kontrol edip kaydedin"); }
+  else if (t==="tasKapiTamam"){ const a = tasKapiBildirim(7).find(x => x.id === id); if (!a) return;
+    try { await store.update(a, {status:"tamamlandi", completedAt:Date.now(), guncelTs:Date.now(), karan:"Teknisyen"}); toast("İlgilenildi"); } catch(err){ toast("Kaydedilemedi"); } render(); }
   else if (t==="tsKaydet"){
     TS.denendi = true; const f = TS.f, hata = tasDogrula(f);
     if (!hata && f.asansor === null){ toast("Asansör kullanılacak mı? Seçin"); render(); return; }
@@ -6827,6 +6858,7 @@ document.addEventListener("click", async e => {
       await store.addTasinma(rec);
       tgGonder([`${tasTur[rec.tur]} kaydı`, `📍 ${rec.blok} Blok · Daire ${rec.daire}`, `🕒 ${gunAdi(rec.bas)} ${saatOf(rec.bas)}–${saatOf(rec.bit)}${rec.tur==="tadilat"&&son!==f.gun?` → ${gunAdi(rec.bit)}`:""}`,
         rec.plaka?`🚛 ${rec.plaka}`:"", rec.asansor?"🛗 Asansör kullanılacak → koruma takılmalı":"", rec.not?`📝 ${rec.not}`:"", `👤 ${rec.by}`].filter(Boolean).join("\n"));
+      if (f.kapi && store.isTech()){ const a = tasKapiBildirim(7).find(x => x.id === f.kapi); if (a) try { await store.update(a, {status:"tamamlandi", completedAt:Date.now(), guncelTs:Date.now(), karan:"Teknisyen", note:"Taşınma listesine eklendi"}); } catch(e){} }
       toast("Kaydedildi"); TS.f = null; TS.denendi = false;
     } catch(err){ console.error(err); toast("Kaydedilemedi: " + (err.code || "tekrar deneyin")); }
     TS.kaydediliyor = false; render();
