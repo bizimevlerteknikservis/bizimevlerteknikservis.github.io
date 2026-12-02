@@ -221,6 +221,11 @@ button.d-hava{width:100%;text-align:left;font:inherit;cursor:pointer;position:re
 .ks-fark{background:var(--panel2,#f1f5fb);border-radius:12px;padding:10px;margin:10px 0;font-size:14.5px}
 .ks-onay{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:12px 0;line-height:1.35}.ks-onay input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}
 .ks-h3{margin:18px 0 0;font:600 17px var(--display)}
+body.yon-masa:not(.gunduz){--panel2:rgba(255,255,255,.07)}
+body.yon-masa:not(.gunduz) .sy-kz .cok{background:rgba(220,38,38,.18)}body.yon-masa:not(.gunduz) .sy-kz .az{background:rgba(22,163,74,.16)}body.yon-masa:not(.gunduz) .sy-graf i{background:#3a5276}
+body.yon-masa:not(.gunduz) .ks-3 span,body.yon-masa:not(.gunduz) .ks-fark,body.yon-masa:not(.gunduz) .ks-chip.gri{background:rgba(255,255,255,.07);color:#b8c7dc}
+body.yon-masa:not(.gunduz) .ks-3 b{color:#fff}body.yon-masa:not(.gunduz) .ks-tl.g{color:#4ade80}
+body.yon-masa:not(.gunduz) .ks-kalan{background:rgba(251,146,60,.14);color:#fdba74}body.yon-masa:not(.gunduz) .ks-kalan.sifir{background:rgba(74,222,128,.12);color:#86efac}
 .sy-kiyas{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.5}.sy-kiyas b{color:var(--ink)}.sy-kiyas a{font-weight:700;white-space:nowrap}
 .sy-kz{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.sy-kz div{background:var(--panel2,#f1f5fb);border-radius:12px;padding:8px}.sy-kz .cok{background:#fee2e2}.sy-kz .az{background:#dcfce7}.sy-kz small{display:block;font-size:11.5px;color:var(--muted)}.sy-kz b{display:block;font-size:14px}.sy-kz span{font-size:12px}
 .sy-kt{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px}.sy-kt th{font-size:11.5px;color:var(--muted);text-align:right;padding:4px}.sy-kt td{padding:6px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}.sy-kt td:first-child,.sy-kt th:first-child{text-align:left}.sy-kt td.b{width:30%}.sy-kt td.b i{display:block;height:9px;border-radius:5px;background:#93b4e8}.sy-kt tr.cok td.b i{background:#dc2626}.sy-kt tr.az td.b i{background:#16a34a}.sy-kt tr.bu td{font-weight:800}
@@ -826,6 +831,7 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .cl-s input{min-width:0;padding:10px 10px;font-size:15px}.cl-s .pill-btn{padding:8px 0;min-width:0;justify-content:center}
 .izin-ben b{display:block}.izin-ben .izin-blok{font:800 22px var(--display,system-ui);color:#123d27;margin-top:2px}.izin-ben em{font-style:normal;font-size:14px;color:#2b6b4a;margin-top:4px}
 .cl-s select{min-width:0;padding:10px 8px;font-size:15px;font-weight:700}
+@media(max-width:430px){.cl-s{grid-template-columns:1.15fr 1fr 36px 36px;gap:5px}.cl-s select{font-size:14px;padding:10px 4px}}
 .cl-blok{min-width:0;padding:10px 8px;border-radius:12px;border:1px solid var(--line,#d9e2ee);background:var(--card,#fff);font:700 14px var(--body,system-ui);color:var(--ink);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .cl-blok i{font-style:normal;color:#2b7cd3}
 .cl-k.acik{background:rgba(43,124,211,.06);border-radius:14px;padding:6px;margin:0 -6px 6px}
@@ -5063,7 +5069,7 @@ async function hsiIstek(islem, ek){
 }
 async function hsiOku(){
   try { HSI.veri = await hsiIstek("durum"); HSI.hata = ""; }
-  catch(e){ HSI.hata = e.message; }
+  catch(e){ HSI.hata = /\b429\b|quota|RESOURCE_EXHAUSTED/i.test(e.message) ? "Sistemin günlük okuma hakkı doldu, saat 11:00'de yenilenir. Bu sürede ışıkları teknisyen açabilir." : e.message; }
   if (S.view === "halisaha") render();
 }
 function hsiBaslat(){ if (HSI.zam) return; hsiOku(); HSI.zam = setInterval(() => { if (document.visibilityState === "visible") hsiOku(); }, 20000); }
@@ -7115,7 +7121,7 @@ function render(){
   document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
   $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Halı Saha" : (AYAR.ustYazi || "Teknik Servis");
   const personelMi = store.isTech() || (store.isYetkili && store.isYetkili());
-  const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha"].includes(S.view);
+  const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa"].includes(S.view);
   document.body.classList.toggle("icsayfa", icsayfa);
   const masa = MASA.matches && personelMi && ((dash && S.view==="panel") || icsayfa || (S.view==="personel" && !dash) || S.view==="gorev" || S.view==="tasinma");
   document.body.classList.toggle("yon-masa", masa);
@@ -7126,7 +7132,7 @@ function render(){
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
   const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
-    tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Halı saha ışıkları"};
+    tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Halı saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
   $("#ustYazi").textContent = "AVCILAR";
@@ -7139,6 +7145,7 @@ function render(){
     : S.view==="tutanak" ? "Olay yeri tutanağı · yazdır, PDF kaydet, gönder."
     : S.view==="sayac" ? "Süzme sayaç okuma · fotoğraf, fark, tutar."
     : S.view==="mesaj" ? "Ekip mesajları."
+    : S.view==="kasa" ? "Fiş, avans, malzeme talebi ve sabit giderler · sadece sizde görünür."
     : S.view==="calisma" ? "Temizlik hafta sonu çalışma listesi · her hafta kendiliğinden döner."
     : S.view==="randevu" ? "Arızanı bildir, uygun saati seç. Teknisyen kapına gelsin."
     : S.view==="tasinma" ? "Taşınma ve tadilat kayıtları · Pzt–Cmt 10:00–17:00, pazar yasak."
