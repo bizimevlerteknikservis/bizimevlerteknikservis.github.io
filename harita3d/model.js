@@ -356,7 +356,20 @@ function resize(){const w=innerWidth,h=innerHeight,a=w/h;renderer.setSize(w,h);c
  const base=2*Math.atan(622/F)*180/Math.PI;camera.fov=mode=='yuru'?65:fotoMode&&a<2000/1244?2*Math.atan(1000/F/a)*180/Math.PI:fotoMode?base:a<1?60:45;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>go(b.dataset.v));
-$('tur').onclick=()=>{if(mode=='tur')return setMode('orbit');anim=null;setMode('tur');controls.target.copy(V(-85,10,285));tourA=Math.atan2(camera.position.z+285,camera.position.x+85)};
+/* Tur: site çevresinde dolaşır, her iki girişte (kemer, kulübe, bariyer, turnikeler) yavaşlayıp yakından geçer, döngü */
+const TUR={k:null,i:0,u:0,p0:new THREE.Vector3(),t0:new THREE.Vector3(),hed:new THREE.Vector3()};
+function turKur(){
+ const C=V(-85,10,285),aci=K=>Math.atan2(-K.gw+285,K.gx+85),O=(a,r,h)=>({p:new THREE.Vector3(-85+Math.cos(a)*r,h,-285+Math.sin(a)*r),t:C.clone(),d:7}),
+  G=(K,uz,yuk,yan,d,bek=0)=>({p:new THREE.Vector3(K.gx-K.nx*uz+K.tx*yan,yuk,-(K.gw-K.nw*uz+K.tw*yan)),t:new THREE.Vector3(K.gx+K.nx*(uz<0?-4:4),2.5,-(K.gw+K.nw*(uz<0?-4:4))),d,bek});
+ const L=[];KAPILAR.forEach((K,i)=>{const a=aci(K);L.push(O(a-.75,270,120),G(K,75,32,-30,8),G(K,26,7.5,-9,6,2.5),G(K,20,6,11,5,1.5),G(K,-24,15,2,5,1.5),O(a+.55,250,110))});
+ return L}
+$('tur').onclick=()=>{if(mode=='tur')return setMode('orbit');anim=null;setMode('tur');TUR.k=turKur();
+ // en yakın tur noktasından başla
+ let en=0,ed=1e9;TUR.k.forEach((k,i)=>{const d=k.p.distanceTo(camera.position);if(d<ed){ed=d;en=i}});TUR.i=en;TUR.u=0;TUR.bek=0;TUR.p0.copy(camera.position);TUR.t0.copy(controls.target)};
+function turAdim(dt){const k=TUR.k[TUR.i];if(!k)return;
+ if(TUR.u<1){TUR.u=Math.min(1,TUR.u+dt/(k.d||6));const s=TUR.u*TUR.u*(3-2*TUR.u);camera.position.lerpVectors(TUR.p0,k.p,s);TUR.hed.lerpVectors(TUR.t0,k.t,s)}
+ else{TUR.bek+=dt;camera.position.lerp(k.p,Math.min(1,dt));TUR.hed.copy(k.t);if(TUR.bek>=(k.bek||0)){TUR.p0.copy(camera.position);TUR.t0.copy(TUR.hed);TUR.i=(TUR.i+1)%TUR.k.length;TUR.u=0;TUR.bek=0}}
+ controls.target.copy(TUR.hed);camera.lookAt(TUR.hed)}
 $('yuru').onclick=()=>{if(mode=='yuru')return exitWalk();anim=null;setMode('yuru');camera.position.copy(V(-66,1.7,172));yaw=0;pit=.12};
 const exitWalk=()=>go('park');
 let tourA=0,yaw=0,pit=0,drag=null;const keys={};
@@ -455,7 +468,7 @@ renderer.setAnimationLoop(()=>{
  const dt=Math.min(.25,clock.getDelta());
  havaKare(dt);
  if(anim){anim.t=Math.min(1,anim.t+dt/1.6);const k=anim.t*anim.t*(3-2*anim.t);camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.lookAt(controls.target);if(anim.t>=1)anim=null}
- else if(mode=='tur'){tourA+=dt*.09;const r=270;camera.position.lerp(tmp.set(-85+Math.cos(tourA)*r,95+45*Math.sin(tourA*1.7),-285+Math.sin(tourA)*r),Math.min(1,dt*1.5));camera.lookAt(controls.target)}
+ else if(mode=='tur')turAdim(dt);
  else if(mode=='yuru'){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=(keys.ShiftLeft?14:6)*dt;
   const dx=(Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dz=(-Math.cos(yaw)*f+Math.sin(yaw)*s)*v,ok=(x,z)=>inPoly(x,-z,bound)&&!towerBoxes.some(b=>x>b[0]-.5&&x<b[2]+.5&&-z>b[1]-.5&&-z<b[3]+.5);
   if(ok(camera.position.x+dx,camera.position.z))camera.position.x+=dx;if(ok(camera.position.x,camera.position.z+dz))camera.position.z+=dz;
