@@ -203,6 +203,11 @@ service cloud.firestore {
         || (signedIn()
             && resource.data.get('tur', '') == 'talimat'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['okuyan','sonKod'])
+            && kodGecerli(request.resource.data.get('sonKod', '')))
+        // Rutin (tekrarlayan) iş: personel sadece o günün "Yaptım" kaydını ekler
+        || (signedIn()
+            && resource.data.get('tur', '') == 'tekrar'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['yapilan','sonKod'])
             && kodGecerli(request.resource.data.get('sonKod', '')));
       allow delete: if isTech();
     }

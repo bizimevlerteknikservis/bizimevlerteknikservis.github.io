@@ -314,7 +314,7 @@ function hazirla(R){
   ariza.filter(x => (x.kat === "p_asansor" || x.kat === "asansor") && !x.tesisId).forEach(x => asansor.push({id:x.id, ts:x.ts, ekipman:`${x.blok || "?"}-?`, blok:x.blok, cozuldu:x.durum === "tamamlandi" ? (x.bitti || x.ts) : null, not:x.ozet, kaynakAppt:true}));
   const gelemeyen = R.appts.filter(a => a.cat === "p_gelemiyorum" && a.status !== "iptal");
   const kesinti = R.tesis.filter(k => k.tur === "kesinti");
-  const gorev = R.gorev.filter(g => g.tur !== "talimat");
+  const gorev = R.gorev.filter(g => g.tur !== "talimat" && g.tur !== "tekrar");
   const digerTalep = R.appts.filter(a => (a.cat === "p_malzeme" || a.cat === "p_tasinma" || bahceIs(a)) && a.status !== "iptal" && !a.sample);
   return {ariza, asansor, digerTalep, tesis:R.tesis, devriye:R.devriye, mesai:R.mesai, gorev, gelemeyen, kesinti, izin:R.izin, sayilar:{appts:R.appts.length, tesis:R.tesis.length, devriye:R.devriye.length, mesai:R.mesai.length, gorev:R.gorev.length}};
 }
