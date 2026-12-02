@@ -95,7 +95,7 @@ async function ilkKezMi(sa, anahtar) {
   if (r.status === 409) return false; if (!r.ok) throw new Error("log " + r.status); return true;
 }
 /* Basit sorgu: [[alan, "EQUAL"|"GREATER_THAN_OR_EQUAL", değer], ...] */
-function fsDeger(v) { return typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: String(v) }; }
+function fsDeger(v) { return Array.isArray(v) ? { arrayValue: { values: v.map(fsDeger) } } : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: String(v) }; }
 async function fsSorgu(sa, koleksiyon, kosullar, alanlar_) {
   const filtre = kosullar.map(([f, op, v]) => ({ fieldFilter: { field: { fieldPath: f }, op, value: fsDeger(v) } }));
   const sorgu = { from: [{ collectionId: koleksiyon }], ...(filtre.length ? { where: filtre.length === 1 ? filtre[0] : { compositeFilter: { op: "AND", filters: filtre } } } : {}),
@@ -112,17 +112,27 @@ async function fsEkle(sa, koleksiyon, veri) {
 async function fsSil(sa, yol) { await fetch(`${fsKok(sa)}/${yol}`, { method: "DELETE", headers: { authorization: "Bearer " + await erisim(sa) } }).catch(() => {}); }
 
 /* ---------- alıcılar ve gönderim ---------- */
+/* 5.5.0: telefon listesi 10 dk önbellekte (her bildirimde tüm telefon + kod kayıtları yeniden okunuyordu).
+   Site sakinlerinin telefonları (rol "sakin") toplu bildirimlere hiç girmez; sadece kendi arızası için sakinTelefon() ile bulunur. */
+let TEL_ON = null;
 async function telefonlar(sa) {
-  const [b, k] = await Promise.all([fsListe(sa, "bildirim"), fsListe(sa, "kod", ["aktif"])]);
+  if (TEL_ON && TEL_ON.son > Date.now()) return TEL_ON.L;
+  const [b, k] = await Promise.all([fsSorgu(sa, "bildirim", [["rol", "IN", ["personel", "teknisyen", "yonetim", "tesis"]]]), fsListe(sa, "kod", ["aktif"])]);
   const aktif = new Set(k.filter(d => d.aktif === true).map(d => d.id));
-  return b.filter(t => t.token && (t.rol !== "personel" || aktif.has(t.kod)));
+  const L = b.filter(t => t.token && (t.rol !== "personel" || aktif.has(t.kod)));
+  TEL_ON = { L, son: Date.now() + 10 * 6e4 }; return L;
+}
+async function sakinTelefon(sa, uid) {
+  if (!uid) return [];
+  return (await fsSorgu(sa, "bildirim", [["uid", "EQUAL", uid]])).filter(t => t.token && t.rol === "sakin");
 }
 function adres(site, t, sayfa) {
   if (sayfa) return site + sayfa;
+  if (t.rol === "sakin") return site + "index.html#randevularim";
   if (t.rol === "personel") return site + (t.grup === "guvenlik" ? "devriye.html#devriye" : "personel.html#personel");
   return site + "teknik.html#panel";
 }
-const ikon = (site, t) => site + "icons/" + (t.rol === "personel" ? (t.grup === "guvenlik" ? "devriye" : "personel") : "teknik") + "-192.png";
+const ikon = (site, t) => site + "icons/" + (t.rol === "sakin" ? "sakin" : t.rol === "personel" ? (t.grup === "guvenlik" ? "devriye" : "personel") : "teknik") + "-192.png";
 async function gonder(env, sa, hedef, icerik, sayfa) {
   const goruldu = new Set(); hedef = hedef.filter(t => !goruldu.has(t.token) && goruldu.add(t.token)).slice(0, 40);   // ücretsiz plan: istek başına 50 dış çağrı
   const anahtar = await erisim(sa);
@@ -172,20 +182,30 @@ async function isle(env, sa, tur, id) {
       if (a.cat === "p_tasinma") return { atla: "taşınma" };
       if (a.cat === "p_malzeme") return gonder(env, sa, T.filter(t => t.rol === "teknisyen" || t.rol === "tesis"), { title: `📦 Malzeme talebi · ${kisa(a.name, 40)}`, body: kisa(a.desc || (a.issues || []).join(", "), 160), tag: "mlz-" + id });
       const yer = a.alan || (a.block ? `${a.block} Blok${a.kat ? " · " + a.kat : ""}` : "Ortak alan");
-      return gonder(env, sa, T.filter(t => t.ariza !== false && t.uid !== a.uid), {
-        title: `🔴 Arıza · ${kisa(yer, 40)}`,
+      return gonder(env, sa, T.filter(t => (t.ariza !== false || (a.acil && YONETICI.includes(t.rol))) && t.uid !== a.uid), {
+        title: `${a.acil ? "🚨 ACİL" : "🔴 Arıza"} · ${kisa(yer, 40)}`, onemli: !!a.acil,
         body: kisa(`${KAT[a.cat] || "Arıza"}${(a.issues || []).length ? " — " + a.issues.join(", ") : a.desc ? " — " + a.desc : ""} · ${a.name || ""}`, 180), tag: "ariza-" + id });
     }
     // Sakin (daire) arızası: kişisel bilgi içerir → sadece teknisyen, bildirimde isim/telefon yok
-    return gonder(env, sa, T.filter(t => t.rol === "teknisyen" && t.ariza !== false), { title: `🏠 Daire arızası · ${a.block || "?"}/${a.flat || "?"}`,
+    return gonder(env, sa, T.filter(t => a.acil ? (t.rol === "teknisyen" || t.rol === "tesis") : (t.rol === "teknisyen" && t.ariza !== false)), { title: `${a.acil ? "🚨 ACİL daire arızası" : "🏠 Daire arızası"} · ${a.block || "?"}/${a.flat || "?"}`, onemli: !!a.acil,
       body: kisa(`${KAT[a.cat] || "Arıza"}${(a.issues || []).length ? " — " + a.issues.join(", ") : ""}`, 160), tag: "daire-" + id }, "teknik.html#panel");
+  }
+  // Sakin "hâlâ çözülmedi" dedi → teknisyene (ve müdüre) haber
+  if (tur === "yeniden") {
+    const a = await fsOku(sa, "appointments/" + encodeURIComponent(id));
+    if (!a || a.status !== "bekliyor" || !(simdi - (a.yenidenTs || 0) < TAZE_MS)) return { atla: "eski ya da yok" };
+    if (!(await ilkKezMi(sa, `yeniden_${id}_${a.yenidenTs}`))) return { atla: "zaten bildirildi" };
+    const T = await telefonlar(sa);
+    return gonder(env, sa, T.filter(t => t.rol === "teknisyen" || t.rol === "tesis"), { title: `🔁 Çözülmedi · ${a.block || "?"}/${a.flat || "?"}`, onemli: true,
+      body: kisa(`${KAT[a.cat] || "Arıza"} yeniden açıldı${a.yenidenNot ? " — " + a.yenidenNot : ""}`, 180), tag: "yeniden-" + id }, "teknik.html#panel");
   }
   // Teknisyen not yazdı ya da durumu değiştirdi → arızayı bildiren kişiye haber
   if (tur === "arizaGuncel") {
     const a = await fsOku(sa, "appointments/" + encodeURIComponent(id));
-    if (!a || a.src !== "personel" || a.status === "iptal" || !(simdi - (a.guncelTs || 0) < TAZE_MS)) return { atla: "eski ya da yok" };
+    if (!a || a.status === "iptal" || !(simdi - (a.guncelTs || 0) < TAZE_MS)) return { atla: "eski ya da yok" };
     if (!(await ilkKezMi(sa, `guncel_${id}_${a.guncelTs}`))) return { atla: "zaten bildirildi" };
-    const hedef = (await telefonlar(sa)).filter(t => (a.kod && t.kod === a.kod) || (a.uid && t.uid === a.uid));
+    // 5.5.0: site sakinine de kendi arızasının durumu gider (sadece bildirimi açtığı telefon)
+    const hedef = a.src !== "personel" ? await sakinTelefon(sa, a.uid) : (await telefonlar(sa)).filter(t => (a.kod && t.kod === a.kod) || (a.uid && t.uid === a.uid));
     if (!hedef.length) return { atla: "bildirenin telefonu kayıtlı değil" };
     const yer = a.alan || (a.block ? `${a.block} Blok${a.kat ? " · " + a.kat : ""}` : "Ortak alan");
     const baslik = a.status === "tamamlandi" ? "✅ Bildirdiğiniz arıza çözüldü" : a.status === "onaylandi" ? "🔧 Arızanızla ilgileniliyor" : `💬 Arızanıza not · ${kisa(a.karan || "Teknisyen", 30)}`;
@@ -308,11 +328,25 @@ async function mesaiKontrol(env, sa, simdi) {
   const S = saatAyar(ayar); if (!S.gelmeyen && !S.cikis) return { atla: "kapalı" };
   const plan = planCoz(planDoc), izinler = (izinDoc && izinDoc.liste) || [];
   const bugun = trGun(simdi), dun = gunEkle(bugun, -1);
+  const kisiler = kisiListesi(ayar, plan);
+  /* 5.5.0 okuma tasarrufu: hiçbir vardiyanın giriş/çıkış kontrol penceresinde değilsek Firestore'a hiç sorgu atılmaz
+     (eskiden 15 dakikada bir, gün boyu 3 günlük mesai + tüm vardiya değişimleri + tüm "gelemiyorum" kayıtları okunuyordu) */
+  const tol0 = (+S.tolerans || 15) * 60e3; let pencere = false;
+  for (const [, k] of kisiler) {
+    for (const tur of (k.grup === "guvenlik" ? ["G", "N", "A"] : ["gunduz"])) for (const gun of [bugun, dun]) {
+      const { bas, bit } = vardiyaSaat(S, k, tur, gun);
+      const unutSaat = tur === "N" ? bit + 3 * 36e5 : Math.max(bit + 3 * 36e5, tsOf(gun, "23:00"));
+      if ((S.gelmeyen && simdi >= bas + tol0 && simdi < bas + 4 * 36e5) || (simdi >= bit + 30 * 60e3 && simdi < unutSaat + 50 * 60e3)) { pencere = true; break; }
+    }
+    if (pencere) break;
+  }
+  if (!pencere) return { atla: "kontrol penceresi dışı" };
   const [mesai, degisim, gelemez] = await Promise.all([
     fsSorgu(sa, "mesai", [["ts", "GREATER_THAN_OR_EQUAL", simdi - 3 * 864e5]], ["ad", "grup", "kod", "tip", "ts", "uid", "unutuldu"]),
-    fsSorgu(sa, "vardiya", [["durum", "EQUAL", "onay"]], ["ad", "karsi", "tarih", "karsiTarih"]).catch(() => []),
-    fsSorgu(sa, "appointments", [["cat", "EQUAL", "p_gelemiyorum"]], ["name", "rol", "createdAt", "status"]).catch(() => [])]);
-  const kisiler = kisiListesi(ayar, plan);
+    // Sadece son 60 günde açılmış değişim talepleri (tarih bugün/dün olanlar işe yarar); onaylı olanlar burada süzülür
+    fsSorgu(sa, "vardiya", [["ts", "GREATER_THAN_OR_EQUAL", simdi - 60 * 864e5]], ["ad", "karsi", "tarih", "karsiTarih", "durum"]).then(L => L.filter(v => v.durum === "onay")).catch(() => []),
+    // Son 2 günde açılmış kayıtlar (gelemiyorum ±20 saat içinde aranıyor); tür burada süzülür
+    fsSorgu(sa, "appointments", [["createdAt", "GREATER_THAN_OR_EQUAL", simdi - 2 * 864e5]], ["name", "rol", "createdAt", "status", "cat"]).then(L => L.filter(a => a.cat === "p_gelemiyorum")).catch(() => [])]);
   const turBugun = {}; const turBul = gun => ad => { const x = kisiler.find(([, k]) => anahtar(k.ad) === anahtar(ad)); return x ? vardiyaTuru(ayar, plan, izinler, x[1], gun) : null; };
   const tol = (+S.tolerans || 15) * 60e3;
   const gelmeyen = [], hatirlat = [], unut = [];
@@ -765,7 +799,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.5: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.5.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -793,7 +827,7 @@ export default {
       try { const s = await tgSiteden(env, sa3, g); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
-    if (!/^(gorev|yapildi|ariza|arizaGuncel|vardiya|vardiyaSonuc)$/.test(tur) || !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return new Response("{}", { status: 400, headers: CORS });
+    if (!/^(gorev|yapildi|ariza|arizaGuncel|yeniden|vardiya|vardiyaSonuc)$/.test(tur) || !/^[A-Za-z0-9_-]{4,64}$/.test(id)) return new Response("{}", { status: 400, headers: CORS });
     let sa; try { sa = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT gizli değişkeni eksik" }), { status: 500, headers: CORS }); }
     if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
     try { const s = await isle(env, sa, tur, id); return new Response(JSON.stringify(s), { headers: { "content-type": "application/json", ...CORS } }); }

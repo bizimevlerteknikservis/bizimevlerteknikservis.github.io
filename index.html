@@ -845,6 +845,26 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .db-gec{list-style:none;margin:0;padding:0;display:grid;gap:4px}.db-gec li{font-size:13.5px;border-left:3px solid #c7d4e6;padding:2px 0 2px 8px}.db-gec small{display:block;color:var(--muted);font-size:12px}
 .db-kat{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 10px}.db-kat .pref{flex:0 0 auto;padding:7px 10px;font-size:13px}
 .db-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.db-2 .f{min-width:0}
+.acil-uy{margin:12px 0 0;padding:12px 14px;border-radius:14px;background:#fef2f2;border:2px solid #dc2626;color:#7f1d1d}.acil-uy>b{display:block;font-size:15.5px;margin-bottom:4px}
+.acil-uy ol{margin:4px 0 8px;padding-left:20px;font-size:14.5px;line-height:1.45}.acil-uy p{margin:4px 0 8px}.acil-uy small{display:block;font-size:12.5px;color:#991b1b}
+.acil-uy-b{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}.acil-uy-b a{flex:1 1 auto;text-align:center;padding:10px 12px;border-radius:12px;background:#dc2626;color:#fff;font-weight:800;text-decoration:none}
+.chip.acil{background:#dc2626;color:#fff;font-weight:800;animation:acilNabiz 1.4s ease-in-out infinite}@keyframes acilNabiz{50%{opacity:.65}}
+.ticket.acil{box-shadow:0 0 0 2px #dc2626,0 6px 18px rgba(220,38,38,.18)}
+.zaman-s{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}.zaman-s .pref{min-width:0;padding:10px 4px}
+.dup-k{margin:0 0 12px;padding:12px 14px;border-radius:14px;background:#eff6ff;border:2px solid #3b82f6;color:#1e3a8a}.dup-k b{font-size:15px}.dup-k p{margin:6px 0 0;font-size:14px}.dup-k small{color:#475569}
+.dup-b{display:grid;gap:6px}.dup-b .cta{margin:0}
+.kap-h{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.kap-h .pref{flex:0 0 auto;padding:8px 10px;font-size:13.5px}
+#kapIs,#kapMlz{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line,#d9e2ee);font:inherit;font-size:15px;background:var(--card,#fff);color:var(--ink)}
+.kap-foto{display:flex;gap:8px;flex-wrap:wrap}.kap-foto span{position:relative}.kap-foto img{width:84px;height:84px;object-fit:cover;border-radius:12px}.kap-foto span button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-weight:800}
+.kap-ekle{width:84px;height:84px;border-radius:12px;border:2px dashed #9fb3cc;display:grid;place-items:center;font-weight:700;font-size:13px;color:#2b6cb0;cursor:pointer}
+.cz-b{margin:8px 0 0;padding:10px 12px;border-radius:12px;background:#ecfdf3;color:#14532d;font-size:14px;display:grid;gap:3px}
+.cz-s{display:flex;flex-wrap:wrap;gap:6px 12px;margin:6px 0 0;font-size:13.5px}.cz-s .yen{color:#b91c1c;font-weight:700}
+.puan{margin:10px 0 0;padding:12px;border-radius:14px;background:#fffbeb;border:1px solid #fcd34d}.puan b{display:block;font-size:14.5px}.puan.ok{font-size:14px;color:#78350f}
+.puan textarea{width:100%;margin:6px 0;padding:10px;border-radius:10px;border:1px solid #e5d29a;font:inherit}
+.yld-b{display:flex;gap:4px;margin-top:6px}.yld-b button{flex:1;font-size:30px;line-height:1;padding:6px 0;border:0;border-radius:10px;background:#fff;color:#f59e0b;cursor:pointer}.yld-b button:hover,.yld-b button:focus-visible{background:#fde68a}
+.yld{color:#f59e0b;letter-spacing:1px;font-size:17px}
+.am-k.acil,.pn.acil{box-shadow:0 0 0 2px #dc2626}
+body.yon-masa:not(.gunduz) .cz-b{background:rgba(22,163,74,.14);color:#bbf7d0}
 .tk-gun{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:-2px 0 12px}.tk-gun .pref{padding:9px 0;min-width:0;font-weight:800}
 .tk-iz{display:flex;gap:3px;margin:6px 0 2px;flex-wrap:wrap}.tk-iz i{width:14px;height:14px;border-radius:4px;background:#e2e8f0}.tk-iz i.ok{background:#16a34a}.tk-iz i.yok{background:#dc2626}.tk-iz i.bek{background:#f59e0b;box-shadow:0 0 0 2px #fde68a}
 @media(max-width:430px){.cl-s{grid-template-columns:1.15fr 1fr 36px 36px;gap:5px}.cl-s select{font-size:14px;padding:10px 4px}}
@@ -1361,9 +1381,9 @@ const KATEGORI = [
 const ARIZALAR = {
   elektrik: ["Sigorta / şalter atıyor","Priz çalışmıyor","Lamba / avize yanmıyor","Dairede elektrik yok","Prizde kıvılcım, yanık kokusu","Zil / diyafon çalışmıyor","Düğme (anahtar) bozuk","Diğer"],
   su:       ["Musluk damlatıyor","Lavabo / gider tıkalı","Tuvalet / rezervuar arızası","Su sızıntısı, kaçak","Su basıncı düşük","Sıcak su gelmiyor","Duş / banyo bataryası","Diğer"],
-  kombi:    ["Kombi çalışmıyor","Petekler ısınmıyor","Sıcak su gelmiyor","Basınç düşüyor","Hata kodu veriyor","Kombi ses yapıyor","Petek / vana sızdırıyor","Diğer"],
+  kombi:    ["Gaz kokusu var","Kombi çalışmıyor","Petekler ısınmıyor","Sıcak su gelmiyor","Basınç düşüyor","Hata kodu veriyor","Kombi ses yapıyor","Petek / vana sızdırıyor","Diğer"],
   kapi:     ["Kilit dönmüyor / bozuk","Anahtar içeride kaldı","Kapı kapanmıyor, sürtüyor","Kapı kolu kırık","Bina giriş kapısı","Diyafonla kapı açılmıyor","Diğer"],
-  asansor:  ["Asansör çalışmıyor","Kapısı açılmıyor / kapanmıyor","Katta düzgün durmuyor","Ses veya sarsıntı yapıyor","Işık / buton arızası","Diğer"],
+  asansor:  ["İçeride mahsur kalan var","Asansör çalışmıyor","Kapısı açılmıyor / kapanmıyor","Katta düzgün durmuyor","Ses veya sarsıntı yapıyor","Işık / buton arızası","Diğer"],
   diger:    ["Cam / pencere","Dolap / mobilya tamiri","Boya / badana","Ortak alan arızası","Çatı / balkon akıntısı","Diğer"]
 };
 /* Personel (temizlik, bahçe, güvenlik) için ortak alan arıza türleri */
@@ -1428,6 +1448,29 @@ const PARIZA = {
   p_temiz:  ["Çöp odası / konteyner sorunu","Kötü koku","Haşere / fare görüldü","Rutubet / küf","Diğer"],
   p_diger:  ["Diğer"]
 };
+/* Tehlikeli arızalar: kayıt "acil" işaretlenir (teknisyen listesinde en üstte, bildirim önemli), bildirene ilk yapılacaklar gösterilir */
+const ACIL = {
+  "Prizde kıvılcım, yanık kokusu": ["Sigortayı (şalteri) hemen kapatın.", "Prize, fişe ve kablolara dokunmayın; su dökmeyin.", "Duman ya da alev varsa binadan çıkın, 112'yi arayın."],
+  "Gaz kokusu var": ["Elektrik düğmelerine, zile, asansöre dokunmayın; ateş yakmayın.", "Kombiyi ve gaz vanasını kapatın, pencereleri açın.", "Daireden çıkın, dışarıdan 187 Doğal Gaz Acil'i arayın."],
+  "Su sızıntısı, kaçak": ["Dairenin ana su vanasını kapatın.", "Su prize ya da elektrik tesisatına geliyorsa sigortayı kapatın.", "Alt kattaki komşunuzu haberdar edin."],
+  "Su kaçağı / sızıntı": ["Mümkünse bölgenin su vanasını kapatın.", "Su elektrik panosuna/prize geliyorsa yaklaşmayın, sigortayı kapatın.", "Alanı ıslak zemin uyarısıyla işaretleyin."],
+  "İçeride mahsur kalan var": ["Kabindeki kişiyle konuşun, sakin olmasını söyleyin.", "Kapıyı zorla açmaya çalışmayın.", "Güvenliğe ve teknisyene hemen haber verin; uzun sürerse 112."],
+  "Ağaç / dal tehlikeli": ["Altında kimsenin durmasına ve araç park etmesine izin vermeyin.", "Mümkünse alanı şeritle ya da engelle kapatın."],
+  "Korkuluk / tırabzan gevşek": ["Bölgeye kimsenin yaslanmasına izin vermeyin.", "Mümkünse geçişi kapatın ya da uyarı koyun."],
+  "Acil alarm butonu çalışmıyor": ["Asansörü kullananları uyarın; firmaya aynı gün bildirilmeli."],
+  "Acil çıkış lambası arızalı": ["Yangın/kaçış yolunda: aynı gün değiştirilmeli."],
+  "Yangın kapısı arızalı": ["Kapının önünü açık tutun, kilitlemeyin; aynı gün düzeltilmeli."]
+};
+const ACIL_SOZ = /mahsur|duman|yang[ıi]n|alev|gaz kok|kıvılcım|kivilcim|elektrik çarp|su bask/i;
+const acilMi = (issues, desc) => (issues || []).some(x => ACIL[x]) || ACIL_SOZ.test(desc || "");
+function acilUyari(issues, desc){
+  if (!acilMi(issues, desc)) return "";
+  const L = [...new Set((issues || []).flatMap(x => ACIL[x] || []))];
+  const tel = AYAR.acilTelefon ? String(AYAR.acilTelefon).replace(/[^\d+]/g, "") : "";
+  return `<div class="acil-uy" role="alert"><b>🚨 Acil durum · önce bunları yapın</b>${L.length ? `<ol>${L.map(x => `<li>${esc(x)}</li>`).join("")}</ol>` : `<p>Can güvenliği varsa 112'yi arayın.</p>`}
+    <div class="acil-uy-b">${tel ? `<a href="tel:${esc(tel)}">📞 Site yönetimini ara</a>` : ""}<a href="tel:112">🚑 112</a>${(issues||[]).includes("Gaz kokusu var") ? `<a href="tel:187">🔥 187 Doğal Gaz</a>` : ""}</div>
+    <small>Bildiriminiz <b>ACİL</b> olarak işaretlenip teknisyene ve yönetime öncelikli gider.</small></div>`;
+}
 const ALANLAR = ["Otopark","Bahçe / peyzaj","Çocuk parkı","Yüzme havuzu","Spor sahası / kort","Sosyal tesis","Site girişi / güvenlik","Teknik bina / kazan","Çöp alanı","Yürüyüş yolları","Diğer"];
 const KATLAR = ["Bodrum -2","Bodrum -1","Zemin kat", ...Array.from({length:30},(_,i)=>`${i+1}. kat`), "Çatı"];
 /* ===== Güvenlik devriyesi ===== */
@@ -1523,7 +1566,7 @@ async function tgSunucu(veri){
 function telegramBildir(a){
   if (!AYAR.telegram) return;
   const text = [
-    (a.cat==="p_tasinma" ? "🚚 GÜVENLİK · TAŞINMA/TADİLAT " : a.cat==="p_gelemiyorum" ? "🤒 İŞE GELEMİYOR " : a.cat==="p_malzeme" ? "📦 Malzeme talebi " : a.src==="personel" ? "🧹 Personel bildirimi " : "🔧 Yeni arıza bildirimi ") + fisNo(a),
+    (a.acil ? "🚨🚨 ACİL · " : "") + (a.cat==="p_tasinma" ? "🚚 GÜVENLİK · TAŞINMA/TADİLAT " : a.cat==="p_gelemiyorum" ? "🤒 İŞE GELEMİYOR " : a.cat==="p_malzeme" ? "📦 Malzeme talebi " : a.src==="personel" ? "🧹 Personel bildirimi " : "🔧 Yeni arıza bildirimi ") + fisNo(a),
     "⚠️ " + catOf(a.cat).ad + (a.desc ? ": " + a.desc : ""),
     "📍 " + yerAd(a),
     a.src==="personel" ? "👷 Personel · " + (a.rol||"") + " · " + a.name + (a.phone ? " · " + a.phone : "") + (a.kod ? " · 🔑 kodla" : " · ⚠️ kodsuz") : "👤 " + a.name + " · " + a.phone,
@@ -1562,6 +1605,7 @@ function kayitFotoSec(id, tur, n){
   };
   inp.click();
 }
+let TESIS_ESKI_YAMA = () => {};
 function fotoKucult(file){
   return new Promise((ok, no) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -1765,10 +1809,24 @@ function FirebaseStore(cfg){
     async cancelMine(a){ await fs.updateDoc(fs.doc(db,"appointments",a.id), {status:"iptal"}); },
     async update(a, patch){ await fs.updateDoc(fs.doc(db,"appointments",a.id), patch); },
     listenPersonelAsansor(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel"), fs.where("cat","==","p_asansor")), s => cb(s.docs.map(d=>({id:d.id, ...d.data()}))), e => console.warn("personel asansör", e && e.code)); },
-    async setTesis(id, v){ const o = {}; for (const [a,b] of Object.entries(v)) o[a] = (b && b.__ekle) ? fs.arrayUnion(...b.__ekle) : b; if (v.tur) o.uid = user.uid; await fs.setDoc(fs.doc(db,"tesis",id), o, {merge:true}); },
+    async setTesis(id, v){ const o = {}; for (const [a,b] of Object.entries(v)) o[a] = (b && b.__ekle) ? fs.arrayUnion(...b.__ekle) : b; if (v.tur) o.uid = user.uid; await fs.setDoc(fs.doc(db,"tesis",id), o, {merge:true}); try { if (!Object.values(v).some(b => b && b.__ekle)) TESIS_ESKI_YAMA(id, v); } catch(e){} },
+    /* Okuma kotası: son 45 gün canlı dinlenir; 45–400 gün arası (yıllık bakım geçmişi vb.) 12 saatte bir okunur ve telefonda saklanır */
     listenTesis(cb){
-      const q = fs.query(fs.collection(db,"tesis"), fs.where("ts",">=",Date.now()-400*864e5));
-      return fs.onSnapshot(q, s => cb(s.docs.map(d=>({id:d.id, ...d.data()}))), e => { console.error(e); toast("Tesis kayıtları okunamadı: " + e.code); });
+      const SINIR = 45*864e5, AN = "bz1-tesis-eski";
+      let canli = [], eski = [], bitti = false;
+      try { const o = JSON.parse(localStorage.getItem(AN) || "null"); if (o && o.uid === user.uid && Array.isArray(o.L)) eski = o.L; } catch(e){}
+      const ver = () => { const m = new Map(); eski.forEach(x => m.set(x.id, x)); canli.forEach(x => m.set(x.id, x)); cb([...m.values()]); };
+      TESIS_ESKI_YAMA = (id, p) => { const k = eski.find(x => x.id === id); if (!k) return; Object.assign(k, p); try { const o = JSON.parse(localStorage.getItem(AN) || "null"); if (o){ o.L = eski; localStorage.setItem(AN, JSON.stringify(o)); } } catch(e){} };
+      (async () => {
+        try { const o = JSON.parse(localStorage.getItem(AN) || "null"); if (o && o.uid === user.uid && Date.now() - o.t < 12*36e5) return;
+          const sn = await fs.getDocs(fs.query(fs.collection(db,"tesis"), fs.where("ts",">=",Date.now()-400*864e5), fs.where("ts","<",Date.now()-SINIR)));
+          if (bitti) return; eski = sn.docs.map(d=>({id:d.id, ...d.data()}));
+          try { localStorage.setItem(AN, JSON.stringify({t:Date.now(), uid:user.uid, L:eski})); } catch(e){ console.warn("tesis önbellek sığmadı", e); }
+          ver();
+        } catch(e){ console.warn("tesis eski", e && e.code); }
+      })();
+      const un = fs.onSnapshot(fs.query(fs.collection(db,"tesis"), fs.where("ts",">=",Date.now()-SINIR)), s => { canli = s.docs.map(d=>({id:d.id, ...d.data()})); ver(); }, e => { console.error(e); toast("Tesis kayıtları okunamadı: " + e.code); });
+      return () => { bitti = true; un(); };
     },
     listenTesisAyar(cb){ return fs.onSnapshot(fs.doc(db,"ayar","tesis"), s => cb(s.exists() ? s.data() : {}), e => console.error(e)); },
     async addTesis(r){
@@ -1778,7 +1836,7 @@ function FirebaseStore(cfg){
       await Promise.race([yaz, new Promise(ok => setTimeout(ok, navigator.onLine ? 8000 : 800))]);
       return ref.id;
     },
-    async updateTesis(id, p){ await fs.updateDoc(fs.doc(db,"tesis",id), p); },
+    async updateTesis(id, p){ await fs.updateDoc(fs.doc(db,"tesis",id), p); try { TESIS_ESKI_YAMA(id, p); } catch(e){} },
     async setTesisAyar(p){ await fs.setDoc(fs.doc(db,"ayar","tesis"), p, {merge:true}); },
     async yedekDurum(){ try { const d = await fs.getDoc(fs.doc(db,"ayar","yedek")); return d.exists() ? d.data() : null; } catch(e){ return null; } },
     /* Tüm veri (fotoğraflar ve telefon kimlikleri hariç). Tarih nesneleri {__ts: ms} olarak yazılır. */
@@ -1958,6 +2016,34 @@ document.title = AYAR.siteAdi;
 if (store.mode === "demo"){ $("#demoBand").hidden = false; $("#modeTag").hidden = false; $("#pinShow").textContent = AYAR.demoPin; }
 
 /* ---------- görünümler ---------- */
+const ZAMANLAR = [["","Fark etmez"],["sabah","Sabah 09–12"],["ogle","Öğle 12–15"],["aksam","Akşam 15–18"]];
+const zamanAd = k => (ZAMANLAR.find(x => x[0] === k) || [,""])[1];
+/* Mükerrer bildirim: aynı yer + aynı tür + ortak arıza maddesi, hâlâ açık */
+function dupBul(cat, issues, yer, gun){
+  const I = (issues || []).filter(x => !/^Diğer/.test(x));
+  const havuz = [...(S.mine || []), ...(IK.pers || []), ...(store.isTech() ? (S.all || []) : [])];
+  const gor = new Set();
+  return havuz.find(a => { if (!a || gor.has(a.id)) return false; gor.add(a.id);
+    if (a.sample || !acik(a) || a.cat !== cat || (a.createdAt || 0) < Date.now() - gun*864e5) return false;
+    if (["p_malzeme","p_gelemiyorum","p_tasinma"].includes(cat)) return false;
+    if (!yer(a)) return false;
+    return !I.length || (a.issues || []).some(x => I.includes(x)); }) || null;
+}
+function dupKutu(){
+  const a = S.dup; if (!a) return "";
+  const kim = a.src === "personel" ? `${esc(a.name || "")}${a.rol ? " · " + esc(a.rol) : ""}` : "Siz";
+  return `<div class="dup-k" role="alert"><b>ℹ️ Bu arıza zaten bildirilmiş</b>
+    <p>${fisNo(a)} · ${esc(catOf(a.cat).ad)} · ${esc((a.issues||[]).filter(x=>x!=="Diğer").join(", ") || a.desc || "")}<br><small>${kim} · ${esc(gonderimZamani(a.createdAt))} · durum: <b>${esc(DURUM[a.status] || a.status)}</b></small></p>
+    <p style="margin:6px 0 8px">Tekrar bildirmenize gerek yok, teknik servis bu kaydı takip ediyor.</p>
+    <div class="dup-b">${a.src === "personel" ? `<button class="cta" data-act="dupVazgec">Tamam, gönderme</button>` : `<a class="cta" href="#randevularim" style="text-align:center;text-decoration:none">Bildirimime git</a>`}<button class="cta ghost" data-act="dupGonder">Farklı bir arıza, yine de gönder</button></div></div>`;
+}
+function formEksik(){
+  const f = S.form, E = [];
+  if (!f.cat || !f.issues.length) E.push("arıza türü"); else if (f.issues.length === 1 && f.issues[0] === "Diğer" && !f.desc.trim()) E.push("arızanın kısa açıklaması");
+  if (!f.name.trim()) E.push("ad soyad"); if (!f.flat.trim()) E.push("daire no");
+  const t = f.phone.replace(/\D/g,""); if (t.length < 10) E.push(t.length ? "telefon (eksik rakam)" : "telefon");
+  return E.length ? "Göndermek için eksik: <b>" + E.join(", ") + "</b>" : "";
+}
 function formHazir(){
   const f = S.form;
   const ariza = f.issues.length && (!(f.issues.length === 1 && f.issues[0] === "Diğer") || f.desc.trim());
@@ -1972,6 +2058,7 @@ function vRandevu(){
       <p class="hint">Teknisyen en kısa sürede ilgilenecek. Gerekirse sizi arayacak ya da WhatsApp'tan yazacak. Durumunu <b>Bildirimlerim</b> bölümünden takip edebilirsiniz.</p>
       <a class="cta" href="#randevularim" style="text-decoration:none;display:block">Bildirimlerime git</a>
       <button class="cta ghost" data-act="yeni">Yeni arıza bildir</button>
+      ${sakinBildirimKart()}
     </div>`;
   }
   const f = S.form, hazir = formHazir();
@@ -1983,7 +2070,7 @@ function vRandevu(){
     ${f.cat ? `<p class="hint">${esc(catOf(f.cat).ad)} için olası arızalar. Birden fazla seçebilirsiniz.</p>
     <div class="issues" data-c="${f.cat}">${(ARIZALAR[f.cat]||["Diğer"]).map(x => `<button class="iss" data-act="iss" data-v="${esc(x)}" aria-pressed="${f.issues.includes(x)}">${esc(x)}</button>`).join("")}</div>
     <label class="f note-l" for="desc">${f.issues.length===1 && f.issues[0]==="Diğer" ? "Arızayı kısaca yazın" : "Eklemek istedikleriniz <span>(isteğe bağlı)</span>"}</label>
-    <textarea id="desc" maxlength="500" placeholder="Örn. Mutfaktaki priz, dün akşamdan beri.">${esc(f.desc)}</textarea>`
+    <textarea id="desc" maxlength="500" placeholder="Örn. Mutfaktaki priz, dün akşamdan beri.">${esc(f.desc)}</textarea>${acilUyari(f.issues, f.desc)}`
     : `<p class="hint">Önce yukarıdan arıza türünü seçin.</p>`}
   </section>
   <section class="step"><h2><span>3</span>İletişim bilgileri</h2>
@@ -1993,10 +2080,13 @@ function vRandevu(){
       <label class="f">Daire no<input type="text" id="flat" inputmode="numeric" value="${esc(f.flat)}"></label>
     </div>
     <label class="f">Telefon<input type="tel" id="phone" autocomplete="tel" placeholder="05xx xxx xx xx" value="${esc(f.phone)}"></label>
+    <div class="f" style="margin-bottom:0">Size uygun zaman <span style="font-weight:400;color:var(--muted)">(isteğe bağlı)</span></div>
+    <div class="prefs zaman-s">${ZAMANLAR.map(([k, a]) => `<button type="button" class="pref" data-act="zaman" data-v="${k}" aria-pressed="${(f.zaman||"") === k}">${a}</button>`).join("")}</div>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+  ${dupKutu()}
   <button class="cta" data-act="gonder" ${hazir && !S.sending ? "" : "disabled"}>${S.sending ? "Gönderiliyor…" : "Arızayı bildir"}</button>
-  ${!hazir ? `<p class="hint" style="margin-top:8px">Göndermek için arıza, daire no ve telefon gerekli.</p>` : ""}
+  <p class="hint eksik-l" style="margin-top:8px"${hazir ? " hidden" : ""}>${formEksik()}</p>
   <p class="kvkk">Ad, telefon ve daire bilgileriniz yalnızca arıza takibi için teknisyenle paylaşılır, başka amaçla kullanılmaz.</p>
   ${acilKutu()}`;
 }
@@ -2010,6 +2100,59 @@ function acilKutu(){
     <a class="acil-btn wa" href="${waUrl}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" class="fill"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.1 5.1 0 0 0 1.1 2.7 11.7 11.7 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg><span>Site Yönetimi'ne yaz<small>${esc(AYAR.acilTelefon)}</small></span></a>` : ""}
   </section>`;
 }
+/* ---------- Arıza kapanışı (yapılan iş, malzeme, sonrası fotoğrafı) · çözüm bilgisi · sakin puanı ---------- */
+const KAP_HIZLI = ["Parça değiştirildi","Ayar / bakım yapıldı","Temizlendi / açıldı","Firmaya yönlendirildi","Kontrol edildi, sorun yok"];
+const sureKisa = dk => dk < 60 ? `${Math.max(1, dk)} dk` : dk < 48*60 ? `${Math.floor(dk/60)} sa${dk%60 ? " " + dk%60 + " dk" : ""}` : `${Math.floor(dk/1440)} gün${Math.floor(dk%1440/60) ? " " + Math.floor(dk%1440/60) + " sa" : ""}`;
+const cozumSure = a => a.completedAt && a.createdAt && a.completedAt > a.createdAt ? sureKisa(Math.round((a.completedAt - a.createdAt)/6e4)) : "";
+function kapanisSheet(){
+  const k = S.kapanis, a = (S.all || []).find(x => x.id === k.id); if (!a) return "";
+  return `<div class="t-sheet" role="dialog" aria-label="Arızayı kapat"><div class="t-sheet-in">
+    <h2 style="margin:0 0 4px">✅ Arızayı kapat</h2><p class="hint" style="margin:0 0 6px">${fisNo(a)} · ${esc(amBaslik(a))}</p>
+    <span class="lbl">Ne yapıldı?</span><div class="prefs kap-h">${KAP_HIZLI.map(x => `<button type="button" class="pref" data-act="kapHizli" data-v="${esc(x)}" aria-pressed="${k.is.includes(x)}">${esc(x)}</button>`).join("")}</div>
+    <textarea id="kapIs" rows="2" maxlength="300" placeholder="Örn. Sigorta değişti, priz yenilendi">${esc(k.is)}</textarea>
+    <span class="lbl">Kullanılan malzeme <small style="font-weight:400;color:var(--muted)">(isteğe bağlı)</small></span><input id="kapMlz" maxlength="200" value="${esc(k.mlz)}" placeholder="Örn. 1 adet 16A sigorta, 2 m kablo">
+    <span class="lbl">Sonrası fotoğrafı <small style="font-weight:400;color:var(--muted)">(isteğe bağlı)</small></span>
+    <div class="kap-foto">${k.foto.map((f, i) => `<span><img src="${f}" alt="Sonrası ${i+1}"><button type="button" data-act="kapFotoSil" data-v="${i}" aria-label="Sil">✕</button></span>`).join("")}${k.foto.length < 3 ? `<label class="kap-ekle">${k.isleniyor ? "…" : "📷 Ekle"}<input type="file" id="kapFoto" accept="image/*" hidden></label>` : ""}</div>
+    <p class="hint" style="margin:8px 0 0">"Ne yapıldı" ${a.src === "personel" ? "bildiren personele" : "sakine"} de görünür; malzeme ve fotoğraf sadece yönetimde kalır.</p>
+    <div class="db-btn" style="margin-top:12px"><button class="cta" data-act="kapKaydet"${k.gonder ? " disabled" : ""}>${k.gonder ? "Kaydediliyor…" : "✓ Kapat"}</button><button class="cta ghost" data-act="kapVazgec">Vazgeç</button></div>
+  </div></div>`;
+}
+function kapSync(){ const k = S.kapanis; if (!k) return; const i = document.getElementById("kapIs"), m = document.getElementById("kapMlz"); if (i) k.is = i.value; if (m) k.mlz = m.value; }
+document.addEventListener("change", async e => { if (e.target.id !== "kapFoto" || !S.kapanis || !e.target.files || !e.target.files[0]) return;
+  kapSync(); S.kapanis.isleniyor = true; render();
+  try { const d = await fotoKucult(e.target.files[0]); if (d && S.kapanis) S.kapanis.foto.push(d); } catch(err){ toast("Fotoğraf eklenemedi"); }
+  if (S.kapanis) S.kapanis.isleniyor = false; render(); });
+async function kapAksiyon(act, v){
+  const k = S.kapanis; if (!k) return; kapSync();
+  if (act === "kapVazgec"){ S.kapanis = null; render(); return; }
+  if (act === "kapFotoSil"){ k.foto.splice(+v, 1); render(); return; }
+  if (act === "kapHizli"){ const L = k.is.split(/\s*,\s*/).filter(Boolean); k.is = (L.includes(v) ? L.filter(x => x !== v) : [...L, v]).join(", "); render(); return; }
+  if (act === "kapKaydet"){
+    k.gonder = true; render();
+    const ek = {}; if (k.is.trim()) ek.yapilanIs = k.is.trim().slice(0, 300); if (k.mlz.trim()) ek.malzeme = k.mlz.trim().slice(0, 200); if (k.foto.length) ek.sonFotoSayi = k.foto.length;
+    for (let i = 0; i < k.foto.length; i++){ try { await store.addFoto(k.id + "_s", i, k.foto[i]); } catch(e){ console.warn(e); toast("Fotoğraf yüklenemedi"); delete ek.sonFotoSayi; } }
+    S.kapanis = null; S.kapanisEk = ek;
+    const b = document.createElement("button"); b.dataset.act = "durum"; b.dataset.id = k.id; b.dataset.v = "tamamlandi"; b.dataset.kap = "1"; b.hidden = true; document.body.appendChild(b); b.click(); setTimeout(() => b.remove(), 0);
+  }
+}
+/* Çözüldü bilgisi: ne zaman, kaç sürede, kim; yapılan iş (bildiren görür), malzeme + sonrası foto (sadece panel) */
+function cozumBilgi(a, panel){
+  let h = "";
+  if (a.status === "tamamlandi") h += `<div class="cz-b"><div>✅ <b>Çözüldü</b> · ${esc(gonderimZamani(a.completedAt || a.createdAt))}${cozumSure(a) ? ` · <b>${cozumSure(a)}</b>'da` : ""}${a.karan ? ` · ${esc(a.karan)}` : ""}</div>
+    ${a.yapilanIs ? `<div>🔧 Yapılan: ${esc(a.yapilanIs)}</div>` : ""}${panel && a.malzeme ? `<div>📦 Malzeme: ${esc(a.malzeme)}</div>` : ""}
+    ${panel && a.sonFotoSayi ? `<button class="act foto" data-act="foto" data-id="${a.id}_s" style="margin-top:6px">📷 Sonrası fotoğrafı${a.sonFotoSayi > 1 ? ` (${a.sonFotoSayi})` : ""}</button>` : ""}</div>`;
+  if (panel && (a.puan || a.yeniden)) h += `<div class="cz-s">${a.puan ? `<span>⭐ Sakin puanı: <b>${a.puan}/5</b></span>` : ""}${a.yeniden ? `<span class="yen">🔁 Sakin ${a.yeniden} kez "çözülmedi" dedi${a.yenidenNot ? `: “${esc(a.yenidenNot)}”` : ""}</span>` : ""}</div>`;
+  return h;
+}
+function sakinGeriBildirim(a){
+  if (a.src === "personel" || a.sample || a.status !== "tamamlandi" || !a.completedAt || a.completedAt < Date.now() - 14*864e5) return "";
+  if (S.yenidenAc === a.id) return `<div class="puan"><b>Ne oldu? Kısaca yazın</b><textarea id="yenNot" rows="2" maxlength="200" placeholder="Örn. Priz yine çalışmıyor"></textarea>
+    <div class="actions"><button class="act primary" data-act="yenidenGonder" data-id="${a.id}">Arızayı yeniden aç</button><button class="act" data-act="yenidenVazgec">Vazgeç</button></div></div>`;
+  if (a.puan) return `<div class="puan ok">Puanınız: <span class="yld">${"★".repeat(a.puan)}${"☆".repeat(5 - a.puan)}</span> · Teşekkürler!</div>`;
+  return `<div class="puan"><b>Sorununuz çözüldü mü? Hizmeti puanlayın</b>
+    <div class="yld-b">${[1,2,3,4,5].map(n => `<button data-act="puan" data-id="${a.id}" data-v="${n}" aria-label="${n} yıldız">★</button>`).join("")}</div>
+    <button class="act danger" data-act="yenidenAc" data-id="${a.id}" style="margin-top:8px">🔁 Hâlâ çözülmedi</button></div>`;
+}
 function fis(a, panel){
   const k = catOf(a.cat);
   const armed = S.armed === a.id;
@@ -2020,13 +2163,13 @@ function fis(a, panel){
     iptal: "İptal edildi"
   }[a.status] || "";
   const iptalEdilebilir = !panel && acik(a);
-  return `<article class="ticket" data-s="${a.status}">
+  return `<article class="ticket${a.acil && acik(a) ? " acil" : ""}" data-s="${a.status}">
     <div class="t-head"><span class="t-no">${fisNo(a)} · ${esc(k.ad)}</span>
-      <span style="display:flex;gap:6px">${a.sample?'<span class="chip sample">Örnek</span>':""}<span class="chip" data-s="${a.status}">${panel && a.status==="bekliyor" ? "Yeni" : (DURUM[a.status]||a.status)}</span></span></div>
+      <span style="display:flex;gap:6px">${a.acil && acik(a) ? '<span class="chip acil">🚨 ACİL</span>' : ""}${a.sample?'<span class="chip sample">Örnek</span>':""}<span class="chip" data-s="${a.status}">${panel && a.status==="bekliyor" ? "Yeni" : (DURUM[a.status]||a.status)}</span></span></div>
     <div class="t-when${a.status==="bekliyor"?" muted":""}">${ust}</div>
     ${a.src==="personel"
       ? `<div class="t-meta"><span>📍 <b>${esc(yerAd(a))}</b></span></div>${panel?`<div class="t-meta"><span class="staff">👷 ${esc(a.rol||"Personel")} · <b>${esc(a.name)}</b></span></div>${kimlikSatir(a)}`:""}`
-      : `<div class="t-meta"><span>Blok <b>${esc(a.block)}</b></span><span>Daire <b>${esc(a.flat)}</b></span>${panel?`<span><b>${esc(a.name)}</b></span>`:""}</div>`}
+      : `<div class="t-meta"><span>Blok <b>${esc(a.block)}</b></span><span>Daire <b>${esc(a.flat)}</b></span>${panel?`<span><b>${esc(a.name)}</b></span>`:""}</div>${a.zaman ? `<div class="t-meta"><span>🕘 Uygun zaman: <b>${esc(zamanAd(a.zaman))}</b></span></div>` : ""}`}
     ${a.desc?`<p class="t-desc">${esc(a.desc)}</p>`:""}
     ${panel && a.fotoSayi ? `<div class="actions"><button class="act foto" data-act="foto" data-id="${a.id}">📷 Fotoğrafı gör${a.fotoSayi>1?` (${a.fotoSayi})`:""}</button></div>` : ""}
     ${!panel && a.fotoSayi ? `<div class="t-meta"><span>📷 ${a.fotoSayi} fotoğraf eklendi</span></div>` : ""}
@@ -2037,6 +2180,7 @@ function fis(a, panel){
       </div>`:""}
     ${!panel && a.note?`<p class="t-note"><b>${esc(a.karan || "Teknisyen")} notu:</b> ${esc(a.note)}</p>`:""}
     ${panel && a.note && a.karan && a.karan !== "Teknisyen"?`<p class="t-note">💬 <b>${esc(a.karan)}:</b> ${esc(a.note)}</p>`:""}
+    ${cozumBilgi(a, panel)}${!panel ? sakinGeriBildirim(a) : ""}
     ${panel?`
       <label class="f" style="font-weight:400">Teknisyen notu<input type="text" id="note-${a.id}" data-note="${a.id}" value="${esc(S.notes[a.id] ?? a.note ?? "")}" placeholder="Sakinin göreceği not (ör. Yarın öğleden sonra geliyorum)"></label>
       <div class="actions">
@@ -2053,7 +2197,7 @@ function fis(a, panel){
 }
 
 /* Açık işler geliş sırasına göre (eskisi üstte), diğerleri en yeni üstte */
-const eskidenYeniye = arr => arr.slice().sort((x,y) => (x.createdAt||0) - (y.createdAt||0));
+const eskidenYeniye = arr => arr.slice().sort((x,y) => (!!(y.acil && acik(y)) - !!(x.acil && acik(x))) || (x.createdAt||0) - (y.createdAt||0));
 const yenidenEskiye = arr => arr.slice().sort((x,y) => (y.createdAt||0) - (x.createdAt||0));
 
 function personelHazir(){
@@ -3589,6 +3733,7 @@ function vPersonelIc(){
     ${p.cat && PGRUP[p.cat] ? (() => { const L = pAriza(p.cat, p.rol), kisa = true, b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${kisa && KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(kisa && KISA_AD[x] || x)}</button>`;
         return PGRUP[p.cat].map(([bas, f], i) => `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:${i ? 12 : 8}px 0 2px">${bas}</div><div class="issues${kisa ? " kisa" : ""}">${L.filter(f).map(b).join("")}</div>`).join("") + NOT_IPUCU; })()
       : p.cat ? `<div class="issues kisa" style="margin-top:6px">${pAriza(p.cat, p.rol).map(x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(KISA_AD[x] || x)}</button>`).join("")}</div>` + (p.cat === "p_diger" ? "" : NOT_IPUCU) : ""}
+    ${acilUyari(p.issues, p.desc)}
   </section>
   <section class="step"><h2><span>2</span>${p.cat==="p_malzeme" ? "Nereye lazım?" : "Nerede?"}</h2>
     ${p.rol===BAHCIVAN ? `<p class="hint">Ortak alanı seçin.</p>` : `<div class="prefs">
@@ -3616,6 +3761,7 @@ function vPersonelIc(){
     </div>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+  ${dupKutu()}
   <button class="cta" data-act="pGonder" ${personelHazir() && !S.sending ? "" : "disabled"}>${S.sending ? "Gönderiliyor…" : p.cat==="p_malzeme" ? "Malzeme talebini gönder" : "Teknik servise bildir"}</button>
   ${personelListe()}`;
 }
@@ -3723,7 +3869,17 @@ function bldKim(){
   const r = store.rolAd && store.rolAd();
   if (r) return {rol:r, ad: r==="teknisyen" ? "Zeynel (Teknisyen)" : (store.kim ? store.kim() : ""), grup:"", kod:""};
   const b = mesaiBen(); if (b) return {rol:"personel", ad:b.ad, grup:b.grup, kod:b.kod};
+  const k = bldOku(); if (k && /^sakin\|/.test(k.kim || "")) return sakinKim();
   return null;
+}
+/* Site sakini: sadece kendi arızasının durumu için bildirim (isim/kod yok) */
+const sakinKim = () => ({rol:"sakin", ad:String((S.form && S.form.name) || "Sakin").trim().slice(0,40), grup:"", kod:""});
+function sakinBildirimKart(){
+  if (!AYAR.vapid || !AYAR.bildirimSunucu || store.mode === "demo" && false) return "";
+  const k = bldOku(), acikM = k && k.token && "Notification" in window && Notification.permission === "granted";
+  if (acikM) return `<p class="hint" style="text-align:center;margin:10px 0 0">🔔 Arızanızın durumu değişince bu telefona bildirim gelecek.</p>`;
+  if (!bldDestek() || (bldIOS() && !bldAnaEkran()) || ("Notification" in window && Notification.permission === "denied")) return "";
+  return `<button class="cta ghost" data-act="bldSakin" style="margin-top:10px">🔔 Durum değişince bana haber ver</button>`;
 }
 function bldPersonelMenu(){ return !!(pDashKim() && ["personel","devriye","gtasinma","halisaha"].includes(S.view)); }
 function bildirimAcikMi(){ const k = bldOku(); return !!(k && k.token && "Notification" in window && Notification.permission === "granted"); }
@@ -3747,8 +3903,8 @@ function bildirimKart(zorla){
   return `<section class="bld-kart"><div><b>🔔 Telefonuma bildirim gelsin</b><small>${neden ? esc(neden) : (kim.rol==="personel" ? "Size görev ya da talimat verilince, arıza bildirilince telefonunuz öter — uygulama kapalı olsa bile." : "İşe gelemeyen, yeni arıza, verdiğiniz görev yapıldığında telefonunuz öter.")}</small></div>
     ${neden ? "" : `<button class="cta" data-act="bldAc">Bildirimleri aç</button>`}</section>`;
 }
-async function bildirimAc(sessiz){
-  if (BLD.kayit) return; const kim = bldKim(); if (!kim || !AYAR.vapid) return;
+async function bildirimAc(sessiz, kimZ){
+  if (BLD.kayit) return; const kim = kimZ || bldKim(); if (!kim || !AYAR.vapid) return;
   BLD.kayit = true;
   try {
     const izin = await Notification.requestPermission();
@@ -5577,7 +5733,7 @@ function vRandevularim(){
   if (!benim.length) return `<div class="empty"><strong>Henüz arıza bildiriminiz yok</strong>Bu telefondan bildirdiğiniz arızalar burada listelenir.<br><br><a class="tel" href="#randevu">Arıza bildir</a></div>`;
   const aktif = yenidenEskiye(benim.filter(acik));
   const gecmis = yenidenEskiye(benim.filter(a => !acik(a)));
-  return `${aktif.length?`<div class="group-h">Açık bildirimler</div><div class="list">${aktif.map(a=>fis(a,false)).join("")}</div>`:""}
+  return `${aktif.length ? sakinBildirimKart() : ""}${aktif.length?`<div class="group-h">Açık bildirimler</div><div class="list">${aktif.map(a=>fis(a,false)).join("")}</div>`:""}
           ${gecmis.length?`<div class="group-h">Geçmiş</div><div class="list">${gecmis.map(a=>fis(a,false)).join("")}</div>`:""}`;
 }
 
@@ -5609,10 +5765,10 @@ const amArama = a => [fisNo(a), catOf(a.cat).ad, a.desc, a.name, a.rol, amYer(a)
 function amKart(a){
   const k = catOf(a.cat), [c1, c2] = amRenk(a.cat), tk = a.cat === "p_asansor" ? asTesisKaydi(a) : null;
   const surec = tk ? `<div class="am-surec">${[["Firmaya bildirildi",tk.bildirildi],["Servis geldi",tk.geldi]].filter(x=>x[1]).map(([t,v])=>`<span>${amIc("ok")}${t} · ${new Date(v).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</span>`).join("")}</div>` : "";
-  return `<button class="am-k" data-act="amDetay" data-id="${a.id}" data-s="${a.status}">
+  return `<button class="am-k${a.acil && acik(a) ? " acil" : ""}" data-act="amDetay" data-id="${a.id}" data-s="${a.status}">
     <span class="am-ic" style="--c:${c1};--c2:${c2}"><svg viewBox="0 0 24 24">${k.ic}</svg>${a.fotoSayi ? `<em title="Fotoğraf var">${amIc("foto")}</em>` : ""}</span>
     <span class="am-g">
-      <span class="am-ust"><span class="am-no">${fisNo(a)} · ${esc(k.ad)}</span>${a.sample ? `<span class="am-d iptal">Örnek</span>` : ""}${amDurum(a)}</span>
+      <span class="am-ust"><span class="am-no">${fisNo(a)} · ${esc(k.ad)}</span>${a.acil && acik(a) ? `<span class="chip acil">🚨 ACİL</span>` : ""}${a.sample ? `<span class="am-d iptal">Örnek</span>` : ""}${amDurum(a)}</span>
       <b class="am-bas">${esc(amBaslik(a))}</b>
       <span class="am-alt"><span>${amIc("pin")}${esc(amYer(a))}</span><span>${amIc("kisi")}${esc(a.src==="personel" ? (a.name || a.rol || "Personel") : (a.name || "Sakin"))}</span><span>${amIc("saat")}${amZaman(a.createdAt)}</span></span>
       ${surec}
@@ -5663,6 +5819,8 @@ function amDetay(a){
     ${a.phone ? `<div class="am-iki"><a class="am-b" href="tel:${esc(String(a.phone).replace(/[^\d+]/g,""))}" title="${esc(a.phone)}">${amIc("tel")}Ara</a><a class="am-b wa" href="${esc(waLink(a))}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}
     <div class="am-blok"><h4>${amIc("not")}Arıza açıklaması</h4><p>${esc(a.desc || "Açıklama yok")}</p></div>
     ${a.fotoSayi ? `<button class="am-foto" data-act="foto" data-id="${a.id}">${amIc("foto")}Fotoğrafı gör${a.fotoSayi>1 ? ` (${a.fotoSayi})` : ""}<span>Büyüt</span></button>` : ""}
+    ${a.zaman ? `<div class="am-blok"><h4>${amIc("saat")}Sakinin uygun zamanı</h4><p>${esc(zamanAd(a.zaman))}</p></div>` : ""}
+    ${cozumBilgi(a, true)}
     ${a.note && a.karan && a.karan !== "Teknisyen" ? `<div class="am-blok"><h4>${amIc("kisi")}${esc(a.karan)} notu</h4><p>${esc(a.note)}</p></div>` : ""}
     ${tk ? `<div class="am-blok"><h4>${amIc("tel")}Asansör firması</h4>${asAkis(a)}</div>` : ""}
     <label class="am-blok am-not"><h4>${amIc("not")}Teknisyen notu</h4><input type="text" id="note-${a.id}" data-note="${a.id}" value="${esc(S.notes[a.id] ?? a.note ?? "")}" placeholder="Sakinin göreceği not (ör. Yarın öğleden sonra geliyorum)"></label>
@@ -5678,16 +5836,18 @@ function amDetay(a){
 function fisPanel(a){
   const k = catOf(a.cat), [c1, c2] = amRenk(a.cat), armed = S.armed === a.id;
   const kisi = a.src === "personel" ? `${esc(a.rol || "Personel")} · <b>${esc(a.name || "")}</b>` : `<b>${esc(a.name || "Sakin")}</b>`;
-  return `<article class="pn" data-s="${a.status}">
+  return `<article class="pn${a.acil && acik(a) ? " acil" : ""}" data-s="${a.status}">
     <div class="pn-ust"><span class="am-ic" style="--c:${c1};--c2:${c2}"><svg viewBox="0 0 24 24">${k.ic}</svg></span>
       <div class="pn-kim"><span class="pn-no">${fisNo(a)} · ${esc(k.ad)}</span><span class="pn-z">${amIc("saat")}${amZaman(a.createdAt)}</span></div>
-      <span class="pn-et">${a.sample ? `<span class="am-d iptal">Örnek</span>` : ""}${amDurum(a)}</span></div>
+      <span class="pn-et">${a.acil && acik(a) ? `<span class="chip acil">🚨 ACİL</span>` : ""}${a.sample ? `<span class="am-d iptal">Örnek</span>` : ""}${amDurum(a)}</span></div>
     <p class="pn-desc">${esc(a.desc || "Açıklama yazılmamış")}</p>
     <div class="pn-meta"><span>${amIc("pin")}<b>${esc(amYer(a))}${a.cat==="p_asansor" && asYon(a.asNo) ? " · " + asYon(a.asNo) + " asansör" : ""}</b></span><span>${amIc("kisi")}${kisi}</span>${a.fotoSayi ? `<button class="pn-chip" data-act="foto" data-id="${a.id}">${amIc("foto")}Fotoğraf${a.fotoSayi > 1 ? ` (${a.fotoSayi})` : ""}</button>` : ""}</div>
     ${a.src === "personel" ? kimlikSatir(a) : ""}
     ${asAkis(a)}
     ${a.phone ? `<div class="pn-iki"><a class="pn-b" href="tel:${esc(String(a.phone).replace(/[^\d+]/g,""))}" title="${esc(a.phone)}">${amIc("tel")}Ara</a><a class="pn-b wa" href="${esc(waLink(a))}" target="_blank" rel="noopener">WhatsApp</a></div>` : ""}
     ${a.note && a.karan && a.karan !== "Teknisyen" ? `<p class="pn-karan">${amIc("kisi")}<span><b>${esc(a.karan)}:</b> ${esc(a.note)}</span></p>` : ""}
+    ${a.zaman ? `<p class="pn-karan">${amIc("saat")}<span>Uygun zaman: <b>${esc(zamanAd(a.zaman))}</b></span></p>` : ""}
+    ${cozumBilgi(a, true)}
     <div class="pn-not"><input type="text" id="note-${a.id}" data-note="${a.id}" value="${esc(S.notes[a.id] ?? a.note ?? "")}" placeholder="Teknisyen notu · sakin görür" aria-label="Teknisyen notu"><button data-act="not" data-id="${a.id}">Kaydet</button></div>
     <div class="pn-eylem">
       ${a.status==="bekliyor" ? `<button class="pn-b ana" data-act="durum" data-id="${a.id}" data-v="onaylandi">${amIc("isl")}İlgileniyorum</button>` : ""}
@@ -7187,6 +7347,7 @@ function render(){
   syncForm();
   const keep = document.activeElement && document.activeElement.id;
   $("#view").innerHTML = S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : vRandevu();
+  if (S.kapanis) $("#view").insertAdjacentHTML("beforeend", kapanisSheet());
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
   document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
@@ -7272,6 +7433,7 @@ document.addEventListener("input", e => {
   syncForm();
   const btn = document.querySelector('[data-act="gonder"]');
   if (btn) btn.disabled = !formHazir() || S.sending;
+  const el = document.querySelector(".eksik-l"); if (el){ const m = formEksik(); el.innerHTML = m; el.hidden = !m; }
 });
 
 document.addEventListener("change", async e => {
@@ -7288,6 +7450,7 @@ document.addEventListener("click", async e => {
   if (act === "amKapat" && e.target.closest(".am-sh") && !e.target.closest(".am-kapat")) return;   // detay içinde boş yere dokunuş
   const find = arr => arr.find(a => a.id === id);
   if (act !== "iptal" && act !== "iptalBenim") S.armed = null;
+  if (["cat","iss","pCat","pIss","pYer"].includes(act)) S.dup = null;
   S.err = "";
   try {
     if (act==="dKim"){ const kim = {ad:v, vardiya:b.dataset.vr}; S.d.kim = kim; S.d.kimAc = false; yerel("bz1-gorevli", kim); render(); scrollTo(0,0);
@@ -7585,6 +7748,9 @@ document.addEventListener("click", async e => {
     else if (act==="pGonder"){
       syncForm(); const p = S.p;
       if (!personelHazir()) return;
+      { const blokIci = p.yerTip === "blok";
+        const d = S.dupOk ? null : dupBul(p.cat, p.issues, a => a.src === "personel" && (blokIci ? (p.block && a.block === p.block && (!p.kat || !a.kat || a.kat === p.kat)) : (p.alan && a.alan === p.alan)), 3);
+        S.dupOk = null; if (d){ S.dup = d; render(); const k = document.querySelector(".dup-k"); if (k) k.scrollIntoView({block:"center", behavior:"smooth"}); return; } }
       S.sending = true; render();
       yerel("site-servis-personel", {rol:p.rol, name:p.name.trim()});
       try {
@@ -7600,7 +7766,7 @@ document.addEventListener("click", async e => {
           const ar = pr.issues.filter(x => x !== "Diğer");
           const aciklama = [ar.join(", "), p.desc.trim()].filter(Boolean).join(" — ");
           const kayit = await store.create({src:"personel", kod:p.kod, rol:p.rol, cat:pr.cat, issues:pr.issues, desc:aciklama, name:p.name.trim(), phone:"",
-            block: blokIci ? p.block : "", kat: blokIci ? p.kat : "", alan: blokIci ? "" : p.alan, flat:"", fotoSayi: fotolar.length, ...((pr.cat==="p_asansor" || pr.cat==="p_kabin") && blokIci && p.asNo ? {asNo:p.asNo} : {})});
+            block: blokIci ? p.block : "", kat: blokIci ? p.kat : "", alan: blokIci ? "" : p.alan, flat:"", fotoSayi: fotolar.length, ...(acilMi(pr.issues, p.desc) ? {acil:true} : {}), ...((pr.cat==="p_asansor" || pr.cat==="p_kabin") && blokIci && p.asNo ? {asNo:p.asNo} : {})});
           ilk = ilk || kayit; telegramBildir(kayit);
           for (let i = 0; i < fotolar.length; i++){
             try { await store.addFoto(kayit.id, i, fotolar[i], p.kod); } catch(e){ console.error(e); toast("Fotoğraf gönderilemedi"); }
@@ -7614,18 +7780,33 @@ document.addEventListener("click", async e => {
       } catch(err){ console.error(err); S.err = (err && err.code === "permission-denied") ? "Gönderilemedi: personel kodunuz geçersiz ya da pasif. Teknisyene başvurun." : "Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin."; if (err && err.code === "permission-denied") kodYokla(); }
       S.sending = false; render();
     }
+    else if (/^kap[A-Z]/.test(act)){ await kapAksiyon(act, v); return; }
+    else if (act==="puan"){ const a = (S.mine||[]).find(x => x.id === id); if (!a) return; const n = Math.max(1, Math.min(5, +v || 0));
+      try { await store.update(a, {puan:n, puanTs:Date.now()}); a.puan = n; toast(n >= 4 ? "🙏 Teşekkürler!" : "Teşekkürler, geri bildiriminiz iletildi"); if (n <= 2) tgGonder(`⭐ Düşük puan (${n}/5) · ${fisNo(a)} · ${a.block}/${a.flat} · ${catOf(a.cat).ad}`); } catch(e){ console.error(e); toast("Kaydedilemedi"); } render(); return; }
+    else if (act==="yenidenAc"){ S.yenidenAc = id; render(); setTimeout(() => { const t = document.getElementById("yenNot"); t && t.focus(); }, 50); return; }
+    else if (act==="yenidenVazgec"){ S.yenidenAc = null; render(); return; }
+    else if (act==="yenidenGonder"){ const a = (S.mine||[]).find(x => x.id === id); if (!a) return; const nt = String((document.getElementById("yenNot")||{}).value || "").trim().slice(0, 200);
+      const p = {status:"bekliyor", yeniden:(a.yeniden||0) + 1, yenidenTs:Date.now(), yenidenNot:nt};
+      try { await store.update(a, p); Object.assign(a, p); S.yenidenAc = null; bildirimTetik("yeniden", a.id); tgGonder(`🔁 ÇÖZÜLMEDİ · ${fisNo(a)} · ${a.block}/${a.flat} · ${catOf(a.cat).ad}${nt ? "\n💬 " + nt : ""}`); toast("Arıza yeniden açıldı, teknisyene iletildi"); }
+      catch(e){ console.error(e); toast("Gönderilemedi, tekrar deneyin"); } render(); return; }
+    else if (act==="bldSakin"){ await bildirimAc(false, sakinKim()); render(); return; }
+    else if (act==="zaman"){ syncForm(); S.form.zaman = v || ""; render(); }
     else if (act==="cat"){ syncForm(); if (S.form.cat !== v) S.form.issues = []; S.form.cat = v; render(); }
     else if (act==="iss"){ syncForm(); const L = S.form.issues; const i = L.indexOf(v); i < 0 ? L.push(v) : L.splice(i,1); render(); }
-    else if (act==="yeni"){ S.sent = null; S.form.cat = null; S.form.issues = []; S.form.desc = ""; render(); scrollTo(0,0); }
+    else if (act==="yeni"){ S.sent = null; S.form.cat = null; S.form.issues = []; S.form.desc = ""; S.form.zaman = ""; S.dup = null; render(); scrollTo(0,0); }
+    else if (act==="dupGonder"){ S.dupOk = S.dup && S.dup.id; S.dup = null; const g = document.querySelector(S.view === "personel" ? '[data-act="pGonder"]' : '[data-act="gonder"]'); if (g){ g.disabled = false; g.click(); } return; }
+    else if (act==="dupVazgec"){ S.dup = null; if (S.view === "personel"){ S.p.cat = null; S.p.issues = []; S.p.desc = ""; S.p.foto = []; } else { S.form.cat = null; S.form.issues = []; S.form.desc = ""; } toast("Tamam, mevcut bildirim takip ediliyor"); render(); scrollTo(0,0); return; }
     else if (act==="gonder"){
       syncForm(); const f = S.form;
       if (!formHazir()) return;
+      { const d = S.dupOk ? null : dupBul(f.cat, f.issues, a => a.src !== "personel" && a.block === f.block && String(a.flat||"").trim() === f.flat.trim(), 10);
+        S.dupOk = null; if (d){ S.dup = d; render(); const k = document.querySelector(".dup-k"); if (k) k.scrollIntoView({block:"center", behavior:"smooth"}); return; } }
       S.sending = true; render();
       yerel("site-servis-iletisim", {name:f.name, block:f.block, flat:f.flat, phone:f.phone});
       try {
         const arizalar = f.issues.filter(x => x !== "Diğer");
         const aciklama = [arizalar.join(", "), f.desc.trim()].filter(Boolean).join(" — ");
-        S.sent = await store.create({cat:f.cat, issues:f.issues.slice(), desc:aciklama, name:f.name.trim(), block:f.block, flat:f.flat.trim(), phone:f.phone.trim()});
+        S.sent = await store.create({cat:f.cat, issues:f.issues.slice(), desc:aciklama, name:f.name.trim(), block:f.block, flat:f.flat.trim(), phone:f.phone.trim(), ...(acilMi(f.issues, f.desc) ? {acil:true} : {}), ...(f.zaman ? {zaman:f.zaman} : {})});
         telegramBildir(S.sent);
         scrollTo(0,0);
       } catch(err){
@@ -7674,10 +7855,11 @@ document.addEventListener("click", async e => {
     else if (act==="nAdlar"){ S.nAdlar = !S.nAdlar; render(); }
     else if (act==="amDetay"){ syncForm(); S.amDetay = id; S.armed = null; render(); }
     else if (act==="amKapat"){ if (e.target.closest(".am-sh") && !e.target.closest(".am-kapat")) return; syncForm(); S.amDetay = null; S.armed = null; render(); }
-    else if (act==="durum"){ syncForm(); const a = find(S.all); const patch = {status: v}; try { localStorage.setItem("bz1-son-islem", JSON.stringify({id, ts:Date.now()})); } catch(e){} if (v==="tamamlandi") patch.completedAt = Date.now(); if (v==="onaylandi") patch.onayTs = Date.now(); if (S.notes[id] !== undefined && String(S.notes[id]).trim() !== String(a.note||"").trim()) patch.note = S.notes[id];
-      if (a.src === "personel" && v !== "iptal"){ patch.guncelTs = Date.now(); if (patch.note !== undefined) patch.karan = "Teknisyen"; } await store.update(a, patch); if (patch.guncelTs) bildirimTetik("arizaGuncel", a.id); toast(DURUM[v] + " olarak işaretlendi"); if (v==="tamamlandi") asTesisKapat(a); }
+    else if (act==="durum" && v==="tamamlandi" && !b.dataset.kap && store.isTech()){ syncForm(); S.kapanis = {id, is:"", mlz:"", foto:[]}; render(); return; }
+    else if (act==="durum"){ syncForm(); const a = find(S.all); const patch = {status: v, ...(b.dataset.kap && S.kapanisEk ? S.kapanisEk : {})}; S.kapanisEk = null; try { localStorage.setItem("bz1-son-islem", JSON.stringify({id, ts:Date.now()})); } catch(e){} if (v==="tamamlandi") patch.completedAt = Date.now(); if (v==="onaylandi") patch.onayTs = Date.now(); if (S.notes[id] !== undefined && String(S.notes[id]).trim() !== String(a.note||"").trim()) patch.note = S.notes[id];
+      if (v !== "iptal"){ patch.guncelTs = Date.now(); if (patch.note !== undefined) patch.karan = "Teknisyen"; } await store.update(a, patch); Object.assign(a, patch); if (patch.guncelTs) bildirimTetik("arizaGuncel", a.id); toast(DURUM[v] + " olarak işaretlendi"); if (v==="tamamlandi") asTesisKapat(a); }
     else if (act==="not"){ syncForm(); const a = find(S.all); const yeniNot = String(S.notes[id] ?? "").trim(); const patch = {note: yeniNot};
-      const bildir = a.src === "personel" && yeniNot && yeniNot !== String(a.note||"").trim(); if (bildir){ patch.guncelTs = Date.now(); patch.karan = "Teknisyen"; }
+      const bildir = !!yeniNot && yeniNot !== String(a.note||"").trim(); if (bildir){ patch.guncelTs = Date.now(); patch.karan = "Teknisyen"; }
       await store.update(a, patch); if (bildir) bildirimTetik("arizaGuncel", a.id); toast(bildir ? "Not kaydedildi · bildirene bildirim gitti" : "Not kaydedildi"); }
     else if (act==="iptal"){
       syncForm();

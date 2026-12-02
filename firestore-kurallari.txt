@@ -104,7 +104,20 @@ service cloud.firestore {
         || (signedIn()
             && resource.data.uid == request.auth.uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-            && request.resource.data.status == 'iptal');
+            && request.resource.data.status == 'iptal')
+        // Sakin kendi çözülmüş arızasını puanlar (1–5)
+        || (signedIn()
+            && resource.data.uid == request.auth.uid
+            && resource.data.status == 'tamamlandi'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['puan','puanTs'])
+            && request.resource.data.puan is int && request.resource.data.puan >= 1 && request.resource.data.puan <= 5)
+        // Sakin "hâlâ çözülmedi" der: kendi çözülmüş arızasını yeniden açar
+        || (signedIn()
+            && resource.data.uid == request.auth.uid
+            && resource.data.status == 'tamamlandi'
+            && request.resource.data.status == 'bekliyor'
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','yeniden','yenidenTs','yenidenNot'])
+            && request.resource.data.get('yenidenNot', '').size() <= 200);
       allow delete: if isTech();
     }
 
@@ -220,7 +233,9 @@ service cloud.firestore {
         && request.resource.data.token == id
         && ((request.resource.data.rol == 'personel' && kodGecerli(request.resource.data.kod))
             || (request.resource.data.rol == 'teknisyen' && isTech())
-            || (request.resource.data.rol in ['yonetim', 'tesis'] && (isYonetim() || isTesis())));
+            || (request.resource.data.rol in ['yonetim', 'tesis'] && (isYonetim() || isTesis()))
+            // Site sakini: sadece kendi arızasının durum bildirimi için (sunucu sakin telefonunu toplu bildirimlere katmaz)
+            || request.resource.data.rol == 'sakin');
       allow delete: if isTech() || (signedIn() && resource.data.uid == request.auth.uid);
     }
 
