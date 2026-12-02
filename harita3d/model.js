@@ -222,12 +222,64 @@ tall(-65,500,44,28,88);tall(12,500,58,28,88,m.wall);tall(80,512,52,28,88);tall(-
  for(const[w,ry]of[[144.6,0],[156.1,Math.PI]]){const p=new THREE.Mesh(new THREE.PlaneGeometry(20,4.2),m.sign);p.position.set(75,57,-w);p.rotation.y=ry;scene.add(p)}
  for(const w of[145,155.7])box(m.maroon,75,w,TH+4,20.6,.6,6.4);for(const x of[66,71,79,84]){box(m.maroon,x,145,TH,.5,.5,5);box(m.maroon,x,155.7,TH,.5,.5,5);box(m.pink,x,150.4,TH+9.6,.4,11,.4)}}
 
+
+/* ---------- site girişleri: kemer + "Bizim Evler 1" tabelası, güvenlik kulübesi, araç bariyerleri, 3 turnike (misafir · sakin · çıkış) ---------- */
+const KAPILAR=(()=>{const L=[];const merkez=[-100,290];
+ for(const[i,t]of[[2,.15],[5,.86]]){const a=bound[i],b=bound[(i+1)%bound.length],dx=b[0]-a[0],dw=b[1]-a[1],l=Math.hypot(dx,dw),tx=dx/l,tw=dw/l;
+  let nx=tw,nw=-tx;const gx=a[0]+dx*t,gw=a[1]+dw*t;if((merkez[0]-gx)*nx+(merkez[1]-gw)*nw<0){nx=-nx;nw=-nw}
+  L.push({gx,gw,tx,tw,nx,nw,ang:Math.atan2(dw,dx),seg:i,t0:t*l})}return L})();
+const KAPI_ACIK=[-11.5,15];   // duvarda bırakılan boşluk (kapı ekseni boyunca, m)
+function yaziDoku(metin,gen,yuk,zemin,renk,font){const c=document.createElement('canvas');c.width=gen;c.height=yuk;const g=c.getContext('2d');g.fillStyle=zemin;g.fillRect(0,0,gen,yuk);g.fillStyle=renk;g.font=font;g.textAlign='center';g.textBaseline='middle';g.fillText(metin,gen/2,yuk/2+4);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+{const tabT=yaziDoku('Bizim Evler 1',1024,128,'#d4d8da','#d9a400','bold 92px Helvetica,Arial,sans-serif');
+ const tabM=new THREE.MeshStandardMaterial({map:tabT,emissive:'#fff',emissiveMap:tabT,emissiveIntensity:.18,roughness:.7});
+ const etM=Object.fromEntries(['MİSAFİR','SAKİN','ÇIKIŞ'].map(k=>{const t=yaziDoku(k,256,64,'#1d4f8f','#ffffff','bold 40px Helvetica,Arial,sans-serif');return[k,new THREE.MeshStandardMaterial({map:t,emissive:'#fff',emissiveMap:t,emissiveIntensity:.3})]}));
+ const kulM=M('#f4f4f2'),kulCam=M('#6f8aa0',{roughness:.15,metalness:.3,emissive:'#ffe2a8',emissiveIntensity:0});m.kulubeCam=kulCam;
+ for(const K of KAPILAR){
+  const W=(u,v)=>[K.gx+u*K.tx+v*K.nx,K.gw+u*K.tw+v*K.nw];
+  const B=(mat,u,v,y,su,sv,sy,dr=0)=>{const[x,w]=W(u,v);box(mat,x,w,y,su,sv,sy,K.ang+dr)};
+  const Q=(u0,v0,u1,v1)=>[W(u0,v0),W(u1,v0),W(u1,v1),W(u0,v1)];
+  const yuz=(mat,u,v,y,gen,yuk,disari)=>{const p=new THREE.Mesh(new THREE.PlaneGeometry(gen,yuk),mat);const[x,w]=W(u,v);p.position.set(x,y,-w);const ox=disari?-K.nx:K.nx,ow=disari?-K.nw:K.nw;p.rotation.y=Math.atan2(ox,-ow);scene.add(p)};
+  // zemin: araç yolu (dış yoldan iç yola), yaya yolu, ada
+  flat(Q(-7.2,-22,7.2,13),m.asph);flat(Q(-7.6,-1.2,7.6,1.2),m.road,false);
+  flat(Q(9.2,-10,14.6,9),m.path);
+  for(const v of[-6,-5.4,-4.8,-4.2,-3.6])flat(Q(-6.8,v,6.8,v+.3),m.line,false);   // dış yaya geçidi çizgileri
+  flat(Q(-1.9,-6.5,1.9,5),m.curb);flat(Q(-1.5,-6.1,1.5,4.6),m.grass,false);
+  towerBoxes.push((()=>{const P=[W(-12,-22),W(15,-22),W(15,14),W(-12,14)];const X=P.map(p=>p[0]),Y=P.map(p=>p[1]);return[Math.min(...X),Math.min(...Y),Math.max(...X),Math.max(...Y)]})());
+  // kemer: iki ayak + tabelalı kiriş
+  for(const u of[-9.4,8.4]){B(m.wallB,u,0,0,2.4,2.4,6.6);B(m.slab,u,0,6.4,2.7,2.7,.35)}
+  B(m.wallB,-.5,0,6.6,22.6,1.7,2.6);B(m.slab,-.5,0,9.2,23,2.1,.35);
+  yuz(tabM,-.5,-.87,7.9,19,2.2,true);yuz(tabM,-.5,.87,7.9,19,2.2,false);
+  // güvenlik kulübesi (ada üstünde)
+  B(kulM,0,-.2,.15,2.9,3.6,2.75);B(m.slab,0,-.2,2.9,3.7,4.4,.3);
+  for(const v of[-2.02,1.62])B(kulCam,0,v,1.05,2.3,.08,1.3);for(const u of[-1.48,1.48])B(kulCam,u,-.2,1.05,.08,2.8,1.3);
+  B(m.dark,0,-2.03,2.45,1.4,.06,.3);   // kapı üstü levha
+  for(let k=-1;k<=1;k++)B(m.turf,k*.9,-5.2,.1,.8,1.6,.75);   // adanın ucundaki çalılar
+  // araç bariyerleri: giriş (dış taraf) ve çıkış (iç taraf)
+  for(const[u0,v,yon]of[[1.9,-3.2,1],[-1.9,2.8,-1]]){B(m.dark,u0+yon*.4,v,0,.7,.7,1.15);B(m.redS,u0+yon*.4,v,1.15,.75,.75,.12);
+   for(let i=0;i<10;i++)B(i%2?m.white:m.redS,u0+yon*(.9+i*.52),v,.95,.52,.14,.14);B(m.metal,u0+yon*5.9,v,0,.12,.12,.9)}
+  for(const u of[-7.6,7.6])for(const v of[-8,-6])B(m.redS,u,v,0,.35,.35,.95);   // kırmızı dikmeler
+  // yaya girişi: kanopi + 3 turnike (misafir · sakin · çıkış)
+  B(m.metal,10,-2.2,0,.18,.18,3.1);B(m.metal,14,-2.2,0,.18,.18,3.1);B(m.metal,10,2.2,0,.18,.18,3.1);B(m.metal,14,2.2,0,.18,.18,3.1);
+  B(m.slab,12,0,3.1,5.4,5.6,.22);B(m.dark,12,-2.85,2.75,5.4,.1,.42);
+  ['MİSAFİR','SAKİN','ÇIKIŞ'].forEach((ad,j)=>{const u=10.7+j*1.3;
+   B(m.metal,u-.42,0,0,.18,1.4,1.0);B(m.rail,u-.42,0,1.0,.24,1.5,.08);   // turnike gövdesi
+   B(m.rail,u+.08,0,.92,.8,.05,.05);B(m.rail,u+.08,-.18,.62,.8,.05,.05);  // kollar
+   B(m.rail,u+.08,0,.78,.05,.05,.32);
+   if(j<2)B(m.cglass,u+.62,0,0,.06,1.6,1.3);   // aralardaki cam paneller
+   yuz(etM[ad],u,-2.92,2.75,1.15,.3,true)});
+  B(m.cglass,9.65,0,0,.06,1.6,1.3);B(m.cglass,14.35,0,0,.06,1.6,1.3);
+  // kapı lambaları
+  for(const u of[-9.4,8.4])B(m.lamp,u,-1.3,5.8,.5,.2,.5);
+ }}
+
 /* ---------- çevre duvarı, bitki örtüsü ---------- */
 const trees=[];const inPoly=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!=(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
 const free=(x,w)=>!hard.some(p=>inPoly(x,w,p))&&!towerBoxes.some(b=>x>b[0]-2&&x<b[2]+2&&w>b[1]-2&&w<b[3]+2);
 const tree=(x,w,k,s)=>{if(free(x,w))trees.push([x,w,k,s])};
-segs(bound,(a,b,l,ang,nx,nw,tx,tw)=>{box(m.slab,(a[0]+b[0])/2,(a[1]+b[1])/2,0,l+.4,.35,1.1,ang);for(let t=0;t<l;t+=3)box(m.slab,a[0]+tx*t,a[1]+tw*t,0,.55,.5,1.7,ang);
- for(let t=1;t<l;t+=2.1)trees.push([a[0]+tx*t+nx*rr(1,2.6),a[1]+tw*t+nw*rr(1,2.6),R()<.6?1:0,rr(.45,.85)])});
+segs(bound,(a,b,l,ang,nx,nw,tx,tw)=>{const si=bound.indexOf(a),G=KAPILAR.filter(K=>K.seg===si).map(K=>[K.t0+KAPI_ACIK[0],K.t0+KAPI_ACIK[1]]);const acik=t=>G.some(g=>t>g[0]&&t<g[1]);
+ const kes=[0];G.sort((x,y)=>x[0]-y[0]).forEach(g=>kes.push(g[0],g[1]));kes.push(l);for(let k=0;k<kes.length;k+=2){const t0=Math.max(0,kes[k]),t1=Math.min(l,kes[k+1]);if(t1-t0>.3)box(m.slab,a[0]+tx*(t0+t1)/2,a[1]+tw*(t0+t1)/2,0,t1-t0+.4,.35,1.1,ang)}
+ for(let t=0;t<l;t+=3)if(!acik(t))box(m.slab,a[0]+tx*t,a[1]+tw*t,0,.55,.5,1.7,ang);
+ for(let t=1;t<l;t+=2.1)if(!acik(t))trees.push([a[0]+tx*t+nx*rr(1,2.6),a[1]+tw*t+nw*rr(1,2.6),R()<.6?1:0,rr(.45,.85)])});
 const hedge=(x0,w0,x1,w1,step,k,s)=>{const l=Math.hypot(x1-x0,w1-w0);for(let t=0;t<=l;t+=step)tree(x0+(x1-x0)*t/l+rr(-.3,.3),w0+(w1-w0)*t/l+rr(-.3,.3),k,s*rr(.8,1.15))};
 const scatter=(p,n,k,s0=.5,s1=1)=>{const X=p.map(q=>q[0]),W=p.map(q=>q[1]);for(let i=0;i<n;i++){const x=rr(Math.min(...X),Math.max(...X)),w=rr(Math.min(...W),Math.max(...W));if(inPoly(x,w,p))tree(x,w,k??(R()<.35?1:0),rr(s0,s1))}};
 for(const x of[-168,-165,-162])hedge(x,232,x,440,3.2,0,.55);
@@ -284,7 +336,7 @@ function setTime(h){
  sun.color.copy(mix(mix('#fff5e6','#ff9a50',gold),'#7f95d8',night));sun.intensity=3*(1-night)*(1-gold*.35)+night*1.1;
  hemi.intensity=1.35*(1-night)+.75*night;hemi.color.copy(mix('#dcecff','#5d78b8',night));
  skyM.uniforms.a.value.copy(mix('#5b9fda','#070d20',night));skyM.uniforms.b.value.copy(mix(mix('#cfe2ee','#f3b98a',gold),'#26365c',night));scene.fog.color.copy(skyM.uniforms.b.value);
- m.lit.emissiveIntensity=night*1.4+gold*.15;m.lamp.emissiveIntensity=night*3;m.sign.emissiveIntensity=.2+night*.9;flatMat.get(m.water).emissiveIntensity=.2+night*.6;renderer.toneMappingExposure=1.02;
+ m.lit.emissiveIntensity=night*1.4+gold*.15;m.lamp.emissiveIntensity=night*3;if(m.kulubeCam)m.kulubeCam.emissiveIntensity=night*1.6;m.sign.emissiveIntensity=.2+night*.9;flatMat.get(m.water).emissiveIntensity=.2+night*.6;renderer.toneMappingExposure=1.02;
  havaIsik(night);
  renderer.shadowMap.needsUpdate=true;const t=Math.round(h*60);so.value=String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 
@@ -396,7 +448,8 @@ async function havaGetir(){try{const r=await fetch('https://api.open-meteo.com/v
  const c=(await r.json()).current;if(!c)return;HV.kod=c.weather_code;HV.mm=c.precipitation||0;HV.ruz=c.wind_speed_10m||0;HV.yon=c.wind_direction_10m||0;HV.sicak=Math.round(c.temperature_2m);HV.canli=havaTur(c.weather_code,c.cloud_cover||0);havaUygula()}catch(e){console.warn('hava',e)}}
 {const b=$('hv');if(b)b.onclick=()=>{const i=HV_SIRA.indexOf(HV.manuel);HV.manuel=HV_SIRA[(i+1)%HV_SIRA.length];havaUygula()}}
 saat.addEventListener('input',()=>{HV.hemiBaz=hemi.intensity});
-window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()}};
+window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
+ kapi:(i=0,uz=38,yuk=16,yan=-14)=>{const K=KAPILAR[i];if(!K)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(K.gx,3,-K.gw);camera.position.set(K.gx-K.nx*uz+K.tx*yan,yuk,-(K.gw-K.nw*uz+K.tw*yan));controls.update()}};
 renderer.setAnimationLoop(()=>{
  if(window.frameElement&&frameElement.offsetParent===null){clock.getDelta();return}
  const dt=Math.min(.25,clock.getDelta());
