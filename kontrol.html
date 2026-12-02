@@ -657,7 +657,7 @@ function arizaCiz(){
   L.over.innerHTML = "";
   BLOK.forEach(b=>{ b.roof.style.fill=""; b.roof.style.stroke=""; });
   const grup = {};
-  ARZ.list.forEach(a=>{ if (a.s==="bitti" && Date.now()-(a.bitis||0) > 60*6e4) return; const key = B[a.b] ? a.b : "alan:"+(a.alan||"Diğer"); (grup[key] ||= []).push(a); });
+  ARZ.list.forEach(a=>{ if (a.is || (a.s==="bitti" && Date.now()-(a.bitis||0) > 60*6e4)) return; const key = B[a.b] ? a.b : "alan:"+(a.alan||"Diğer"); (grup[key] ||= []).push(a); });
   Object.entries(grup).forEach(([bid, arr])=>{
     if (bid.startsWith("alan:")){ alanCiz(bid.slice(5), arr); return; }
     const b = B[bid]; const [cx,cy] = ctr(b);
@@ -1609,6 +1609,8 @@ function afetPanel(){
 /* ============ Gerçek veriye bağlantı (yalnızca sitede, FB_CONFIG varsa) ============ */
 const PKAT_AD = {p_malzeme:"Malzeme talebi",p_isik:"Aydınlatma",p_kapi:"Kapı / kilit",p_asansor:"Asansör",p_kabin:"Asansör kabini",p_su:"Su / tesisat",p_hasar:"Kırık / hasar",p_bahce:"Bahçe / çevre",p_temiz:"Temizlik / koku",p_diger:"Diğer",p_tasinma:"Taşınma / tadilat",p_gelemiyorum:"İşe gelemiyor"};
 let ARZ_ONCEKI = null;
+const BAHCE_IS = /Budama|dikimi|İlaçlama|Bahçe malzemesi|kurudu/;
+const arizaDegil = d => ["p_tasinma","p_gelemiyorum","p_malzeme"].includes(d.cat) || (d.cat === "p_bahce" && (d.issues||[]).filter(x => x !== "Diğer").length > 0 && d.issues.every(x => x === "Diğer" || BAHCE_IS.test(x)));
 function arizaVeri(snap){
       const bugun = new Date(); bugun.setHours(0,0,0,0); const b0 = bugun.getTime(), sinir = Date.now() - 30*864e5;
       const docs = snap.docs.map(d=>({id:d.id, ...d.data()})).filter(d => (d.createdAt||0) >= sinir && d.status!=="iptal");
@@ -1616,13 +1618,13 @@ function arizaVeri(snap){
       ARZ.list = docs.map(d => ({
         id:d.id, b: d.block || null, alan: d.block ? null : (d.alan || "Diğer"),
         yer: d.block ? `${d.block}${d.kat ? " · "+d.kat : ""}` : (d.alan || "Ortak alan"),
-        k: (PKAT_AD[d.cat] || "Arıza") + (d.desc ? ": " + d.desc : ""),
+        k: (arizaDegil(d) ? "🧰 İş · " : "") + (PKAT_AD[d.cat] || "Arıza") + (d.desc ? ": " + d.desc : ""), is: arizaDegil(d),
         kim: [d.rol, d.name].filter(Boolean).join(" · "),
         not: String(d.note || "").trim(), notKim: d.karan || "Teknisyen",
         s: durum[d.status] || "yeni", t: d.createdAt || Date.now(), bitis: d.completedAt || null, foto: d.fotoSayi || 0
       })).sort((x,y)=>y.t-x.t);
-      ARZ.gelen = docs.filter(d => (d.createdAt||0) >= b0).length;
-      const biten = docs.filter(d => d.status==="tamamlandi" && (d.completedAt||0) >= b0);
+      ARZ.gelen = docs.filter(d => (d.createdAt||0) >= b0 && !arizaDegil(d)).length;
+      const biten = docs.filter(d => d.status==="tamamlandi" && (d.completedAt||0) >= b0 && !arizaDegil(d));
       ARZ.cozulen = biten.length;
       ARZ.sureler = biten.map(d => Math.max(1, Math.round((d.completedAt - d.createdAt)/60000)));
       if (!ARZ.sureler.length) ARZ.sureler = [0];

@@ -120,6 +120,9 @@ body.dash #demoBand{max-width:560px;margin:10px auto 0}
 .pb-say{font-size:12.5px;color:#5f7387;font-weight:700;white-space:nowrap}
 .pb-liste{display:grid;border:1px solid #e3ebf5;border-radius:14px;overflow:hidden}
 .pb{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:10px 12px;border-top:1px solid #edf2f8}
+.bi{padding:12px;border-top:1px solid #edf2f8;display:grid;gap:8px}.bi.bitti{opacity:.6}.bi-m b{display:block;font-size:15px}.bi-m small{color:var(--muted)}.bi-m p{margin:4px 0 0;font-size:13.5px}
+.bi-b{display:flex;gap:8px}.bi-b .pill-btn{flex:1;justify-content:center;font-weight:800}.bi-ok{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important}.bi-no{color:#b42318!important}
+.bi-not{display:grid;gap:8px}.bi-not input{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit}
 .pb-alt{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:5px}
 .pb-wa{margin-top:8px;font-size:13px;padding:7px 12px}
 .pb-alt time{font:600 12px/1 var(--mono);color:#5f7387;white-space:nowrap}
@@ -1470,6 +1473,11 @@ function takvim(n){
 }
 /* Bildirim hâlâ açık mı? */
 const acik = a => a.status==="bekliyor" || a.status==="onaylandi";
+/* Arıza olmayan kayıtlar: malzeme talebi, taşınma, işe gelemiyorum ve bahçe bakım işleri (budama, dikim, ilaçlama…).
+   Bunlar arıza sayılarına ve arıza listesine girmez; teknisyen listesinde "İşler" sekmesinde, bahçe işleri bahçıvanın ekranında. */
+const BAHCE_IS = /Budama|dikimi|İlaçlama|Bahçe malzemesi|kurudu/;
+const isIs = a => a.cat === "p_bahce" && (a.issues || []).length > 0 && a.issues.filter(x => x !== "Diğer").length > 0 && a.issues.every(x => x === "Diğer" || BAHCE_IS.test(x));
+const arizaDegil = a => ["p_tasinma","p_gelemiyorum","p_malzeme"].includes(a.cat) || isIs(a);
 function waNumara(p){
   let d = String(p||"").replace(/\D/g,"");
   if (d.startsWith("0")) d = "90" + d.slice(1);
@@ -3956,7 +3964,7 @@ function yanMenuCiz(){
   const tech = store.isTech(), tesis = store.isTesis && store.isTesis(), v = S.view, dash = document.body.classList.contains("dash");
   const RENK = {home:"mavi", radar:"pembe", alert:"kirmizi", clip:"camgobegi", wrench:"turuncu", shield:"mavi", cal:"mor", izin:"mor", broom:"yesil", users:"mor", building:"lacivert", chart:"lacivert", wallet:"altin", gear:"gri"};
   const L = (href, k, ad, aktif, act, ek, renk) => `<a href="${href}"${act ? ` data-act="${act}"` : ""}${aktif ? ` aria-current="page"` : ""}><i class="ym-ik ${renk || RENK[k] || "mavi"}">${ic(k)}</i><span>${ad}</span>${ek || ""}</a>`;
-  const yeni = (tech ? S.all : (IK.pers||[])).filter(a => a.status==="bekliyor" && !["p_tasinma","p_gelemiyorum"].includes(a.cat)).length;
+  const yeni = (tech ? S.all : (IK.pers||[])).filter(a => a.status==="bekliyor" && !arizaDegil(a)).length;
   el.innerHTML = `<a class="ym-marka" href="#panel" data-act="icGit" data-v="ust"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 35V19h7v16M14 35V9h9v26M25 35V15h8v20M3 35h34" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M17 13h3M17 17h3M17 21h3M17 25h3M27 19h2M27 23h2M27 27h2M7 23h2M7 27h2" stroke="currentColor" stroke-width="1.8"/></svg><span><b>BİZİMEVLER 1</b><small>Site Yönetim Sistemi</small></span></a>
     <nav class="ym-nav">
       ${L("#panel", "home", "Ana Sayfa", v==="panel" && dash && !S.masaBolum, "masaBolum\" data-v=\"")}
@@ -4264,8 +4272,8 @@ function arzListeAc(tur){
   if (!d){ d = document.createElement("div"); d.id = "arzListe"; d.className = "hv-sayfa";
     d.addEventListener("click", e => { if (e.target === d || e.target.closest(".hv-x") || e.target.closest("a")){ d.hidden = true; document.body.style.overflow = ""; } });
     document.body.appendChild(d); }
-  const bugun = ymd(new Date()), haric = ["p_tasinma","p_gelemiyorum"];
-  const L = (IK.pers||[]).filter(a => !haric.includes(a.cat) && (tur==="yeni" ? a.status==="bekliyor" : tur==="isleniyor" ? a.status==="onaylandi" : a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun))
+  const bugun = ymd(new Date());
+  const L = (IK.pers||[]).filter(a => !arizaDegil(a) && (tur==="yeni" ? a.status==="bekliyor" : tur==="isleniyor" ? a.status==="onaylandi" : a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun))
     .sort((a,b) => (tur==="tamam" ? (b.completedAt||0)-(a.completedAt||0) : (b.createdAt||0)-(a.createdAt||0)));
   const zmn = t => { const x = new Date(t); return x.toDateString()===new Date().toDateString() ? saatYaz(t) : x.toLocaleDateString("tr-TR",{day:"numeric",month:"short"}) + " " + saatYaz(t); };
   const baslik = {yeni:"🔴 Açık arızalar", isleniyor:"🟠 İşlemdeki arızalar", tamam:"🟢 Bugün çözülenler"}[tur];
@@ -4308,6 +4316,33 @@ function pDashKim(){
   const b = mesaiBen(); if (!b) return null;
   const v = S.d && S.d.kim && S.d.kim.vardiya;
   return {...b, bolum: b.grup==="guvenlik" ? "Güvenlik" + (v ? " · " + v : "") : b.grup==="bahce" ? "Bahçe / Peyzaj" : "Temizlik"};
+}
+/* Bahçıvanın ekranı: bahçe bakım işleri (budama, dikim, ilaçlama…) — "Yaptım" / "Yapamadım" ile kendisi onaylar */
+const BI = {not:null, mesgul:false};
+function bahceIsKart(){
+  if (!(S.p && S.p.rol === BAHCIVAN && S.p.kod)) return "";
+  const L = (IK.pers || []).filter(a => isIs(a) && a.status !== "iptal" && (acik(a) || (a.completedAt || 0) > Date.now() - 864e5)).sort((a,b) => (acik(b) - acik(a)) || (a.createdAt - b.createdAt));
+  if (!L.length) return "";
+  const ac = L.filter(acik).length, yer = a => a.alan || (a.block ? `${a.block} Blok` : "Bahçe");
+  return `<section class="d-kart bi-kart"><div class="d-bas"><h2>🌿 Bahçe işlerim${ac ? ` · ${ac}` : ""}</h2></div>
+    ${L.map(a => `<div class="bi${acik(a) ? "" : " bitti"}">
+      <div class="bi-m"><b>${esc((a.issues || []).filter(x => x !== "Diğer").join(", ") || "Bahçe işi")}</b><small>📍 ${esc(yer(a))} · 👤 ${esc(a.name || "Personel")} · ${new Date(a.createdAt).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small>
+        ${a.desc ? `<p>${esc(String(a.desc).slice(0, 140))}</p>` : ""}${a.note ? `<p class="pb-not">💬 <b>${esc(a.karan || "Not")}:</b> ${esc(String(a.note).slice(0, 140))}</p>` : ""}</div>
+      ${acik(a) ? (BI.not === a.id
+        ? `<div class="bi-not"><input id="biNot" maxlength="120" placeholder="Neden yapılamadı? (örn. makine arızalı, yağmur)"><div class="bi-b"><button class="pill-btn" data-act="biGonder" data-id="${a.id}">Gönder</button><button class="pill-btn" data-act="biVazgec">Vazgeç</button></div></div>`
+        : `<div class="bi-b"><button class="pill-btn bi-ok" data-act="biYaptim" data-id="${a.id}" ${BI.mesgul ? "disabled" : ""}>✓ Yaptım</button><button class="pill-btn bi-no" data-act="biYapamadim" data-id="${a.id}" ${BI.mesgul ? "disabled" : ""}>✗ Yapamadım</button></div>`)
+        : `<span class="pb-d tam">✓ Yapıldı</span>`}
+    </div>`).join("")}</section>`;
+}
+async function bahceIsYaz(id, yapildi, neden){
+  const a = (IK.pers || []).find(x => x.id === id); if (!a || BI.mesgul) return;
+  const now = Date.now(), ad = S.p.name || BAHCIVAN;
+  const patch = yapildi ? {status:"tamamlandi", completedAt:now, guncelTs:now, karan:ad, note:"✓ Yapıldı", isKod:S.p.kod, isSonuc:"yapildi"}
+                        : {status:"onaylandi", guncelTs:now, karan:ad, note:("✗ Yapılamadı: " + (neden || "")).slice(0, 160), isKod:S.p.kod, isSonuc:"yapilamadi"};
+  BI.mesgul = true; render();
+  try { await store.update(a, patch); Object.assign(a, patch); BI.not = null; bildirimTetik("arizaGuncel", id); toast(yapildi ? "✓ Yapıldı olarak işaretlendi" : "Teknisyene bildirildi"); }
+  catch(e){ toast("Kaydedilemedi: " + (e.code || "")); }
+  BI.mesgul = false; render();
 }
 /* Herkes herkesin bildirimini görür: son 2 günün personel arıza bildirimleri (işe gelemeyen ve taşınma hariç) */
 function pBildirimlerKart(){
@@ -4355,7 +4390,7 @@ function pDash(icerik){
   const benG = {ad:ben.ad, rol: ben.grup==="guvenlik" ? "Güvenlik" : ben.grup==="bahce" ? BAHCIVAN : "Temizlik"};
   const gor = GV.liste.filter(g => g.tur!=="talimat" && gvBana(g, benG) && (g.durum==="yeni" || g.durum==="goruldu")).length;
   const tal = GV.liste.filter(g => talAktif(g) && gvBana(g, benG) && !(g.okuyan||{})[okuKey(ben.ad)]).length;
-  const acikA = (IK.pers||[]).filter(a => acik(a) && !["p_tasinma","p_gelemiyorum"].includes(a.cat)).length;
+  const acikA = (IK.pers||[]).filter(a => acik(a) && !arizaDegil(a)).length;
   const h = new Date().getHours(), selam = h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
   const guv = ben.grup === "guvenlik";
   const baslik = S.view==="devriye" ? "Devriye" : S.view==="gtasinma" ? "Taşınma & Tadilat" : S.view==="halisaha" ? "Halı Saha Işıkları" : guv ? "Arıza Bildir" : "Personel";
@@ -4371,7 +4406,7 @@ function pDash(icerik){
       <a class="d-s mavi" href="kontrol.html">${ic("radar")}<strong>${acikA}</strong><span>Açık arıza</span></a>
     </div>
   </div></section>
-  <div class="d-ic d-govde p-govde">${S.view !== "gtasinma" ? pBildirimlerKart() : ""}${icerik}</div>
+  <div class="d-ic d-govde p-govde">${S.view !== "gtasinma" ? bahceIsKart() + pBildirimlerKart() : ""}${icerik}</div>
   <nav class="d-alt" aria-label="Ana menü"><div class="d-alt-ic">
     ${guv ? "" : `<a href="#" data-act="dUst">${ic("home")}<span>Ana Sayfa</span></a>`}
     ${guv ? `<a href="#devriye"${S.view==="devriye" ? ` aria-current="page"` : ""}>${ic("shield")}<span>Devriye</span></a>` : ""}
@@ -4386,14 +4421,14 @@ function pDash(icerik){
 }
 function vDash(isler, ayar){
   dashBaslat();
-  if (S.ayarSayfa && !MASA.matches){ const L0 = store.isTech() ? S.all : IK.pers; return vAyarSayfa(ayar, L0.filter(a => a.status==="bekliyor" && !["p_tasinma","p_gelemiyorum"].includes(a.cat)).length); }
+  if (S.ayarSayfa && !MASA.matches){ const L0 = store.isTech() ? S.all : IK.pers; return vAyarSayfa(ayar, L0.filter(a => a.status==="bekliyor" && !arizaDegil(a)).length); }
   if (store.isTech() || (store.isTesis && store.isTesis())) tesisBaslat();
   const tech = store.isTech(), tesis = store.isTesis && store.isTesis();
   const L = tech ? S.all : IK.pers;
-  const yeni = L.filter(a => a.status==="bekliyor" && !["p_tasinma","p_gelemiyorum"].includes(a.cat)).length;
-  const isl = L.filter(a => a.status==="onaylandi").length;
+  const yeni = L.filter(a => a.status==="bekliyor" && !arizaDegil(a)).length;
+  const isl = L.filter(a => a.status==="onaylandi" && !arizaDegil(a)).length;
   const bugun = ymd(new Date());
-  const coz = L.filter(a => a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
+  const coz = L.filter(a => a.status==="tamamlandi" && !arizaDegil(a) && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
   const ic_ = ikIceride().length;
   const son = dashSon(L);
   const T = (href, k, renk, ad, alt) => `<a class="d-tile ${renk}" href="${href}"><i>${ic(k)}</i><b>${ad}</b>${alt ? `<small>${alt}</small>` : ""}</a>`;
@@ -5612,8 +5647,10 @@ function vPanel(){
       : `<p class="hint" style="margin:0 0 10px">E-postanızı yazın, şifre yenileme linki gönderelim.</p><button class="cta" data-act="sifreSifirla">Link gönder</button><div class="giris-alt"><button data-act="girisMod" data-v="">← Girişe dön</button></div>`}</div>`;
   }
   const bugun = ymd(new Date());
-  const all = S.all.filter(a => a.cat !== "p_tasinma");   // güvenliğin taşınma bildirimleri Taşınma & Tadilat bölümünde
+  const isler = S.all.filter(a => a.cat === "p_malzeme" || isIs(a));   // malzeme talebi + bahçe bakım işleri: arıza değil
+  const all = S.filter === "isler" ? isler.filter(a => acik(a) || (a.completedAt || a.createdAt || 0) > Date.now() - 7*864e5) : S.all.filter(a => !arizaDegil(a));   // taşınma: Taşınma & Tadilat bölümünde
   const F = {
+    isler: () => true,
     acik: acik,
     yeni: a => a.status==="bekliyor",
     isleniyor: a => a.status==="onaylandi",
@@ -5621,13 +5658,18 @@ function vPanel(){
     tamam: a => a.status==="tamamlandi",
     tumu: () => true
   };
-  const ad = {acik:"Açık işler", yeni:"Yeni", isleniyor:"İlgilenilen", personel:"Personelden", tamam:"Tamamlanan", tumu:"Tümü"};
-  const list = acik === F[S.filter] ? eskidenYeniye(all.filter(acik)) : yenidenEskiye(all.filter(F[S.filter]));
+  const isAcik = isler.filter(acik).length;
+  const ad = {acik:"Açık işler", yeni:"Yeni", isleniyor:"İlgilenilen", personel:"Personelden", isler:`🧰 İşler & talepler${isAcik ? " · " + isAcik : ""}`, tamam:"Tamamlanan", tumu:"Tümü"};
+  const list = acik === F[S.filter] ? eskidenYeniye(all.filter(acik)) : S.filter === "isler" ? [...eskidenYeniye(all.filter(acik)), ...yenidenEskiye(all.filter(a => !acik(a)))] : yenidenEskiye(all.filter(F[S.filter]));
   const gruplar = [];
   const ekle = (baslik, a) => { let g = gruplar.find(x => x.b === baslik); if (!g){ g = {b: baslik, l: []}; gruplar.push(g); } g.l.push(a); };
   if (S.filter==="acik"){
     list.filter(a=>a.status==="bekliyor").forEach(a => ekle("Yeni bildirimler", a));
     list.filter(a=>a.status==="onaylandi").forEach(a => ekle("İlgilenilenler", a));   // grup başlıkları kartların üstünde ince satır
+  } else if (S.filter==="isler"){
+    list.filter(isIs).filter(acik).forEach(a => ekle(a.isSonuc === "yapilamadi" ? "🌿 Bahçe işleri · bahçıvan yapamadı" : "🌿 Bahçe işleri · bahçıvan onayı bekleniyor", a));
+    list.filter(a => a.cat === "p_malzeme" && acik(a)).forEach(a => ekle("📦 Malzeme talepleri (Kasa & Gider › Talep)", a));
+    list.filter(a => !acik(a)).forEach(a => ekle("Son 7 günde biten", a));
   } else list.forEach(a => ekle(ad[S.filter], a));
   const bugunBiten = all.filter(a => a.status==="tamamlandi" && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
   AM_SON = gruplar;
@@ -7209,6 +7251,10 @@ document.addEventListener("click", async e => {
     else if (act==="bldPanelKapat"){ if (e.target.closest(".bld-ic") && !e.target.closest(".bld-x")) return; S.bldPanel = false; render(); return; }
     else if (act==="bldPanelIc"){ return; }
     else if (act==="pbTum"){ S.pbTum = !S.pbTum; render(); return; }
+    else if (act==="biYaptim"){ bahceIsYaz(id, true); return; }
+    else if (act==="biYapamadim"){ BI.not = id; render(); setTimeout(() => { const el = document.getElementById("biNot"); if (el) el.focus(); }, 30); return; }
+    else if (act==="biVazgec"){ BI.not = null; render(); return; }
+    else if (act==="biGonder"){ const n = (document.getElementById("biNot") || {}).value || ""; if (!n.trim()){ toast("Nedenini yazın"); return; } bahceIsYaz(id, false, n.trim()); return; }
     else if (act==="pBildirGit"){ e.preventDefault(); const el = document.querySelector(".cats") || document.querySelector(".ses-kart") || document.querySelector(".step"); if (el) el.scrollIntoView({behavior:"smooth", block:"center"}); return; }
     else if (act==="bldDene"){ navigator.serviceWorker.ready.then(r => r.showNotification("Bizimevler 1", {body:"Deneme bildirimi ✓ Gerçek bildirimler de böyle görünür.", tag:"bld-test"})).catch(()=>toast("Gösterilemedi")); return; }
     else if (act==="mesaiQrAc"){ const m = document.getElementById("mesaiModal"); if (m) m.hidden = true; taramaAc(); return; }

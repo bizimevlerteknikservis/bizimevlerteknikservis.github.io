@@ -38,6 +38,10 @@ service cloud.firestore {
         && (get(/databases/$(database)/documents/kod/$(k)).data.get('vardiya', '') in ['Güvenlik Amiri', 'Site Müdürü', 'Yönetim', 'Teknik']
           || get(/databases/$(database)/documents/kod/$(k)).data.get('rol', '') in ['Güvenlik Amiri', 'Site Müdürü', 'Yönetim', 'Teknik']);
     }
+    // kodun görevi (kod belgesindeki rol) tam olarak r mi
+    function kodRol(k, r) {
+      return kodGecerli(k) && get(/databases/$(database)/documents/kod/$(k)).data.get('rol', '') == r;
+    }
     function kodGecerli(k) {
       return k is string && k.size() == 6
         && exists(/databases/$(database)/documents/kod/$(k))
@@ -89,6 +93,13 @@ service cloud.firestore {
         || (isTesis()
             && resource.data.get('src', '') == 'personel'
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['note','guncelTs','karan','fotoSayi'])
+            && request.resource.data.get('note', '').size() <= 160)
+        // Bahçıvan bahçe işini (budama, dikim, ilaçlama…) kendisi "yaptım / yapamadım" diye kapatır
+        || (resource.data.get('src', '') == 'personel'
+            && resource.data.get('cat', '') == 'p_bahce'
+            && kodRol(request.resource.data.get('isKod', ''), 'Bahçıvan / Peyzaj')
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status','note','completedAt','guncelTs','karan','isKod','isSonuc'])
+            && request.resource.data.status in ['onaylandi','tamamlandi']
             && request.resource.data.get('note', '').size() <= 160)
         || (signedIn()
             && resource.data.uid == request.auth.uid

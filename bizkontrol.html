@@ -253,6 +253,8 @@ const KAT_AD = {elektrik:"Elektrik", su:"Su tesisatı", kombi:"Kombi / ısıtma"
   p_isik:"Aydınlatma", p_kapi:"Kapı / kilit", p_asansor:"Asansör", p_su:"Su / tesisat", p_hasar:"Kırık / hasar", p_bahce:"Bahçe / peyzaj",
   p_malzeme:"Malzeme talebi", p_temiz:"Temizlik / koku", p_diger:"Diğer", p_tasinma:"Taşınma / tadilat", p_gelemiyorum:"İşe gelemiyor", tesis_asansor:"Asansör"};
 const ARIZA_DISI = new Set(["p_tasinma","p_gelemiyorum","p_malzeme"]);
+const BAHCE_IS = /Budama|dikimi|İlaçlama|Bahçe malzemesi|kurudu/;
+const bahceIs = a => a.cat === "p_bahce" && (a.issues||[]).filter(x => x !== "Diğer").length > 0 && a.issues.every(x => x === "Diğer" || BAHCE_IS.test(x));
 const NOKTA_AD = {n01:"A1 Basket Sahası Köşesi",n02:"A1 – Final Arası Tel Örgü",n03:"A2 Önü Büyük Aydınlatma Direği",n04:"Boy Turnike Yanı Tel Örgü",n05:"A3 Arkası Tel Örgü",n06:"A4 Arkası Kamera Direği",n07:"A4 Önü Otopark Kepengi",n08:"C4 Arkası Kamelya",n09:"Mescit Camı",n10:"F1 Arkası Kamelya",n11:"F2 Karşısı Demir Kapı",n12:"F1 Önü Büyük Aydınlatma",n13:"F1 – C2 Arası Küçük Direk",n14:"C1 – C4 Arası Küçük Direk",n15:"Trafo Bölgesi",n16:"B3 Karşısı Büyük Aydınlatma",n17:"B3 – B4 Arası Küçük Direk",n18:"B6 Arkası Küçük Direk",n19:"B6 Önü Büyük Direk",n20:"Kuaför Merdiveni Büyük Direk",n21:"D3 Arkası Park Yapılamaz Tabelası"};
 const NNO = id => +String(id).slice(1);
 const BLOKLAR = ["A1","A2","A3","A4","A5","A6","A7","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","F1","F2"];
@@ -291,7 +293,7 @@ function hazirla(R){
   const bagli = new Map(); asTesis.forEach(k => (k.bildirenler || []).forEach(id => bagli.set(id, k)));
   const ariza = [];
   R.appts.forEach(a => {
-    if (a.status === "iptal" || a.sample || ARIZA_DISI.has(a.cat)) return;
+    if (a.status === "iptal" || a.sample || ARIZA_DISI.has(a.cat) || bahceIs(a)) return;
     const t = bagli.get(a.id);
     const durum = t ? (t.cozuldu ? "tamamlandi" : "onaylandi") : a.status;
     ariza.push({id:a.id, ts:a.createdAt || 0, blok:(a.block || "").toUpperCase().trim(), kat:a.cat, katAd:KAT_AD[a.cat] || "Diğer",
@@ -313,7 +315,7 @@ function hazirla(R){
   const gelemeyen = R.appts.filter(a => a.cat === "p_gelemiyorum" && a.status !== "iptal");
   const kesinti = R.tesis.filter(k => k.tur === "kesinti");
   const gorev = R.gorev.filter(g => g.tur !== "talimat");
-  const digerTalep = R.appts.filter(a => (a.cat === "p_malzeme" || a.cat === "p_tasinma") && a.status !== "iptal" && !a.sample);
+  const digerTalep = R.appts.filter(a => (a.cat === "p_malzeme" || a.cat === "p_tasinma" || bahceIs(a)) && a.status !== "iptal" && !a.sample);
   return {ariza, asansor, digerTalep, tesis:R.tesis, devriye:R.devriye, mesai:R.mesai, gorev, gelemeyen, kesinti, izin:R.izin, sayilar:{appts:R.appts.length, tesis:R.tesis.length, devriye:R.devriye.length, mesai:R.mesai.length, gorev:R.gorev.length}};
 }
 
@@ -631,17 +633,17 @@ function excelUret(V, D){
   const blk = {}; A.forEach(x => { const b = x.blok || "Ortak alan"; const o = blk[b] ||= [0, 0, 0]; o[0]++; if (x.durum === "tamamlandi") o[1]++; else o[2]++; });
   const blS = [["Blok","Toplam","Çözülen","Açık"], ...Object.entries(blk).sort((a, b) => b[1][0] - a[1][0]).map(([b, o]) => [b, ...o])];
   const DT = (V.digerTalep || []).filter(a => (a.createdAt || 0) >= D.a && (a.createdAt || 0) < D.b).sort((x, y) => x.createdAt - y.createdAt);
-  const dtS = [["No","Tarih","Saat","Tür","Bildiren","Ne / açıklama","Yer","Durum"], ...DT.map((a, i) => [i + 1, tarihX(a.createdAt), saatX(a.createdAt), a.cat === "p_malzeme" ? "Malzeme talebi" : "Taşınma / tadilat", a.name || "", [(a.issues || []).join(", "), a.desc].filter(Boolean).join(" · ").slice(0, 300), a.alan || (a.block ? `${a.block} Blok${a.flat ? " · D." + a.flat : a.kat ? " · " + a.kat : ""}` : ""), DURUM_AD[a.status] || a.status])];
+  const dtS = [["No","Tarih","Saat","Tür","Bildiren","Ne / açıklama","Yer","Durum","Sonuç"], ...DT.map((a, i) => [i + 1, tarihX(a.createdAt), saatX(a.createdAt), a.cat === "p_malzeme" ? "Malzeme talebi" : a.cat === "p_bahce" ? "Bahçe işi" : "Taşınma / tadilat", a.name || "", [(a.issues || []).join(", "), a.desc].filter(Boolean).join(" · ").slice(0, 300), a.alan || (a.block ? `${a.block} Blok${a.flat ? " · D." + a.flat : a.kat ? " · " + a.kat : ""}` : ""), DURUM_AD[a.status] || a.status, a.isSonuc === "yapildi" ? `Yapıldı (${a.karan || ""})` : a.isSonuc === "yapilamadi" ? String(a.note || "Yapılamadı") : (a.note || "")])];
   const coz = A.filter(x => x.durum === "tamamlandi" && x.bitti), ort = coz.length ? Math.round(coz.reduce((t, x) => t + (x.bitti - x.ts), 0) / coz.length / 36e4) / 10 : "";
   const asGel = AS.filter(k => k.geldi), asGelOrt = asGel.length ? Math.round(asGel.reduce((t, k) => t + (k.geldi - k.ts), 0) / asGel.length / 36e4) / 10 : "";
   const oz = [["BİZİMEVLER 1 SİTESİ · AYLIK ARIZA RAPORU", ""], ["Dönem", D.ad], ["Rapor tarihi", tarihSaat(Date.now())], ["", ""],
     ["Toplam kayıt", A.length], ["Çözülen", coz.length], ["İlgileniliyor", A.filter(x => x.durum === "onaylandi").length], ["Yeni (bakılmadı)", A.filter(x => x.durum === "bekliyor").length],
     ["Ortalama çözüm süresi (saat)", ort], ["", ""], ["Daire sakinlerinden", A.filter(x => x.kaynak === "sakin").length], ["Personelden", P.length], ["Asansör (tesis kaydı)", A.filter(x => x.kaynak === "tesis").length], ["", ""],
-    ["Asansör arızası", AS.length], ["Asansörde mahsur kalma", AS.filter(k => k.mahsur).length], ["Servisin ortalama gelme süresi (saat)", asGelOrt], ["Malzeme / taşınma talebi", DT.length], ["", ""], ["KATEGORİ", "Kayıt"],
+    ["Asansör arızası", AS.length], ["Asansörde mahsur kalma", AS.filter(k => k.mahsur).length], ["Servisin ortalama gelme süresi (saat)", asGelOrt], ["İş ve talep (bahçe işi, malzeme, taşınma)", DT.length], ["", ""], ["KATEGORİ", "Kayıt"],
     ...sayac(A, x => x.katAd)];
   if (!B.rol.tech) oz.push(["", ""], ["Not", "Daire arızaları yetki nedeniyle bu raporda yok."]);
   const blob = XLSXW([["Özet", oz, [40, 26], -1], ["Tüm arızalar", tum, [5,11,7,14,18,16,30,50,22,16,11,8,10,12,30], 0], ["Asansör", asS, [5,11,7,24,40,10,16,16,16,12,12,8,12], 0],
-    ["Personel bildirimleri", perS, [5,11,7,14,18,16,30,50,22,16,10], 0], ["Bloklar", blS, [14,9,9,9], 0], ["Malzeme ve taşınma", dtS, [5,11,7,18,18,50,22,16], 0]]);
+    ["Personel bildirimleri", perS, [5,11,7,14,18,16,30,50,22,16,10], 0], ["Bloklar", blS, [14,9,9,9], 0], ["İşler ve talepler", dtS, [5,11,7,18,18,50,22,16], 0]]);
   return {blob, ad:`bizimevler1-aylik-rapor-${D.ad.replace(/\s+/g, "-").toLocaleLowerCase("tr")}.xlsx`, sayi:A.length, as:AS.length, per:P.length, coz:coz.length, ort, dt:DT.length};
 }
 function excelIndir(r){ const u = URL.createObjectURL(r.blob), l = document.createElement("a"); l.href = u; l.download = r.ad; document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); }
@@ -649,8 +651,8 @@ function qExcel(V, D){
   if (D.b <= D.a) D = donemBul("bu ay");
   const r = excelUret(V, D); try { excelIndir(r); } catch(e){}
   return {baslik:`📊 ${D.ad} · aylık Excel raporu`, oz:`<b>${r.sayi}</b> arıza kaydı (personel <b>${r.per}</b>, asansör <b>${r.as}</b>), <b>${r.coz}</b> çözülen${r.ort !== "" ? `, ortalama çözüm <b>${r.ort} saat</b>` : ""}. Dosya indirildi; inmediyse aşağıdaki düğmeye basın.`,
-    kpi:[[r.sayi, "Kayıt"], [r.coz, "Çözülen", "iyi"], [r.as, "Asansör"], [r.dt, "Malzeme / taşınma"]],
-    bloklar:[{tip:"bolum", baslik:"Dosyadaki sayfalar", alt:"Özet · Tüm arızalar (tarih, saat, kaynak, bildiren, durum, çözüm süresi) · Asansör (firma, servis geliş, mahsur) · Personel bildirimleri · Bloklar · Malzeme ve taşınma"}],
+    kpi:[[r.sayi, "Kayıt"], [r.coz, "Çözülen", "iyi"], [r.as, "Asansör"], [r.dt, "İş / talep"]],
+    bloklar:[{tip:"bolum", baslik:"Dosyadaki sayfalar", alt:"Özet · Tüm arızalar (tarih, saat, kaynak, bildiren, durum, çözüm süresi) · Asansör (firma, servis geliş, mahsur) · Personel bildirimleri · Bloklar · İşler ve talepler (bahçe işleri, malzeme, taşınma)"}],
     excel:{a:D.a, b:D.b, ad:D.ad, cumle:D.cumle}};
 }
 
