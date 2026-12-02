@@ -455,7 +455,7 @@ function geceOzet(V, g){
   const saatSay = Math.max(0, Math.min(TUR.gece, Math.floor((Math.min(simdi, bit) - g)/SA)));
   const bosSaat = []; for (let h = 0; h < saatSay; h++){ const a = g + h*SA; if (!T.some(t => t.bas >= a - 10*6e4 && t.bas < a + SA - 10*6e4)) bosSaat.push(saat(a) + "–" + saat(a + SA)); }
   const AMIR = ["Rüstem Eryüksel","Yakup Erol","Nejdet Baydemir"].map(x => x.toLocaleLowerCase("tr")), amirMi = ad => AMIR.includes(String(ad||"").trim().toLocaleLowerCase("tr")) || K.some(k => k.gorevli === ad && k.amir);
-  const kisi = {}; T.forEach(t => { const o = kisi[t.gorevli] ||= {ad:t.gorevli, vardiya:t.vardiya, tur:0, tam:0, eksik:[], hizli:0, amir:amirMi(t.gorevli)}; o.tur++; if (t.sayi === 21) o.tam++; else if (!o.amir) o.eksik.push(t);   // amir: devriyeye destek, 21 nokta şartı yok if (t.sayi === 21 && t.sureDk < 25) o.hizli++; });
+  const kisi = {}; T.forEach(t => { const o = kisi[t.gorevli] ||= {ad:t.gorevli, vardiya:t.vardiya, tur:0, tam:0, eksik:[], hizli:0, amir:amirMi(t.gorevli)}; o.tur++; if (t.sayi === 21) o.tam++; else if (!o.amir) o.eksik.push(t); /* amir: devriyeye destek, 21 nokta şartı yok */ if (t.sayi === 21 && t.sureDk < 25) o.hizli++; });
   const sorun = K.filter(k => k.tip === "sorun");
   return {g, bit, devam: simdi < bit, T, saatSay, bosSaat, kisi:Object.values(kisi), sorun, okutma:K.filter(k => k.tip !== "sorun").length};
 }
