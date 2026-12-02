@@ -285,6 +285,7 @@ function setTime(h){
  hemi.intensity=1.35*(1-night)+.75*night;hemi.color.copy(mix('#dcecff','#5d78b8',night));
  skyM.uniforms.a.value.copy(mix('#5b9fda','#070d20',night));skyM.uniforms.b.value.copy(mix(mix('#cfe2ee','#f3b98a',gold),'#26365c',night));scene.fog.color.copy(skyM.uniforms.b.value);
  m.lit.emissiveIntensity=night*1.4+gold*.15;m.lamp.emissiveIntensity=night*3;m.sign.emissiveIntensity=.2+night*.9;flatMat.get(m.water).emissiveIntensity=.2+night*.6;renderer.toneMappingExposure=1.02;
+ havaIsik(night);
  renderer.shadowMap.needsUpdate=true;const t=Math.round(h*60);so.value=String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 
 /* ---------- görünümler ---------- */
@@ -347,9 +348,59 @@ ata(VARS);
   if(en)ust('g3BlokTik',en)})}
 
 const clock=new THREE.Clock(),tmp=new THREE.Vector3();
+/* ---------- hava durumu: Open-Meteo'dan anlık hava → güneş, bulut, yağmur, kar, sis, fırtına ---------- */
+const HV={tur:null,canli:null,manuel:null,mm:0,ruz:0,yon:0,sicak:null,kod:null,flas:0,sonrakiFlas:8};
+const HV_AD={acik:['☀️','Güneşli'],parcali:['⛅','Parçalı bulutlu'],kapali:['☁️','Kapalı'],sis:['🌫️','Sisli'],yagmur:['🌧️','Yağmurlu'],kar:['❄️','Karlı'],firtina:['⛈️','Fırtına']};
+const HV_SIRA=[null,'acik','yagmur','kar','sis','firtina'];
+const HV_BULUT={acik:0,parcali:.3,kapali:.7,sis:.75,yagmur:.8,kar:.72,firtina:.92};
+function havaTur(k,bulut){if(k==null)return null;if(k>=95)return'firtina';if((k>=71&&k<=77)||k==85||k==86)return'kar';if((k>=51&&k<=67)||(k>=80&&k<=82))return'yagmur';if(k==45||k==48)return'sis';if(k==3)return'kapali';if(k==2||(k==1&&bulut>40))return'parcali';return'acik'}
+const HV_MAT=['grass','field','park','roof'].map(k=>m[k]).filter(Boolean),HV_ISLAK=['road','asph','path'].map(k=>m[k]).filter(Boolean);
+const hvKopya=x=>[x,flatMat&&flatMat.get?flatMat.get(x):null].filter(Boolean);
+const HV_ILK=new Map();[...HV_MAT,...HV_ISLAK].forEach(x=>hvKopya(x).forEach(y=>HV_ILK.set(y,{r:y.roughness,c:y.color.clone(),e:y.emissive.clone(),ei:y.emissiveIntensity})));
+function havaIsik(night){
+ const t=HV.tur||'acik',o=HV_BULUT[t]||0,gri=c=>{const h={};c.getHSL(h);c.setHSL(h.h,h.s*(1-o*.85),h.l*(1-o*.22))};
+ sun.intensity*=1-o*.88;hemi.intensity*=1-o*.12;gri(hemi.color);gri(skyM.uniforms.a.value);gri(skyM.uniforms.b.value);scene.fog.color.copy(skyM.uniforms.b.value);
+ const f={sis:[90,760],yagmur:[260,1150],firtina:[200,900],kar:[180,950],kapali:[600,1700]}[t]||[700,1900];scene.fog.near=f[0];scene.fog.far=f[1];
+ HV_ILK.forEach((v,x)=>{x.roughness=v.r;x.color.copy(v.c);x.emissive.copy(v.e);x.emissiveIntensity=v.ei});
+ if(t=='kar')HV_MAT.forEach(x=>hvKopya(x).forEach(y=>{y.emissive.set('#e9eef5');y.emissiveIntensity=.62*(1-night*.7)+.08}));
+ if(t=='yagmur'||t=='firtina')HV_ISLAK.forEach(x=>hvKopya(x).forEach(y=>{y.roughness=.38;y.color.multiplyScalar(.78)}));
+}
+/* yağış parçacıkları: kameranın baktığı yerin çevresinde 640×280 m kutu */
+const YR=320,YH=280,YN=KUCUK?2600:7000;
+const yg=new THREE.BufferGeometry(),yp=new Float32Array(YN*6),ytaban=new Float32Array(YN*3);
+for(let i=0;i<YN;i++){ytaban[i*3]=(Math.random()*2-1)*YR;ytaban[i*3+1]=Math.random()*YH;ytaban[i*3+2]=(Math.random()*2-1)*YR}
+yg.setAttribute('position',new THREE.BufferAttribute(yp,3));
+const yagmurC=new THREE.LineSegments(yg,new THREE.LineBasicMaterial({color:'#c9d6e6',transparent:true,opacity:.7,fog:true}));
+const kg=new THREE.BufferGeometry(),kp=new Float32Array(YN*3);kg.setAttribute('position',new THREE.BufferAttribute(kp,3));
+const karC=new THREE.Points(kg,new THREE.PointsMaterial({color:'#ffffff',size:1.5,sizeAttenuation:true,transparent:true,opacity:.95,depthWrite:false}));
+yagmurC.frustumCulled=karC.frustumCulled=false;yagmurC.visible=karC.visible=false;scene.add(yagmurC,karC);
+const hvMerkez=new THREE.Vector3(),hvYon=new THREE.Vector3();let hvZaman=0;
+function havaKare(dt){
+ const t=HV.tur,yag=t=='yagmur'||t=='firtina',kar=t=='kar';yagmurC.visible=yag;karC.visible=kar;
+ if(t=='firtina'){HV.sonrakiFlas-=dt;if(HV.sonrakiFlas<=0){HV.flas=.32;HV.sonrakiFlas=6+Math.random()*12}}
+ if(HV.flas>0){HV.flas-=dt;const k=HV.flas>.2||(HV.flas<.12&&HV.flas>.06)?1:0;hemi.intensity=HV.hemiBaz+(k?3.2:0)}else if(HV.hemiBaz!=null&&hemi.intensity!==HV.hemiBaz)hemi.intensity=HV.hemiBaz;
+ if(!yag&&!kar)return;hvZaman+=dt;
+ camera.getWorldDirection(hvYon);hvYon.y=0;hvYon.normalize();hvMerkez.set(camera.position.x+hvYon.x*150,0,camera.position.z+hvYon.z*150);
+ const yb=Math.max(0,Math.min(camera.position.y-YH*.6,300)),rz=(HV.ruz||8)/3.6,rx=Math.sin((HV.yon||200)*Math.PI/180)*rz,rzz=Math.cos((HV.yon||200)*Math.PI/180)*rz;
+ const n=yag?Math.round(Math.min(YN,Math.max(YN*.35,YN*((HV.mm||1)/3)))):Math.round(YN*.8);
+ const hiz=yag?(t=='firtina'?62:48):3.2,uzun=yag?4:0,sar=(v,a)=>((v+a)%(2*a)+2*a)%(2*a)-a;
+ for(let i=0;i<n;i++){const by=ytaban[i*3+1]-hiz*hvZaman*(kar?(.7+(i%7)*.08):1);const y=((by%YH)+YH)%YH;
+  const sal=kar?Math.sin(hvZaman*.9+i)*2.2:0,dx=(yag?rx*.6:rx*.35)*hvZaman,dz=(yag?rzz*.6:rzz*.35)*hvZaman;
+  const x=hvMerkez.x+sar(ytaban[i*3]+dx+sal-hvMerkez.x,YR),z=hvMerkez.z+sar(ytaban[i*3+2]+dz-hvMerkez.z,YR);
+  if(yag){const j=i*6;yp[j]=x;yp[j+1]=y+yb;yp[j+2]=z;yp[j+3]=x+rx*.05;yp[j+4]=y+yb+uzun;yp[j+5]=z+rzz*.05}else{const j=i*3;kp[j]=x;kp[j+1]=y+yb;kp[j+2]=z}}
+ if(yag){yg.attributes.position.needsUpdate=true;yg.setDrawRange(0,n*2)}else{kg.attributes.position.needsUpdate=true;kg.setDrawRange(0,n)}
+}
+function havaUygula(){HV.tur=HV.manuel||HV.canli||'acik';setTime(+saat.value);HV.hemiBaz=hemi.intensity;
+ const b=$('hv');if(b){const a=HV_AD[HV.tur];b.textContent=(HV.manuel?'Önizleme: ':'')+a[0]+(HV.manuel?' '+a[1]:(HV.sicak!=null?' '+HV.sicak+'°':''));b.title=HV.manuel?'Hava önizlemesi · canlıya dönmek için basmaya devam edin':'Şu anki hava: '+a[1]+(HV.sicak!=null?', '+HV.sicak+'°C':'')+' · önizleme için basın';b.classList.toggle('on',!!HV.manuel)}}
+async function havaGetir(){try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.062&longitude=28.7037&timezone=Europe%2FIstanbul&current=weather_code,precipitation,wind_speed_10m,wind_direction_10m,cloud_cover,temperature_2m');
+ const c=(await r.json()).current;if(!c)return;HV.kod=c.weather_code;HV.mm=c.precipitation||0;HV.ruz=c.wind_speed_10m||0;HV.yon=c.wind_direction_10m||0;HV.sicak=Math.round(c.temperature_2m);HV.canli=havaTur(c.weather_code,c.cloud_cover||0);havaUygula()}catch(e){console.warn('hava',e)}}
+{const b=$('hv');if(b)b.onclick=()=>{const i=HV_SIRA.indexOf(HV.manuel);HV.manuel=HV_SIRA[(i+1)%HV_SIRA.length];havaUygula()}}
+saat.addEventListener('input',()=>{HV.hemiBaz=hemi.intensity});
+window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()}};
 renderer.setAnimationLoop(()=>{
  if(window.frameElement&&frameElement.offsetParent===null){clock.getDelta();return}
  const dt=Math.min(.25,clock.getDelta());
+ havaKare(dt);
  if(anim){anim.t=Math.min(1,anim.t+dt/1.6);const k=anim.t*anim.t*(3-2*anim.t);camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.lookAt(controls.target);if(anim.t>=1)anim=null}
  else if(mode=='tur'){tourA+=dt*.09;const r=270;camera.position.lerp(tmp.set(-85+Math.cos(tourA)*r,95+45*Math.sin(tourA*1.7),-285+Math.sin(tourA)*r),Math.min(1,dt*1.5));camera.lookAt(controls.target)}
  else if(mode=='yuru'){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=(keys.ShiftLeft?14:6)*dt;
@@ -363,4 +414,4 @@ renderer.setAnimationLoop(()=>{
  for(const k in IS){const o=IS[k];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,${o.k=='ust'?'-100%':o.k=='alt'?'3px':'-50%'})`}
  for(const id in ET){const o=ET[id];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
 });
-{const d=new Date(),t=Math.min(21.5,Math.max(7,d.getHours()+d.getMinutes()/60));saat.value=t;setTime(t)}go('foto');ust('g3ModelHazir');
+{const d=new Date(),t=Math.min(21.5,Math.max(7,d.getHours()+d.getMinutes()/60));saat.value=t;setTime(t)}go('foto');ust('g3ModelHazir');HV.hemiBaz=hemi.intensity;havaGetir();setInterval(havaGetir,15*6e4);
