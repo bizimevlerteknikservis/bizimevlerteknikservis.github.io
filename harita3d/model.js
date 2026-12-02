@@ -414,4 +414,5 @@ renderer.setAnimationLoop(()=>{
  for(const k in IS){const o=IS[k];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,${o.k=='ust'?'-100%':o.k=='alt'?'3px':'-50%'})`}
  for(const id in ET){const o=ET[id];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
 });
-{const d=new Date(),t=Math.min(21.5,Math.max(7,d.getHours()+d.getMinutes()/60));saat.value=t;setTime(t)}go('foto');ust('g3ModelHazir');HV.hemiBaz=hemi.intensity;havaGetir();setInterval(havaGetir,15*6e4);
+{const d=new Date(),t=Math.min(21.5,Math.max(7,d.getHours()+d.getMinutes()/60));saat.value=t;setTime(t)}try{const ph=parent.document.documentElement,tvK=()=>document.body.classList.toggle('tv',ph.classList.contains('tvb'));tvK();new MutationObserver(tvK).observe(ph,{attributes:true,attributeFilter:['class']})}catch(e){}
+go('foto');ust('g3ModelHazir');HV.hemiBaz=hemi.intensity;havaGetir();setInterval(havaGetir,15*6e4);

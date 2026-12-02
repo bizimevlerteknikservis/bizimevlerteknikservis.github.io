@@ -336,7 +336,12 @@ html .tvbar span{display:none}
 .tvbasla button{font:800 34px/1.2 var(--display);padding:28px 48px;border-radius:24px;border:0;background:#2b7cd3;color:#fff;cursor:pointer;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .tvbasla p{margin-top:18px;font-size:18px;opacity:.75;max-width:640px}
 html.tv #edit, html.tv #cikisBtn, html.tv #tvBtn, html.tv .editbar{display:none!important}
-html.tv #panel{font-size:1.08em}
+html.tvb #panel{zoom:1.2}
+/* TV: uzaktan okunur alt bant */
+html.tvb .tvakis{height:74px;bottom:14px}html.tvb .tvakis .serit{font-size:29px;font-weight:700}html.tvb .tvakis .bas{font-size:22px;padding:0 26px}html.tvb .tvakis .bas i{width:13px;height:13px}
+html.tvb .tvakis .son{font-size:19px}html.tvb .tvakis .sesac{font-size:18px}html.tvb .app{padding-bottom:104px}html.tvb .tvbar{bottom:92px}
+html.tvb .mapwrap svg.map,html.tvb .mapwrap .map3d{max-height:calc(100vh - 345px)}html.tvb .legend{font-size:15px}html.tvb .maphead b{font-size:1.15em}
+html.tvb.harita-tam:has(#tvAkis) .mapwrap{height:calc(100dvh - 98px)}
 .tvbar{position:fixed;left:0;right:0;bottom:0;height:5px;z-index:30;background:rgba(127,127,127,.18)}
 .tvbar i{display:block;height:100%;width:0;background:var(--accent)}
 .tvbar span{position:absolute;right:14px;bottom:9px;font:700 13px var(--display);color:var(--muted);background:var(--panel);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
@@ -1846,12 +1851,12 @@ function tvSesAc(){
 ["pointerdown","keydown","touchstart"].forEach(t=>window.addEventListener(t, tvSesAc, {passive:true}));
 /* Otomatik mod: sayfa açılınca kendiliğinden başlar (tıklamadan). Tam TV: + tam ekran, düğmeler gizli. */
 function tvOtomatik(){
-  TV.on = true; tvKilit();
+  TV.on = true; if (innerWidth >= 1200) document.documentElement.classList.add("tvb"); tvKilit();   // büyük ekran (PC / TV): uzaktan okunur yazılar
   tvAkisCiz(); TV.sira = 0; tvAdim();
 }
 function tvBaslat(){
   $("#tvBasla") && $("#tvBasla").remove();
-  TV.on = true; document.documentElement.classList.add("tv");
+  TV.on = true; document.documentElement.classList.add("tv", "tvb");
   try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); } catch(e){}
   tvKilit(); tvSesAc();
   if (DUZENLE) duzenleAc(false);
@@ -2014,7 +2019,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=6");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=7");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
