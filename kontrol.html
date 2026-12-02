@@ -1118,7 +1118,7 @@ function donemBasi(ts = Date.now()){ if (devriyeSaati(ts)) return geceBasi(ts); 
 const TUR_DEVAM_DK = 20;   // yalnız etiket: görevlinin son okutması bundan yeniyse yarım tur "Devam ediyor" görünür (turları bölmez)
 /* Devir: görevlinin iki okutması arasında başka bir görevli en az 2 nokta okuttuysa devriyeyi o devralmış demektir;
    görevlinin sonraki okutması yeni bir tur başlatır (yarım kalan turu uzayıp gitmez). */
-function devirVar(tum, gorevli, a, b){ let n = 0; if (!tum) return false; for (const x of tum){ if (x.ts <= a) continue; if (x.ts >= b) break; if (x.gorevli !== gorevli && ++n >= 2) return true; } return false; }
+function devirVar(tum, gorevli, a, b){ let n = 0; if (!tum) return false; for (const x of tum){ if (x.ts <= a) continue; if (x.ts >= b) break; if (x.gorevli !== gorevli && !amirKayit(x) && ++n >= 2) return true; } return false; }   // amirin okutmaları devir sayılmaz
 const TUR_ARA_DK = 30;
 function turBol(liste, tum){   // liste: zamana göre artan okutmalar → turlar; tum: herkesin okutmaları (devir için)
   const out = []; let t = null;
@@ -1126,7 +1126,7 @@ function turBol(liste, tum){   // liste: zamana göre artan okutmalar → turlar
     const say = t ? Object.keys(t.set).length : 0;
     const yeni = !t || t.bitti || k.gorevli !== t.gorevli || donemBasi(k.ts) !== donemBasi(t.son) || (t.set[k.nokta] && k.nokta !== t.sonNokta && say >= 10)   // tur gece/gündüz sınırını (21:00, 07:00) geçmez
       || k.ts - t.son > TUR_ARA_DK*6e4   // 30 dk'dan uzun okutmasız ara: önceki tur orada biter, süre şişmez
-      || devirVar(tum, k.gorevli, t.son, k.ts);
+      || (!amirKayit(k) && devirVar(tum, k.gorevli, t.son, k.ts));   // amirin kendi kontrolü başkasının okutmasıyla bölünmez
     if (yeni){ t = {gorevli:k.gorevli, vardiya:k.vardiya, bas:k.ts, son:k.ts, set:{}, liste:[], bitti:false}; out.push(t); }
     if (!t.set[k.nokta]) t.set[k.nokta] = k.ts; t.son = k.ts; t.sonNokta = k.nokta; t.liste.push(k);
     if (Object.keys(t.set).length >= NOKTA_SAYI) t.bitti = true;
@@ -1155,8 +1155,7 @@ function atlamalar(kayit){
         for (let s=1;s<adim;s++){
           const no = ((j-1 + yon*s + 21) % 21) + 1, id = "n" + String(no).padStart(2,"0");
           // yalnızca bu görevlinin BU turundaki okutmaları sayılır (önceki tur / başka görevli / gündüz testi saymaz)
-          // ekip: aynı turda başka görevli (amir, danışma) o noktayı 40 dk içinde okuttuysa atlanmış sayılmaz
-          if (!tur.some(x=>x.nokta===id && x.ts <= b.ts) && !kayit.some(x=>x.nokta===id && x.gorevli!==b.gorevli && Math.abs(x.ts-b.ts) < 40*6e4)) atlanan.push(id);
+          if (!tur.some(x=>x.nokta===id && x.ts <= b.ts)) atlanan.push(id);
         }
         if (atlanan.length) out.push({ts:b.ts, gorevli:b.gorevli, vardiya:b.vardiya, onceki:a.nokta, simdiki:b.nokta, atlanan, turSon, turBas,
           sonra:id=>tur.some(x=>x.nokta===id && x.ts > b.ts)});
@@ -1197,7 +1196,7 @@ function turlar(kayit){
       t.elle = L.filter(k=>k.elle).length || undefined; t.liste = L; out.push(t);
     });
   });
-  ortakBirlestir(out);
+  out.forEach(t => { t.amir = amirMi(t.gorevli, t.liste); });
   out.forEach(t=>{ if (t.ortak) return; t.sayi = t.set.size; t.eksik = NOKTA.filter(n=>!t.set.has(n.id)).map(n=>n.no); t.sureDk = Math.round((t.son - t.bas)/6e4);
     const sonTur = !out.some(x => x.gorevli === t.gorevli && x.bas > t.bas), bos = Date.now() - t.son;
     t.devam = t.sayi < 21 && sonTur && bos < TUR_DEVAM_DK*6e4;            // görevli hâlâ turda
@@ -1212,6 +1211,7 @@ function turlar(kayit){
 /* Az kişiyle çalışılan gecelerde (amir, danışma devriyeye destek olunca) turu birden fazla kişi paylaşır:
    zaman olarak art arda / iç içe gelen, noktaları çakışmayan parçalar tek "ortak tur" sayılır ve 21 nokta birlikte aranır. */
 const AMIR_AD = ["Rüstem Eryüksel","Yakup Erol","Nejdet Baydemir"];
+const amirKayit = x => !!x && (x.amir || AMIR_AD.some(a => a.toLocaleLowerCase("tr") === String(x.gorevli||"").trim().toLocaleLowerCase("tr")));
 const amirMi = (ad, L) => (L || []).some(k => k.amir) || AMIR_AD.some(x => x.toLocaleLowerCase("tr") === String(ad||"").trim().toLocaleLowerCase("tr"));
 const ORTAK_ARA_DK = 12;
 function ortakBirlestir(out){
@@ -1263,12 +1263,12 @@ function okut(g, n){
 /* Devam eden tur: en son okutan görevlinin, arada 20 dk'dan uzun boşluk olmayan okutmaları. Tur bitince (20 dk okutma yok) harita griye döner. */
 function aktifTur(){
   const bas = donemBasi();
-  const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= bas).sort((a,b)=>a.ts-b.ts);
+  const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= bas && !amirKayit(k)).sort((a,b)=>a.ts-b.ts);
   const T = turBol(L), tur = T[T.length-1];
   if (!tur || tur.bitti) return null;   // hiç okutma yok ya da son tur 21 noktayla tamamlandı → harita gri
   return {gorevli:tur.gorevli, set:tur.set, bas:tur.bas, sayi:Object.keys(tur.set).length};
 }
-function sonBitenTur(){ const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= donemBasi()).sort((a,b)=>a.ts-b.ts); const T = turBol(L); const t = T[T.length-1]; return t && t.bitti ? t : null; }
+function sonBitenTur(){ const L = (DEV.kayit||[]).filter(k=>k.tip!=="sorun" && N[k.nokta] && k.ts >= donemBasi() && !amirKayit(k)).sort((a,b)=>a.ts-b.ts); const T = turBol(L); const t = T[T.length-1]; return t && t.bitti ? t : null; }
 const renkDk = dk => dk < TUR.yesil ? "--ok" : dk < TUR.kirmizi ? "--warn" : "--bad";
 const nRenk = n => {
   if (LIVE.on){ const t = aktifTur(); return t && t.set[n.id] ? "--ok" : "--muted"; }   // canlı: yalnız devam eden tur yeşil, tur bitince gri
