@@ -1783,7 +1783,15 @@ function FirebaseStore(cfg){
       if (!navigator.onLine){ p.catch(e => console.warn("mesai bekleyen", e)); return "bekliyor"; }
       return Promise.race([p, new Promise(ok => setTimeout(() => ok("bekliyor"), 6000))]).then(r => { if (r === "bekliyor") p.catch(e => console.warn("mesai bekleyen", e)); return r; }); },
     listenMesaiSon(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"mesai"), fs.where("ts",">=",Date.now() - 20*36e5)), s => cb(s.docs.map(d=>({id:d.id, ...d.data()}))), e => { console.warn("mesai son", e && e.code); cb([]); }); },
-    listenPersonelSon(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel")), s => cb(s.docs.map(d=>({id:d.id, ...d.data()})).filter(a => a.createdAt > Date.now() - 30*864e5)), e => { console.warn("personel son", e && e.code); cb([]); }); },
+    // Okuma kotası: önce yalnızca son 30 günü okur (Firestore'da src+createdAt bileşik dizini gerekir); dizin yoksa eski yönteme (tüm personel kayıtları) döner
+    listenPersonelSon(cb){
+      const don = s => cb(s.docs.map(d=>({id:d.id, ...d.data()})).filter(a => a.createdAt > Date.now() - 30*864e5));
+      let un = null, bitti = false;
+      const eski = () => { if (!bitti) un = fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel")), don, e => { console.warn("personel son", e && e.code); cb([]); }); };
+      un = fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel"), fs.where("createdAt",">=",Date.now() - 30*864e5)), don,
+        e => { console.warn("personel son (dizin)", e && e.code); if (e && e.code === "failed-precondition") eski(); else cb([]); });
+      return () => { bitti = true; un && un(); };
+    },
     async getSiteKonum(){ if (this._sk !== undefined) return this._sk; try { const s = await fs.getDoc(fs.doc(db,"duyuru","konum")); this._sk = s.exists() ? s.data() : null; } catch(e){ this._sk = null; } return this._sk; },
     listenMesaiBen(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"mesai"), fs.where("uid","==",user.uid)), s => cb(s.docs.map(d=>({id:d.id, ...d.data()})).filter(m => m.ts > Date.now() - 2*864e5)), e => { console.warn("mesai", e && e.code); cb([]); }); },
     async gorevGuncelle(id, p){ await fs.updateDoc(fs.doc(db,"gorev",id), p); if (p.durum === "yapildi") bildirimTetik("yapildi", id); },

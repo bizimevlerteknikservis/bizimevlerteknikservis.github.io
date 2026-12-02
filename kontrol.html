@@ -1658,6 +1658,14 @@ async function canliBaslat(){
   const V = "10.12.2", U = `https://www.gstatic.com/firebasejs/${V}/`;
   const [app, fs, au] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-firestore.js"), import(U+"firebase-auth.js")]);
   const ap = app.initializeApp(cfg), db = fs.getFirestore(ap), auth = au.getAuth(ap);
+  // Okuma kotası: personel kayıtlarının yalnızca son 90 günü (src+createdAt bileşik dizini gerekir); dizin yoksa eski yönteme döner
+  const personelDinle = hata => {
+    let un = null, bitti = false;
+    un = fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel"), fs.where("createdAt",">=",Date.now() - 90*864e5)), arizaVeri, e => {
+      if (e && e.code === "failed-precondition" && !bitti){ console.warn("dizin yok, tüm kayıtlar okunuyor"); un = fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel")), arizaVeri, hata); }
+      else hata(e); });
+    return () => { bitti = true; un && un(); };
+  };
   // 3D uydu haritası: blok ↔ bina eşleştirmesi (herkes okur, teknisyen/yönetim yazar)
   window.G3_DB = {
     dinle: cb => fs.onSnapshot(fs.doc(db,"duyuru","harita3d"), sn => cb(sn.exists() ? sn.data() : null), e => { console.warn("harita3d", e && e.code); cb(null); }),
@@ -1687,7 +1695,7 @@ async function canliBaslat(){
       if (window.top === window && !document.querySelector(".pgeri")){ const geri = document.createElement("a"); geri.className = "pgeri"; geri.textContent = "← Uygulamaya dön";
         geri.href = (localStorage.getItem("bz1-kod-guvenlik") || localStorage.getItem("bz1-gorevli")) ? "devriye.html#devriye" : "personel.html#personel"; document.body.prepend(geri); }
       modAc("gunduz");
-      unsub = fs.onSnapshot(fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel")), arizaVeri, e => { console.error(e); ticker(e.code==="permission-denied" ? "⚠️ Yetki yok: Firebase kurallarını güncelleyin" : "⚠️ Bağlantı sorunu"); });
+      unsub = personelDinle(e => { console.error(e); ticker(e.code==="permission-denied" ? "⚠️ Yetki yok: Firebase kurallarını güncelleyin" : "⚠️ Bağlantı sorunu"); });
       return;
     }
     if (!u || u.isAnonymous){ giris.hidden = false; return; }
@@ -1730,8 +1738,7 @@ async function canliBaslat(){
       else if (k) konumUygula(k);
       ilkKonum = false;
     }, e => console.error(e));
-    const q = fs.query(fs.collection(db,"appointments"), fs.where("src","==","personel"));
-    unsub = fs.onSnapshot(q, arizaVeri, err => { console.error(err); ticker("Veriler okunamadı: " + err.code); });
+    unsub = personelDinle(err => { console.error(err); ticker("Veriler okunamadı: " + err.code); });
     let ilkDev = true;
     const qd = fs.query(fs.collection(db,"devriye"), fs.where("ts",">=", Date.now() - 24*36e5));
     unsubD = fs.onSnapshot(qd, snap => {

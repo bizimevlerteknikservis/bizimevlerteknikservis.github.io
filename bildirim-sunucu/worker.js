@@ -679,7 +679,8 @@ async function hsKimBul(env, sa, g, yuk, kod, anahtar) {
   let kim = null;
   if (eposta && TEKNISYEN_EPOSTA.includes(eposta)) kim = { ad: adTemiz(g.ad) || "Teknisyen", rol: "teknisyen", program: true };
   else if (eposta) {
-    const r = await rollerOku(sa, env); const low = L => (L || []).map(x => String(x).toLowerCase().trim());
+    let r = null; try { r = await rollerOku(sa, env); } catch (e) { g._rhata = e; }   // 5.4.5: roller okunamazsa kodla girişi yine dene
+    const low = L => (L || []).map(x => String(x).toLowerCase().trim());
     if (r && !dogru && !low(r.eski).includes(eposta)) g._neden = "e-posta doğrulanmamış (" + eposta + ")";
     else if (r && low(r.tesis).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Müdür", rol: "mudur", program: true };
     else if (r && low(r.yonetim).includes(eposta)) kim = { ad: adTemiz(g.ad) || "Yönetim", rol: "yonetim", program: true };
@@ -691,6 +692,7 @@ async function hsKimBul(env, sa, g, yuk, kod, anahtar) {
     if (YON.includes(r)) kim = { ad: adTemiz(k.ad) || r, rol: r === "Güvenlik Amiri" ? "amir" : r === "Site Müdürü" ? "mudur" : "yonetim", program: r !== "Güvenlik Amiri" };
     else if (k && k.aktif === true && !g._neden) g._neden = "bu kodun halı saha yetkisi yok (yalnızca amir ve yönetim)";
   }
+  if (!kim && g._rhata) throw g._rhata;
   if (kim) YETKI_ON.set(anahtar, { kim, son: Date.now() + 5 * 6e4 });
   else if (!g._neden) g._neden = eposta ? eposta + " yetkili listesinde yok" : anonim ? "kodla girişte güvenlik kodu gerekli" : "hesapta e-posta yok";
   return kim;
@@ -763,7 +765,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.4: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.4.5: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
