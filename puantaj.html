@@ -78,6 +78,7 @@ table.pt{border-collapse:separate;border-spacing:0;font-size:12.5px;min-width:10
 .pt thead th.ad{z-index:4}
 .pt td.ad b{display:block;font-size:13px;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
 .pt td.ad small{color:var(--muted);font-size:11.5px}
+.gorev{font-style:normal;font-weight:800;font-size:10.5px;border-radius:6px;padding:1px 6px;margin-right:4px;background:#e7eef8;color:#1d4f91;white-space:nowrap}.gorev.g-VAMİRİ{background:#fde8c8;color:#8a4b00}.gorev.g-ÖGG{background:#dcf2e4;color:#1b6b3c}.gorev.g-DNŞM{background:#e6e1fa;color:#4b2f9e}.gorev.bos{background:#fde2e1;color:#b42318}
 .pt td.ad a{color:inherit;text-decoration:none;cursor:pointer}
 .pt tr.grup td{background:var(--panel2);font-weight:800;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);text-align:left;padding:6px 10px}
 .pt tr.grup td.ad{background:var(--panel2)}
@@ -312,6 +313,11 @@ const VARDIYA = [
 const ESKI_CIZELGE = {"1. Vardiya":{seq:"G,G,N,N,HT,HT", baz:"2026-08-31"}, "2. Vardiya":{seq:"G,G,N,N,HT,HT", baz:"2026-09-04"}, "3. Vardiya":{seq:"G,G,N,N,HT,HT", baz:"2026-09-02"}};
 /* Çizelgedeki görev unvanları (V.AMİRİ · ÖGG · DNŞM). Kişi kartından değiştirilebilir. */
 const GOREV_VARSAYILAN = {"rustem-eryuksel":"V.AMİRİ","ali-vesek":"ÖGG","eray-polat":"DNŞM","tayfun-ozdemir":"DNŞM","nejdet-baydemir":"V.AMİRİ","yalcin-akyol":"ÖGG","berke-dursun-tuncer":"DNŞM","yusuf-nazlim":"DNŞM","yakup-erol":"V.AMİRİ","cihan-yildirim":"ÖGG","serkan-cinibulak":"ÖGG","mehmet-unal":"ÖGG","erkan-bavkir":"DNŞM"};
+const GOREV_AD = {"V.AMİRİ":"Vardiya Amiri", "ÖGG":"Özel Güvenlik", "DNŞM":"Danışma"};
+const gorevKod = k => k.gorev || GOREV_VARSAYILAN[anahtar(k.ad)] || (k.amir ? "V.AMİRİ" : "");
+const gorevAd = k => { const c = gorevKod(k); return GOREV_AD[c] || c; };
+/* Ad düzeltilince eski adla gelen QR / izin / değişim kayıtları da aynı kişiye sayılır */
+const adEs = (k, ad) => { const a = anahtar(ad); return a === anahtar(k.ad) || (k.eskiAd || []).some(e => anahtar(e) === a); };
 const DESEN_VARSAYILAN = {...ESKI_CIZELGE, "Joker":{seq:"G,G,G,G,G,HT,HT", baz:"2026-11-02"}};
 
 /* ================= durum ================= */
@@ -358,8 +364,8 @@ function oto(key, k, d){
   for (const v of P.degisim){
     for (const [g, ben, ot] of [[v.tarih, v.ad, v.karsi], [v.karsiTarih, v.karsi, v.ad]]){
       if (!g || g !== s) continue;
-      if (anahtar(ben) === anahtar(k.ad)) return {kod:"HT", neden:`Vardiya değişimi: yerine ${ot} çalıştı`, gece:false, degisim:true};
-      if (anahtar(ot) === anahtar(k.ad)){ const x = Object.entries(kisiler()).find(([,kk]) => anahtar(kk.ad) === anahtar(ben)); const b = x ? otoTemel(x[0], x[1], d) : {gece:false};
+      if (adEs(k, ben)) return {kod:"HT", neden:`Vardiya değişimi: yerine ${ot} çalıştı`, gece:false, degisim:true};
+      if (adEs(k, ot)){ const x = Object.entries(kisiler()).find(([,kk]) => anahtar(kk.ad) === anahtar(ben)); const b = x ? otoTemel(x[0], x[1], d) : {gece:false};
         return {kod:"X", neden:`Vardiya değişimi: ${ben} yerine çalıştı`, gece:!!b.gece, degisim:true}; }
     }
   }
@@ -400,7 +406,7 @@ function otoTemel(key, k, d){
 function izinBul(k, d){
   const s = ymd(d);
   return P.izin.find(e => e.bas <= s && (e.bit||e.bas) >= s && (
-    (k.grup==="guvenlik" && (e.grup==="guvenlik") && anahtar(e.ad)===anahtar(k.ad)) ||
+    (k.grup==="guvenlik" && (e.grup==="guvenlik") && adEs(k, e.ad)) ||
     (k.grup!=="guvenlik" && (e.grup||"temizlik")!=="guvenlik" && adKok(e.ad)===adKok(k.ad))));
 }
 /* Hücrenin son değeri: müdür onayı varsa kesin kayıt, yoksa elle değişiklik ya da otomatik */
@@ -426,7 +432,7 @@ const G_KODLAR = {"1":{ad:"Gündüz 08:00–20:00", ic:"X", gece:false}, "2":{ad
 const gKod = (h, k) => (k && k.grup !== "guvenlik") ? h.kod : h.kod === "X" ? (h.gece ? "2" : h.ara ? "3" : "1") : (G_KOD[h.kod] || h.kod);
 const grupOf = k => k.grup==="guvenlik" ? "guvenlik" : "temizlik";
 /* Mesai (QR giriş/çıkış): kişinin kayıtlarını eşleştir, giriş-çıkış çiftlerini günlere dağıt */
-const msEslesir = (k, r) => k.grup==="guvenlik" ? anahtar(r.ad)===anahtar(k.ad) : (r.grup!=="guvenlik" && adKok(r.ad)===adKok(k.ad));
+const msEslesir = (k, r) => k.grup==="guvenlik" ? adEs(k, r.ad) : (r.grup!=="guvenlik" && adKok(r.ad)===adKok(k.ad));
 const MS_CACHE = new Map();
 function mesaiGun(k){
   const key = k.ad + "|" + P.mesai.length + "|" + P.ay; if (MS_CACHE.has(key)) return MS_CACHE.get(key);
@@ -457,7 +463,7 @@ function msKonum(r){
 const saatKisa = t => { const d = new Date(t); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 const msDk = o => o.giris && o.cikis ? Math.round((o.cikis - o.giris)/6e4) : 0;
 const msMetin = L => (L||[]).map(o => `🕘 ${o.giris ? "Giriş " + saatKisa(o.giris) : "Giriş yok"} · ${o.cikis ? "Çıkış " + saatKisa(o.cikis) : (o.acik ? "hâlâ işte" : o.unutuldu ? "çıkış unutuldu" : "çıkış yok")}${msDk(o) ? ` (${Math.floor(msDk(o)/60)} sa ${msDk(o)%60} dk)` : ""}${o.gs ? `\n⚠️ Giriş: ${o.gs}` : ""}${o.cs ? `\n⚠️ Çıkış: ${o.cs}` : ""}`).join("\n");
-const qrGun = (k, gi) => ((P.qr[anahtar(k.ad)]||{})[gi+1]) || 0;
+const qrGun = (k, gi) => [k.ad, ...(k.eskiAd || [])].reduce((t, a) => t + (((P.qr[anahtar(a)]||{})[gi+1]) || 0), 0);
 const kilitli = g => !!(((P.doc.onay||{})[g]||{}).mudur);
 
 /* ================= çizim ================= */
@@ -533,7 +539,7 @@ function ciz(){
       return `<td class="c k-${h.kod}${P.grup==="guvenlik"&&h.kod==="X"&&h.gece?" gk2":P.grup==="guvenlik"&&h.kod==="X"&&h.ara?" gk3":""}${h.elle?" elle":""}${uyar?" uyar":""}${t?" tat":""}${ymd(d)===bugun?" bugun":""}" data-k="${esc(key)}" data-g="${i}" title="${esc(`${d.getDate()} ${AY[d.getMonth()]} · ${P.grup==="guvenlik" ? (G_KODLAR[gKod(h,k)]?.ad || h.kod) : (KODLAR[h.kod]?.ad||h.kod)}\n${h.neden}${q?`\n✓ QR okuttu (${q})`:""}${ms?`\n${msMetin(ms)}`:""}`)}">${h.gece&&h.kod==="X"&&P.grup!=="guvenlik"?`<i class="gece">☾</i>`:""}${q?`<i class="qr"></i>`:""}${ms?`<i class="ms${ms.some(msSupheli)?" supheli":ms.some(o=>!o.giris||(!o.cikis&&!o.acik))?" eksik":""}"></i>`:""}<span>${gKod(h, k)}</span></td>`; }).join("");
     const kd = ((P.doc.kisi||{})[key]) || {};
     const z = v => `<td class="top${v?"":" zero"}">${v}</td>`;
-    sat.push(`<tr data-satir="${esc(key)}"><td class="ad"><a data-kisi="${esc(key)}"><b>${esc(k.ad)}${k.amir?" ⭐":""}${KS.say[key] ? `<span class="sorun-n" title="Kontrol edilecek">${KS.say[key]}</span>` : ""}</b><small>${esc(k.grup==="guvenlik"?(k.vardiya||""):k.grup==="bahce"?"Bahçe":k.grup==="diger"?"Diğer":"Temizlik")}</small></a></td>${hc}
+    sat.push(`<tr data-satir="${esc(key)}"><td class="ad"><a data-kisi="${esc(key)}"><b>${esc(k.ad)}${k.amir?" ⭐":""}${KS.say[key] ? `<span class="sorun-n" title="Kontrol edilecek">${KS.say[key]}</span>` : ""}</b><small>${k.grup==="guvenlik" ? `${gorevAd(k) ? `<em class="gorev g-${esc(gorevKod(k)).replace(/[^A-ZİÖŞĞÜÇ]/g,"")}">${esc(gorevAd(k))}</em> ` : `<em class="gorev bos">Görev seçin</em> `}${esc(k.vardiya||"")}` : esc(k.grup==="bahce"?"Bahçe":k.grup==="diger"?"Diğer":"Temizlik")}</small></a></td>${hc}
       ${z(T.X)}${z(T.HT)}${z(T["Yİ"])}${z(T.R)}${z(T.MU)}${z(T.D)}${z(T.RTc)}
       <td class="top${T.DK?"":" zero"}" title="QR giriş-çıkışa göre toplam çalışma">${T.DK ? (T.DK/60).toFixed(1).replace(".",",") : "—"}</td>
       <td class="fm"><input inputmode="decimal" data-fm="${esc(key)}" value="${esc(kd.fm||"")}" ${kil?"disabled":""} placeholder="0"></td>${P.grup==="guvenlik"?z(T.QR):""}
@@ -569,7 +575,7 @@ function kontrolCiz(L, gunler){
   // QR ile giriş yapıp puantaj listesinde olmayan kişiler (örn. bahçıvan eklenmemişse)
   const tumK = Object.values(kisiler()).filter(k => k.aktif !== false), guvTab = P.grup === "guvenlik", gor = new Set();
   P.mesai.filter(r => r.ad && !r.unutuldu && (r.grup === "guvenlik") === guvTab).forEach(r => {
-    const var_ = guvTab ? tumK.some(k => k.grup === "guvenlik" && anahtar(k.ad) === anahtar(r.ad)) : tumK.some(k => k.grup !== "guvenlik" && adKok(k.ad) === adKok(r.ad));
+    const var_ = guvTab ? tumK.some(k => k.grup === "guvenlik" && adEs(k, r.ad)) : tumK.some(k => k.grup !== "guvenlik" && adKok(k.ad) === adKok(r.ad));
     const id = guvTab ? anahtar(r.ad) : adKok(r.ad); if (var_ || gor.has(id)) return; gor.add(id);
     const g = r.grup || "temizlik";
     M.unshift(`👤 <b>${esc(r.ad)}</b> (${GRUP_AD[g] || g}) QR ile giriş yapıyor ama <b>puantaj listesinde yok</b>. <button class="ibtn" data-act="kisiHizli" data-ad="${esc(r.ad)}" data-g="${esc(g)}" style="margin-left:6px">＋ Listeye ekle</button>`);
@@ -688,16 +694,16 @@ const XLSXW = (() => {
 function excelYap(g = P.grup){
   const {y, m, gunler} = ayBilgi();
   const L = grupKisileri(g);
-  const baslik = ["Sıra","Ad Soyad", g==="guvenlik"?"Vardiya":"Görev", ...gunler.map((d,i)=>`${i+1} ${GK[d.getDay()]}`), "Çalışılan gün","Hafta tatili","Yıllık izin","Rapor","Mazeret izni","Ücretsiz izin","Devamsız","Resmi tatil (çalışmadı)","Resmi tatilde çalıştı","QR mesai (saat)","Fazla mesai (saat)","Not"];
+  const baslik = ["Sıra","Ad Soyad", ...(g==="guvenlik" ? ["Görev"] : []), g==="guvenlik"?"Vardiya":"Görev", ...gunler.map((d,i)=>`${i+1} ${GK[d.getDay()]}`), "Çalışılan gün","Hafta tatili","Yıllık izin","Rapor","Mazeret izni","Ücretsiz izin","Devamsız","Resmi tatil (çalışmadı)","Resmi tatilde çalıştı","QR mesai (saat)","Fazla mesai (saat)","Not"];
   const satirlar = [baslik];
   L.forEach(([key,k], si)=>{ const hc_ = gunler.map((d,i)=>hucre(key,k,d,i)), kodlar = hc_.map(h=>h.kod), gor = hc_.map(h=>gKod(h,k)); const say = c => kodlar.filter(x=>x===c).length; const kd = (P.doc.kisi||{})[key]||{};
-    satirlar.push([si+1, k.ad, g==="guvenlik" ? (k.vardiya||"") : (k.grup==="bahce"?"Bahçe":k.grup==="diger"?"Diğer":"Temizlik"), ...gor, say("X"), say("HT"), say("Yİ"), say("R"), say("Mİ"), say("Üİ"), say("D"), say("RT"), kodlar.filter((c,i)=>c==="X" && tatil(gunler[i])).length, Math.round(Object.values(mesaiGun(k).G).flat().reduce((t,o)=>t+msDk(o),0)/6)/10, parseFloat(String(kd.fm||"0").replace(",","."))||0, kd.not||""]); });
+    satirlar.push([si+1, k.ad, ...(g==="guvenlik" ? [gorevAd(k)] : []), g==="guvenlik" ? (k.vardiya||"") : (k.grup==="bahce"?"Bahçe":k.grup==="diger"?"Diğer":"Temizlik"), ...gor, say("X"), say("HT"), say("Yİ"), say("R"), say("Mİ"), say("Üİ"), say("D"), say("RT"), kodlar.filter((c,i)=>c==="X" && tatil(gunler[i])).length, Math.round(Object.values(mesaiGun(k).G).flat().reduce((t,o)=>t+msDk(o),0)/6)/10, parseFloat(String(kd.fm||"0").replace(",","."))||0, kd.not||""]); });
   const on = (P.doc.onay||{})[g] || {};
   const bilgi = [["Bizimevler 1 Sitesi · Puantaj"], ["Dönem", `${AY[m-1]} ${y}`], ["Grup", g==="guvenlik"?"Güvenlik":"Temizlik & Bahçe"],
     ["Amir onayı", on.amir ? `${on.amir.by} · ${new Date(on.amir.ts).toLocaleString("tr-TR")}` : (g==="guvenlik"?"Yok":"—")],
     ["Müdür onayı", on.mudur ? `${on.mudur.by} · ${new Date(on.mudur.ts).toLocaleString("tr-TR")}` : "Yok (taslak)"], [""], ["Kod","Anlamı"], ...(g==="guvenlik" ? Object.entries(G_KODLAR) : Object.entries(KODLAR)).map(([c,v])=>[c, v.ad]),
     [""], ["Resmi tatiller", gunler.filter(d=>tatil(d)).map(d=>`${d.getDate()} ${AY[m-1]} ${tatil(d)}`).join(", ") || "Yok"]];
-  const gen = [5, 24, 12, ...gunler.map(()=>5), 9, 8, 8, 7, 9, 9, 8, 10, 10, 10, 10, 24];
+  const gen = [5, 24, ...(g==="guvenlik" ? [15] : []), 12, ...gunler.map(()=>5), 9, 8, 8, 7, 9, 9, 8, 10, 10, 10, 10, 24];
   const gc = [["Ad Soyad","Tarih","Giriş","Çıkış","Süre (saat)","Not"]];
   L.forEach(([key,k]) => { const G = mesaiGun(k).G; Object.keys(G).map(Number).sort((a,b)=>a-b).forEach(g => G[g].forEach(o => gc.push([k.ad, `${g} ${AY[m-1]} ${y}`, o.giris ? saatKisa(o.giris) : "", o.cikis ? saatKisa(o.cikis) : "", msDk(o) ? Math.round(msDk(o)/6)/10 : "", [!o.giris ? "Giriş okutulmamış" : !o.cikis ? (o.acik ? "Hâlâ işte" : o.unutuldu ? "Çıkış unutuldu (sistem kapattı)" : "Çıkış okutulmamış") : "", o.gs ? "Giriş " + o.gs : "", o.cs ? "Çıkış " + o.cs : ""].filter(Boolean).join(" · ")]))); });
   const blob = XLSXW([["Puantaj", satirlar, gen, 0], ["Giriş-Çıkış", gc, [24, 16, 9, 9, 11, 22], 0], ["Bilgi", bilgi, [22, 60], -1]]);
@@ -806,10 +812,10 @@ function raporHTML(){
     const top = R.reduce((t, r) => { for (const x in r.T) t[x] = (t[x]||0) + r.T[x]; t.fm = (t.fm||0) + r.fm; return t; }, {});
     return `<section><h2>${g==="guvenlik" ? "Güvenlik" : "Temizlik & Bahçe"} · ${AY[m-1]} ${y}</h2>
       <p class="durum">${on.mudur ? `✓ Müdür onaylı: ${esc(on.mudur.by)} · ${new Date(on.mudur.ts).toLocaleDateString("tr-TR")}` : "TASLAK · müdür onayı yok"}${g==="guvenlik" ? ` · Amir onayı: ${on.amir ? esc(on.amir.by) : "yok"}` : ""}</p>
-      <table><thead><tr><th>#</th><th class="sol">Ad Soyad</th><th class="sol">${g==="guvenlik"?"Vardiya":"Görev"}</th><th>Çalışılan gün</th><th>Çalışılan saat<small>QR</small></th><th>Geç kalınan gün<small>+${+S.tolerans} dk sonrası</small></th><th>Hafta tatili</th><th>Yıllık izin</th><th>Rapor</th><th>Mazeret / ücretsiz</th><th>Devamsız</th><th>Resmi tatilde çalışma</th><th>Fazla mesai (sa)</th><th>Çıkış unutulan</th><th class="sol">Not</th></tr></thead>
-      <tbody>${R.map((r, i) => `<tr><td>${i+1}</td><td class="sol"><b>${esc(r.k.ad)}</b></td><td class="sol">${esc(g==="guvenlik" ? (r.k.vardiya||"") : (r.k.grup==="bahce"?"Bahçe":r.k.grup==="diger"?"Diğer":"Temizlik"))}</td>
+      <table><thead><tr><th>#</th><th class="sol">Ad Soyad</th>${g==="guvenlik" ? `<th class="sol">Görev</th>` : ""}<th class="sol">${g==="guvenlik"?"Vardiya":"Görev"}</th><th>Çalışılan gün</th><th>Çalışılan saat<small>QR</small></th><th>Geç kalınan gün<small>+${+S.tolerans} dk sonrası</small></th><th>Hafta tatili</th><th>Yıllık izin</th><th>Rapor</th><th>Mazeret / ücretsiz</th><th>Devamsız</th><th>Resmi tatilde çalışma</th><th>Fazla mesai (sa)</th><th>Çıkış unutulan</th><th class="sol">Not</th></tr></thead>
+      <tbody>${R.map((r, i) => `<tr><td>${i+1}</td><td class="sol"><b>${esc(r.k.ad)}</b></td>${g==="guvenlik" ? `<td class="sol">${esc(gorevAd(r.k))}</td>` : ""}<td class="sol">${esc(g==="guvenlik" ? (r.k.vardiya||"") : (r.k.grup==="bahce"?"Bahçe":r.k.grup==="diger"?"Diğer":"Temizlik"))}</td>
         <td><b>${r.T.X}</b></td><td>${r.qr ? saat(r.T.dk) : "<span class='mut'>QR yok</span>"}</td><td class="${r.T.gec?"kir":""}">${r.T.gec ? `${r.T.gec}<small>top. ${r.T.gecDk} dk</small>` : "0"}</td><td>${r.T.HT}</td><td>${r.T["Yİ"]}</td><td>${r.T.R}</td><td>${r.T["Mİ"] + r.T["Üİ"]}</td><td class="${r.T.D?"kir":""}">${r.T.D}</td><td>${r.T.RTc}</td><td>${r.fm || 0}</td><td>${r.T.unut}</td><td class="sol">${esc(r.not)}${r.T.degisim ? `${r.not?" · ":""}${r.T.degisim} gün vardiya değişimi` : ""}</td></tr>`).join("")}</tbody>
-      <tfoot><tr><td></td><td class="sol" colspan="2"><b>Toplam · ${R.length} kişi</b></td><td><b>${top.X||0}</b></td><td>${saat(top.dk)}</td><td>${top.gec||0}</td><td>${top.HT||0}</td><td>${top["Yİ"]||0}</td><td>${top.R||0}</td><td>${(top["Mİ"]||0)+(top["Üİ"]||0)}</td><td>${top.D||0}</td><td>${top.RTc||0}</td><td>${(top.fm||0).toString().replace(".",",")}</td><td>${top.unut||0}</td><td></td></tr></tfoot></table>
+      <tfoot><tr><td></td><td class="sol" colspan="${g==="guvenlik" ? 3 : 2}"><b>Toplam · ${R.length} kişi</b></td><td><b>${top.X||0}</b></td><td>${saat(top.dk)}</td><td>${top.gec||0}</td><td>${top.HT||0}</td><td>${top["Yİ"]||0}</td><td>${top.R||0}</td><td>${(top["Mİ"]||0)+(top["Üİ"]||0)}</td><td>${top.D||0}</td><td>${top.RTc||0}</td><td>${(top.fm||0).toString().replace(".",",")}</td><td>${top.unut||0}</td><td></td></tr></tfoot></table>
       <div class="imza">${g==="guvenlik" ? "<div>Güvenlik amiri</div>" : ""}<div>Tesis müdürü</div><div>Muhasebe</div></div></section>`;
   };
   return `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Puantaj raporu ${AY[m-1]} ${y}</title><style>
@@ -885,10 +891,11 @@ function kisiModal(key, on){
   const izin = P.rol.tech || P.rol.tesis || (P.rol.yon && k.grup==="guvenlik");
   modal(`<div class="bas"><h3>${key?"Kişiyi düzenle":"Kişi ekle"}</h3><button class="ibtn" data-act="kapat">✕</button></div>
     <form class="form" id="kForm">
-      <label class="tam">Ad soyad (muhasebedeki gibi)<input class="inp" id="kAd" required maxlength="60" value="${esc(k.ad)}"></label>
+      <label class="tam">Ad soyad (muhasebedeki gibi)<input class="inp" id="kAd" required maxlength="60" value="${esc(k.ad)}">${key ? `<small style="font-weight:400;color:var(--muted)">Adı düzeltebilirsiniz; eski adla gelen QR ve izin kayıtları da bu kişiye sayılmaya devam eder.${(k.eskiAd||[]).length ? " Eski adlar: " + esc(k.eskiAd.join(", ")) : ""}</small>` : ""}</label>
       <label>Grup<select class="sel" id="kGrup">${Object.entries(GRUP_AD).filter(([g])=>P.rol.tech||P.rol.tesis||g==="guvenlik").map(([g,a])=>`<option value="${g}" ${k.grup===g?"selected":""}>${a}</option>`).join("")}</select></label>
       <label id="kVardL">Vardiya<select class="sel" id="kVard">${VARDIYA.map(v=>`<option ${k.vardiya===v.ad?"selected":""}>${v.ad}</option>`).join("")}</select></label>
-      <label id="kGorL">Görevi (çizelgede)<input class="inp" id="kGor" maxlength="12" placeholder="V.AMİRİ · ÖGG · DNŞM" value="${esc(k.gorev || GOREV_VARSAYILAN[anahtar(k.ad)] || "")}"></label>
+      <label id="kGorL">Görevi<select class="sel" id="kGor">${(() => { const c = gorevKod(k); return `<option value="">— Seçin</option>${Object.entries(GOREV_AD).map(([v, a]) => `<option value="${v}" ${c===v?"selected":""}>${a}</option>`).join("")}${c && !GOREV_AD[c] ? `<option value="${esc(c)}" selected>${esc(c)}</option>` : ""}<option value="__yaz">Başka… (yazın)</option>`; })()}</select>
+        <input class="inp" id="kGorYaz" maxlength="24" placeholder="Görev adı" hidden style="margin-top:6px"></label>
       <div class="tam" id="kGunL"><div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:6px">Çalıştığı günler (temizlikte hafta sonu, çalışma listesinden gelir)</div>
         <div style="display:flex;gap:6px;flex-wrap:wrap">${[1,2,3,4,5,6,0].map(g=>`<label style="flex-direction:row;align-items:center;gap:4px;border:1px solid var(--line);border-radius:10px;padding:6px 9px;color:var(--ink)"><input type="checkbox" value="${g}" ${gunSec.includes(g)?"checked":""}>${GK[g]}</label>`).join("")}</div></div>
       <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="kAmir" ${k.amir?"checked":""}> Amir</label>
@@ -896,11 +903,13 @@ function kisiModal(key, on){
     </form>`);
   const gor = () => { const g = $("#kGrup").value; $("#kVardL").hidden = g!=="guvenlik"; $("#kGorL").hidden = g!=="guvenlik"; $("#kGunL").hidden = g==="guvenlik"; };
   $("#kGrup").onchange = gor; gor();
+  $("#kGor").onchange = () => { $("#kGorYaz").hidden = $("#kGor").value !== "__yaz"; if (!$("#kGorYaz").hidden) $("#kGorYaz").focus(); };
   $("#kForm").onsubmit = async e => { e.preventDefault();
     const ad = $("#kAd").value.trim(); if (!ad) return;
     const g = $("#kGrup").value;
     const yeni = {...k, ad, grup:g, amir:$("#kAmir").checked, aktif:true};
-    if (g==="guvenlik"){ yeni.vardiya = $("#kVard").value; const gr = $("#kGor").value.trim().toLocaleUpperCase("tr"); if (gr) yeni.gorev = gr; else delete yeni.gorev; delete yeni.gunler; delete yeni.duzen; }
+    if (key && k.ad && anahtar(k.ad) !== anahtar(ad)) yeni.eskiAd = [...new Set([...(k.eskiAd || []), k.ad])];   // ad düzeltildi: eski kayıtlar da bu kişiye sayılır
+    if (g==="guvenlik"){ yeni.vardiya = $("#kVard").value; const sv = $("#kGor").value, gr = sv === "__yaz" ? $("#kGorYaz").value.trim() : sv; if (gr) yeni.gorev = gr; else delete yeni.gorev; delete yeni.gunler; delete yeni.duzen; }
     else { yeni.gunler = [...$("#kGunL").querySelectorAll("input:checked")].map(i=>+i.value); yeni.duzen = g==="temizlik" ? "temizlik" : "hafta"; delete yeni.vardiya; }
     const id = key || anahtar(ad);
     const K = kisiler(); K[id] = {...yeni, sira: yeni.sira ?? Object.keys(K).length};
