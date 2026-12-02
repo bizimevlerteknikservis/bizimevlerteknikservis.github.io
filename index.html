@@ -1505,6 +1505,8 @@ const VARDIYA = [
   {ad:"3. Vardiya", kisiler:[["Nejdet Baydemir",1],["Yalçın Akyol"],["Berke Dursun Tuncer"],["Yusuf Nazlım"]]},
   {ad:"Joker", kisiler:[["Eray Polat"]]}
 ];
+/* Vardiya amiri: devriyeye destek olduğunda 21 nokta şartı aranmaz (Kontrol Merkezi'nde "Amir kontrolü") */
+const devAmirMi = k => !!k && (k.vardiya === "Güvenlik Amiri" || VARDIYA.some(v => v.kisiler.some(([ad, amir]) => amir && adSade(ad) === adSade(k.ad || ""))));
 const SORUN_HAZIR = ["Kapı açık bulundu","Lamba yanmıyor","Şüpheli kişi / araç","Hasar / kırık var","Su kaçağı","Tel örgü hasarlı"];
 const DURUM = {bekliyor:"Alındı", onaylandi:"İlgileniliyor", tamamlandi:"Tamamlandı", iptal:"İptal"};
 const GUN = ["Paz","Pzt","Sal","Çar","Per","Cum","Cmt"];
@@ -5518,7 +5520,7 @@ async function noktaOkut(n){
   S.view = "devriye"; render(); scrollTo(0,0);
   { const id = turId(ts); if (id && store.turYaz) store.turYaz(id, `${n.id}|${ts}`).catch(e => console.warn("tur yaz", e)); turSenk(true); }
   const konum = await konumAl();
-  const ok = await devKaydet({tip:"okutma", nokta:n.id, ad:n.ad, gorevli:d.kim.ad, vardiya:d.kim.vardiya, ts, not:"", ...(konum?{konum}:{})});
+  const ok = await devKaydet({tip:"okutma", nokta:n.id, ad:n.ad, gorevli:d.kim.ad, vardiya:d.kim.vardiya, ts, not:"", ...(konum?{konum}:{}), ...(devAmirMi(d.kim) ? {amir:true} : {})});
   if (ok !== true){ d.son.kuyrukta = ok === "bekliyor" ? "telefon" : true; render(); }
 }
 /* Telegram mesajı: internet yoksa telefonda bekler, gelince gönderilir */

@@ -1140,6 +1140,7 @@ function atlamalar(kayit){
   const kisi = {}; ok.forEach(k=>(kisi[k.gorevli] ||= []).push(k));
   const out = [];
   Object.values(kisi).forEach(liste=>{
+    if (amirMi(liste[0].gorevli, liste)) return;   // amir: atlanan nokta uyarısı yok
     // görevlinin okutmalarını turlara böl (arada ATLA_ARA_DK'dan uzun boşluk = yeni tur)
     const turlarK = turBol(liste, ok).map(t => t.liste);
     turlarK.forEach(tur=>{
@@ -1154,7 +1155,8 @@ function atlamalar(kayit){
         for (let s=1;s<adim;s++){
           const no = ((j-1 + yon*s + 21) % 21) + 1, id = "n" + String(no).padStart(2,"0");
           // yalnızca bu görevlinin BU turundaki okutmaları sayılır (önceki tur / başka görevli / gündüz testi saymaz)
-          if (!tur.some(x=>x.nokta===id && x.ts <= b.ts)) atlanan.push(id);
+          // ekip: aynı turda başka görevli (amir, danışma) o noktayı 40 dk içinde okuttuysa atlanmış sayılmaz
+          if (!tur.some(x=>x.nokta===id && x.ts <= b.ts) && !kayit.some(x=>x.nokta===id && x.gorevli!==b.gorevli && Math.abs(x.ts-b.ts) < 40*6e4)) atlanan.push(id);
         }
         if (atlanan.length) out.push({ts:b.ts, gorevli:b.gorevli, vardiya:b.vardiya, onceki:a.nokta, simdiki:b.nokta, atlanan, turSon, turBas,
           sonra:id=>tur.some(x=>x.nokta===id && x.ts > b.ts)});
@@ -1192,19 +1194,50 @@ function turlar(kayit){
     turBol(liste, ok).forEach(tb => {
       const L = tb.liste, ilk = N[L[0].nokta].no, t = {gorevli:tb.gorevli, vardiya:tb.vardiya, bas:tb.bas, son:tb.son, ilkNo:ilk, sonNo:N[L[L.length-1].nokta].no, set:new Set(L.map(k=>k.nokta)), yon:0};
       for (let i=1;i<L.length && !t.yon;i++){ const a = N[L[i-1].nokta].no, b = N[L[i].nokta].no; if (a !== b) t.yon = ((b - a + 21) % 21) <= 10 ? 1 : -1; }
-      t.elle = L.filter(k=>k.elle).length || undefined; out.push(t);
+      t.elle = L.filter(k=>k.elle).length || undefined; t.liste = L; out.push(t);
     });
   });
-  out.forEach(t=>{ t.sayi = t.set.size; t.eksik = NOKTA.filter(n=>!t.set.has(n.id)).map(n=>n.no); t.sureDk = Math.round((t.son - t.bas)/6e4);
+  ortakBirlestir(out);
+  out.forEach(t=>{ if (t.ortak) return; t.sayi = t.set.size; t.eksik = NOKTA.filter(n=>!t.set.has(n.id)).map(n=>n.no); t.sureDk = Math.round((t.son - t.bas)/6e4);
     const sonTur = !out.some(x => x.gorevli === t.gorevli && x.bas > t.bas), bos = Date.now() - t.son;
     t.devam = t.sayi < 21 && sonTur && bos < TUR_DEVAM_DK*6e4;            // görevli hâlâ turda
     t.tek = !t.devam && t.sayi === 1;                                     // tek okutma: tur başlamamış sayılır
     t.bekleyebilir = !t.devam && !t.tek && t.sayi < 21 && bos < 60*6e4;   // internetsiz telefondaki okutmalar sonradan gelebilir
     t.eksikTur = t.sayi < 21 && !t.devam && !t.tek;
-    t.durum = t.devam ? "Devam ediyor" : t.tek ? "Tek okutma" : t.sayi < 21 ? `Eksik (${21-t.sayi} nokta)` : t.sureDk < 25 ? "Çok hızlı" : t.sureDk > 55 ? "Uzun sürdü" : "Tam tur"; });
-  return out;
+    t.durum = t.devam ? "Devam ediyor" : t.tek ? "Tek okutma" : t.sayi < 21 ? `Eksik (${21-t.sayi} nokta)` : t.sureDk < 25 ? "Çok hızlı" : t.sureDk > 55 ? "Uzun sürdü" : "Tam tur";
+    // Vardiya amiri tek başına birkaç nokta okuttuysa (devriyeye destek / kontrol) 21 nokta şartı aranmaz
+    if (t.amir && t.sayi < 21 && !t.devam){ t.durum = "Amir kontrolü"; t.eksikTur = false; t.bekleyebilir = false; } });
+  return out.sort((a,b) => a.bas - b.bas);
 }
-const turRenk = t => t.durum === "Tam tur" || t.durum === "Ortak tam tur" || t.durum === "Devretti" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
+/* Az kişiyle çalışılan gecelerde (amir, danışma devriyeye destek olunca) turu birden fazla kişi paylaşır:
+   zaman olarak art arda / iç içe gelen, noktaları çakışmayan parçalar tek "ortak tur" sayılır ve 21 nokta birlikte aranır. */
+const AMIR_AD = ["Rüstem Eryüksel","Yakup Erol","Nejdet Baydemir"];
+const amirMi = (ad, L) => (L || []).some(k => k.amir) || AMIR_AD.some(x => x.toLocaleLowerCase("tr") === String(ad||"").trim().toLocaleLowerCase("tr"));
+const ORTAK_ARA_DK = 12;
+function ortakBirlestir(out){
+  out.forEach(t => { t.amir = amirMi(t.gorevli, t.liste); });
+  const sira = out.slice().sort((a,b) => a.bas - b.bas), G = [];
+  sira.forEach(t => {
+    const g = G[G.length-1], ortakNokta = g ? [...t.set].filter(x => g.set.has(x)).length : 99;
+    const baska = g && (g.ekip.some(a => a !== t.gorevli));
+    if (g && g.set.size < 21 && t.bas <= g.son + ORTAK_ARA_DK*6e4 && ortakNokta <= 2 && baska){ g.parca.push(t); t.set.forEach(x => g.set.add(x)); g.son = Math.max(g.son, t.son); if (!g.ekip.includes(t.gorevli)) g.ekip.push(t.gorevli); }
+    else G.push({parca:[t], set:new Set(t.set), bas:t.bas, son:t.son, ekip:[t.gorevli]});
+  });
+  // tek başına kalan, ama sonradan başka biri eklenebilecek gruplar: bir kişilik grup birleşmez
+  G.filter(g => g.ekip.length > 1).forEach(g => {
+    g.parca.forEach(p => { const i = out.indexOf(p); if (i >= 0) out.splice(i, 1); });
+    const liste = g.parca.flatMap(p => p.liste || []).sort((a,b) => a.ts - b.ts);
+    const sayi = g.set.size, bos = Date.now() - g.son, devam = sayi < 21 && bos < TUR_DEVAM_DK*6e4;
+    const t = {ortak:true, ekip:g.ekip, gorevli:g.ekip.join(" + "), vardiya:g.parca[0].vardiya, bas:g.bas, son:g.son, set:g.set, liste, sayi,
+      eksik:NOKTA.filter(n => !g.set.has(n.id)).map(n => n.no), sureDk:Math.round((g.son - g.bas)/6e4), devam, tek:false,
+      bekleyebilir:!devam && sayi < 21 && bos < 60*6e4, eksikTur:false, elle:liste.filter(k => k.elle).length || undefined,
+      ilkNo:g.parca[0].ilkNo, sonNo:g.parca[g.parca.length-1].sonNo};
+    t.durum = devam ? "Devam ediyor" : sayi >= 21 ? "Ortak tam tur" : `Ortak · eksik ${21 - sayi}`;
+    out.push(t);
+  });
+}
+const turKim = t => t.ekip ? t.ekip.map(kisaAd).join(" + ") : kisaAd(t.gorevli) + (t.amir ? " (amir)" : "");
+const turRenk = t => t.durum === "Tam tur" || t.durum === "Ortak tam tur" || t.durum === "Devretti" || t.durum === "Amir kontrolü" ? "var(--ok)" : t.tek ? "var(--muted)" : t.devam ? "var(--accent)" : "var(--warn)";
 /* Gecikme: okutma telefonda bekleyip sunucuya geç geldiyse (sts = sunucu saati) */
 const GEC_DK = 5;
 const stsMs = k => k.sts ? (k.sts.toMillis ? k.sts.toMillis() : +k.sts) : 0;
@@ -1215,7 +1248,9 @@ function gecikme(t){
 }
 function turAlt(t){
   if (t.tek) return `1 nokta (${t.ilkNo}. nokta) · tur başlamadı` + (Date.now() - t.son < 60*6e4 ? `<span style="display:block;margin-top:3px;color:var(--muted)">Telefon internetsiz kaldıysa diğer okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "");
-  if (t.devam) return `${t.sayi}/21 nokta · ${t.sureDk} dk · görevli turda` + gecikme(t);
+  if (t.durum === "Amir kontrolü") return `${t.sayi} nokta kontrol etti · ${t.sureDk} dk · amire 21 nokta şartı yok` + gecikme(t);
+  if (t.ortak && !t.devam) return `${t.sayi}/21 nokta · ${t.sureDk} dk · ${t.ekip.length} kişi birlikte${t.eksik.length && t.sayi < 21 ? ` · eksik: ${t.eksik.join(", ")}` : ""}` + gecikme(t);
+  if (t.devam) return `${t.sayi}/21 nokta · ${t.sureDk} dk · ${t.ortak ? "ekip turda" : "görevli turda"}` + gecikme(t);
   return `${t.sayi}/21 nokta · ${t.sureDk} dk${t.eksik.length && t.eksik.length<21 && t.durum !== "Devretti" && t.durum !== "Ortak tam tur" ? ` · eksik: ${t.eksik.join(", ")}` : ""}${t.elle ? ` · ${t.elle} nokta elle sayıldı (QR okunamadı)` : ""}`
     + (t.bekleyebilir && !t.devretti ? `<span style="display:block;margin-top:3px;color:var(--warn)">Telefon internetsiz kaldıysa okutmalar sonradan gelir; liste kendiliğinden güncellenir.</span>` : "") + gecikme(t);
 }
@@ -1267,15 +1302,15 @@ function devriyePanel(){
     if (devriyeSaati()){
       const sonOk = DEV.kayit.filter(k=>k.tip!=="sorun").reduce((m,k)=>Math.max(m,k.ts),0);
       const bekle = Math.round((Date.now() - Math.max(sonOk, gb)) / 6e4);
-      if (gt.length) ek += `<div class="card"><h2>🔁 Bu gecenin turları</h2>${gt.length ? `<div class="rows">${gt.map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(kisaAd(t.gorevli))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}<p class="note">Her satır bir görevlinin bir turu. Kırmızı noktalar yalnızca devam eden turda görünür.</p></div>`;
+      if (gt.length) ek += `<div class="card"><h2>🔁 Bu gecenin turları</h2>${gt.length ? `<div class="rows">${gt.map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(turKim(t))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}<p class="note">Her satır bir görevlinin bir turu. Kırmızı noktalar yalnızca devam eden turda görünür.</p></div>`;
       if (bekle >= 30) ek += `<div class="card" style="border-color:var(--bad)"><h2 style="color:var(--bad)">⏰ Devriye bekleniyor</h2><p class="note" style="font-size:14px;color:var(--ink)">${sonOk >= gb ? `Son okutmanın üzerinden <b>${bekle} dk</b> geçti.` : `Gece devriyesi başladı (21:00), henüz okutma yok.`} Her tur 40 dk, aralar 15 dk.</p></div>`;
     } else {
-      ek += `<div class="card"><h2>🌙 Devriye saati dışında</h2><p class="note" style="font-size:14px">Devriye 21:00–07:00 arası. Dün gecenin turları aşağıda; harita yalnız devam eden turu gösterir.</p>${gt.length ? `<div class="rows">${gt.map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(kisaAd(t.gorevli))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}</div>`;
+      ek += `<div class="card"><h2>🌙 Devriye saati dışında</h2><p class="note" style="font-size:14px">Devriye 21:00–07:00 arası. Dün gecenin turları aşağıda; harita yalnız devam eden turu gösterir.</p>${gt.length ? `<div class="rows">${gt.map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(turKim(t))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}</div>`;
     }
     const kisiler = {};
     DEV.kayit.filter(k=>k.ts >= Date.now()-3*36e5).forEach(k=>{ const g = kisiler[k.gorevli] ||= {ad:k.gorevli, vardiya:k.vardiya, n:0, son:null}; g.n++; if (!g.son || k.ts>g.son.ts) g.son = k; });
     const liste = Object.values(kisiler).sort((a,b)=>b.son.ts-a.son.ts);
-    const aktifTur = {}; turlar(DEV.kayit).forEach(t=>{ aktifTur[t.gorevli] = t; });
+    const aktifTur = {}; turlar(DEV.kayit).forEach(t=>{ (t.ekip || [t.gorevli]).forEach(a => aktifTur[a] = t); });
     gorev = liste.length ? liste.map(g=>`<div class="row"><div><b>${esc(g.ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">Son: ${esc(N[g.son.nokta]?.no+". "+(N[g.son.nokta]?.ad||""))}${aktifTur[g.ad] ? ` · Tur: ${aktifTur[g.ad].sayi}/21 nokta, ${aktifTur[g.ad].sureDk} dk` : ""}</small></div><em>${saat(new Date(g.son.ts))}</em></div>`).join("")
       : `<div class="row"><b>Son 3 saatte okutma yok</b><em>—</em></div>`;
     const atl = Object.entries(ATLA).sort((x,y)=>y[1].ts-x[1].ts);
@@ -1521,7 +1556,8 @@ function bosluklar(kayit){
   const g0 = geceBasi(), ok = kayit.filter(k => k.tip !== "sorun" && N[k.nokta] && k.ts >= g0).sort((a,b) => a.ts - b.ts), out = [];
   const T = turlar(kayit), kisi = {}; ok.forEach(k => (kisi[k.gorevli] ||= []).push(k));
   Object.entries(kisi).forEach(([ad, L]) => {
-    const onceki = ts => T.filter(t => t.gorevli === ad && t.son <= ts).sort((a,b) => b.son - a.son)[0];
+    if (amirMi(ad, L)) return;   // amir devriye görevlisi değil: okutma boşluğu uyarısı verilmez
+    const onceki = ts => T.filter(t => (t.ekip || [t.gorevli]).includes(ad) && t.son <= ts).sort((a,b) => b.son - a.son)[0];
     const ekle = (bas, bit, canli) => { const dk = Math.round((bit - bas) / 6e4), t = onceki(bas);
       const hizli = t && !t.tek && t.durum === "Çok hızlı";
       out.push({ad, bas, bit, dk, canli, hizli, neden: `${canli ? `Son okutma ${saat(new Date(bas))} · <b>${dk} dk</b>'dır okutma yok` : `${saat(new Date(bas))} – ${saat(new Date(bit))} arası <b>${dk} dk</b> okutma yok`}${hizli ? ` · öncesindeki tur <b>${t.sureDk} dk</b>'da bitti (çok hızlı)` : ""}`}); };
