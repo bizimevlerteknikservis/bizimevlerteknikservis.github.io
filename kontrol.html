@@ -942,7 +942,14 @@ const HS_SAHA = [["halisaha","⚽","Halı saha","18:00-23:00","17:30-23:30"],["t
 const HS = { veri:null, log:[], hazir:false, yaz:null, bekle:0, sure:0, prgAc:false, tum:{}, eski:false,
   saha:(() => { try { return localStorage.getItem("bz1-saha") || "halisaha"; } catch(e){ return "halisaha"; } })() };
 const hsSahaBil = id => HS_SAHA.find(x => x[0]===id) || HS_SAHA[0];
-function hsSec(){ const t = HS.tum[HS.saha]; HS.veri = t ? t.veri : null; HS.log = t ? t.log : []; }
+function hsSec(){ const t = HS.tum[HS.saha]; HS.veri = t ? t.veri : null; HS.log = t ? t.log : []; hs3d(); }
+/* 3D modelde projektörler: kartın gerçek durumuna göre (kart hiç bağlanmadıysa kapalı) */
+function hs3d(){
+  if (!LIVE.on && !HS.hazir) hsDemoKur();
+  const f = document.getElementById("g3model"), M = f && f.contentWindow && f.contentWindow.M3h; if (!M || !M.saha) return;
+  for (const [id] of HS_SAHA){ const t = HS.tum[id], d = t && t.veri && t.veri.durum; try { M.saha(id, !!(d && d.son && d.acik)); } catch(e){} }
+}
+window.hs3d = hs3d;
 function hsDemoKur(){
   if (HS.hazir || LIVE.on) return; HS.hazir = true;
   const t = Date.now();
@@ -1048,7 +1055,8 @@ async function hsCanli(auth){
   HS.yaz = (yol, v) => yol === "istek" ? istek(v.acik ? "ac" : "kapat", {sure: v.bitis ? Math.round((v.bitis - Date.now())/36e5) : 0}).then(() => [1500,4000].forEach(ms => setTimeout(oku, ms)))
                                        : istek("program", {program: v});
   const oku = () => istek("durum", {saha:"hepsi"}).catch(e => console.warn("saha", e.message));
-  oku(); setInterval(() => { if (MODE === "tesis" && document.visibilityState === "visible") oku(); }, 15000);
+  let hsTik = 0;   // Tesis modunda 15 sn'de bir; diğer modlarda dakikada bir (3D modeldeki projektörler için)
+  oku(); setInterval(() => { hsTik++; if (document.visibilityState === "visible" && (MODE === "tesis" || hsTik % 4 === 0)) oku(); }, 15000);
 }
 function tesisPanel(){
   if (MODE!=="tesis") return;
@@ -2271,7 +2279,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=11");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=12");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
