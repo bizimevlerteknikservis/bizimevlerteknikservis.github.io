@@ -373,6 +373,8 @@ const fotoPx=(x,w,h)=>{const q=new THREE.Vector3().addScaledVector(rt,x).addScal
 const ANK=[];KULE.forEach((k,ki)=>{if(Math.max(k.W,k.D)<=35)ANK.push({ki,x:k.x,w:k.w});else if(k.D>k.W)ANK.push({ki,x:k.x,w:k.w-k.D/4},{ki,x:k.x,w:k.w+k.D/4});else ANK.push({ki,x:k.x-k.W/4,w:k.w},{ki,x:k.x+k.W/4,w:k.w})});
 ANK.forEach(a=>a.px=fotoPx(a.x,a.w,TH));
 let BLOK={},ET={},DURUM={},sonKonum='';
+/* Kapı etiketleri: blok etiketlerinden ayrı katmanda (onlar yenilenince silinmesin); turda ve her açıda uzaktan görünür, tıklayınca kapıya yakınlaşır */
+const KET=(()=>{const k=document.createElement('div');k.id='ketk';document.body.append(k);return KAPILAR.map((K,i)=>{const d=document.createElement('div');d.className='et kapi';d.innerHTML='<b>🛡️ Giriş '+(i+1)+'</b>';d.title='Site girişi · güvenlik kulübesi';d.onclick=()=>{try{M3h.kapi(i)}catch(e){}};k.append(d);return{d,p:V(K.gx,15,K.gw)}})})();
 const etk=$('etk'),ust=(f,...a)=>{try{if(parent!==window&&parent[f])parent[f](...a)}catch(e){}};
 function ata(konum){const P=[];for(const id in konum){const c=konum[id];if(c)ANK.forEach((a,ai)=>P.push([Math.hypot(a.px[0]-c[0],a.px[1]-c[1]),id,ai]))}
  P.sort((p,q)=>p[0]-q[0]);const kul=new Set(),o={};for(const[,id,ai]of P){if(o[id]!=null||kul.has(ai))continue;o[id]=ai;kul.add(ai)}BLOK=o;
@@ -465,6 +467,7 @@ renderer.setAnimationLoop(()=>{
  sky.position.copy(camera.position);
  renderer.render(scene,camera);
  for(const k in IS){const o=IS[k];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,${o.k=='ust'?'-100%':o.k=='alt'?'3px':'-50%'})`}
+ for(const o of KET){tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
  for(const id in ET){const o=ET[id];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
 });
 {const d=new Date(),t=Math.min(21.5,Math.max(7,d.getHours()+d.getMinutes()/60));saat.value=t;setTime(t)}try{const ph=parent.document.documentElement,tvK=()=>document.body.classList.toggle('tv',ph.classList.contains('tvb'));tvK();new MutationObserver(tvK).observe(ph,{attributes:true,attributeFilter:['class']})}catch(e){}
