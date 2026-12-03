@@ -216,6 +216,56 @@ html.harita-tam:has(#tvAkis) .mapwrap{height:calc(100vh - 80px);height:calc(100d
 
 /* Sağ panel */
 .side-panel{display:grid;gap:14px;align-content:start;min-width:0}
+/* Haritanın altındaki istatistik paneli */
+.solkol{display:grid;gap:14px;align-content:start;min-width:0}
+.altpano{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px 20px;display:grid;gap:16px;min-width:0;zoom:var(--pz,1)}
+html.gomulu .altpano,html.harita-tam .altpano{display:none}
+.ap-bas{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ap-bas h2{margin:0;font:700 13px/1.2 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ap-bas span{font-size:13px;color:var(--muted)}
+.ap-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.ap-k{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.ap-k strong{display:block;font:800 30px/1 var(--display);letter-spacing:-.02em}.ap-k strong small{font-size:.5em;color:var(--muted);font-weight:700}
+.ap-k span{display:block;margin-top:6px;font-size:13px;color:var(--muted)}
+.ap-zc{display:grid;gap:7px}
+.ap-zc-eksen,.ap-zc-s{display:grid;grid-template-columns:118px minmax(0,1fr);gap:10px;align-items:center}
+.ap-zc-eksen>div{position:relative;height:16px}.ap-zc-eksen i{position:absolute;top:0;transform:translateX(-50%);font:600 11.5px/1 var(--body);font-style:normal;color:var(--muted)}
+.ap-zc-eksen i:first-child{transform:none}.ap-zc-eksen i:last-child{transform:translateX(-100%)}
+.ap-zc-ad{font:700 13.5px/1.15 var(--display);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ap-zc-ad em{font:600 10.5px var(--body);font-style:normal;color:var(--accent);margin-left:3px}
+.ap-zc-ad small{display:block;font:600 11.5px var(--body);color:var(--muted);margin-top:2px}
+.ap-zc-iz{position:relative;height:30px;background:var(--panel-2);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.ap-zc-iz>b{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+.ap-zc-iz>i{position:absolute;top:4px;bottom:4px;border-radius:6px;display:flex;align-items:center;justify-content:center;min-width:5px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ap-zc-iz>i.devam{animation:apnabiz 1.6s ease-in-out infinite}@keyframes apnabiz{50%{opacity:.55}}
+.ap-zc-iz>i u{text-decoration:none;font:800 11.5px/1 var(--body);color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+.ap-zc-iz>s{position:absolute;top:0;bottom:0;width:2px;background:var(--bad);text-decoration:none}
+.ap-zc-lej{display:flex;flex-wrap:wrap;gap:6px 16px;padding-left:128px;font-size:12px;color:var(--muted)}
+.ap-zc-lej i{display:inline-block;width:14px;height:8px;border-radius:3px;margin-right:6px;vertical-align:middle}.ap-zc-lej i.cizgi{width:2px;height:12px;background:var(--bad)}
+.ap-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.ap-3.ap-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ap-blok{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px;min-width:0}
+.ap-blok h3{margin:0 0 12px;font:700 14px/1.2 var(--display);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.ap-blok h3 small{font:600 12px var(--body);color:var(--muted)}
+.ap-lj{display:inline-block;width:9px;height:9px;border-radius:2px;margin:0 4px 0 8px;vertical-align:-1px}
+.ap-vb{display:flex;align-items:flex-end;gap:5px;height:150px}
+.ap-vb>div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.ap-vb>div>b{font:700 11.5px var(--body);color:var(--muted);min-height:15px}
+.ap-vb>div>i{display:block;width:100%;max-width:30px;background:var(--accent);border-radius:5px 5px 2px 2px;min-height:2px;opacity:.85}
+.ap-vb>div.su>i{opacity:1;box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 35%,transparent)}.ap-vb>div.gel>i{opacity:.15}
+.ap-vb>div>span{font:600 11px var(--body);color:var(--muted);margin-top:5px}
+.ap-vb2>div>em{display:flex;align-items:flex-end;gap:2px;width:100%;max-width:34px;height:calc(100% - 38px)}.ap-vb2>div>em>i{flex:1;border-radius:4px 4px 1px 1px;min-height:2px}
+.ap-vb2>div.su>span{color:var(--ink);font-weight:800}
+.ap-hb{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) auto;gap:4px 10px;align-items:center;margin-bottom:9px;font-size:13px}
+.ap-hb-e{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-hb-i{height:9px;background:var(--line);border-radius:5px;overflow:hidden}.ap-hb-i i{display:block;height:100%;border-radius:5px}
+.ap-hb>b{font:800 14px var(--display);min-width:18px;text-align:right}.ap-hb>small{grid-column:3;display:none}
+.ap-kr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;gap:10px;align-items:center;margin-bottom:10px;font-size:13px}
+.ap-kr-ad{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ap-kr-i{height:9px;background:color-mix(in srgb,var(--warn) 45%,transparent);border-radius:5px;overflow:hidden}.ap-kr-i i{display:block;height:100%;background:var(--ok)}
+.ap-kr b{font:800 14px var(--display)}.ap-kr small{color:var(--muted);white-space:nowrap;min-width:62px;text-align:right}
+.ap-bos{margin:0;font-size:13.5px}
+.ghostbtn{background:var(--panel-2)!important;color:var(--ink)!important;border:1px solid var(--line)!important;padding:9px!important;font-size:13.5px!important}
+@media (max-width:1250px){.ap-3{grid-template-columns:minmax(0,1fr)}.ap-3.ap-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.ap-kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.ap-3.ap-2{grid-template-columns:minmax(0,1fr)}.ap-zc-eksen,.ap-zc-s{grid-template-columns:82px minmax(0,1fr)}.ap-zc-lej{padding-left:0}.altpano{padding:14px}}
+
 .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;transition:background .6s,border-color .6s;min-width:0}
 .card h2{margin:0 0 12px;font:700 13px/1.2 var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -438,6 +488,7 @@ window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
   <div class="tserit" id="tesisSerit" hidden></div>
 
   <div class="main">
+    <div class="solkol">
     <section class="mapwrap" aria-label="Site haritası">
       <div class="maphead"><b id="mapTitle">Arıza haritası</b><span id="mapSub">Bizimevler 1 · kuşbakışı</span><div class="mh-sag"><button class="editbtn g3btn" id="g3Btn" aria-pressed="false" hidden title="2D / 3D görünüm">🧊 3D</button><button class="editbtn" id="edit" aria-pressed="false">Yerleri düzenle</button><button class="editbtn" id="haritaTam" aria-pressed="false" title="Haritayı tam ekran yap (TV)">⛶ Tam ekran</button></div></div>
       <div class="editbar" id="editBar" hidden>
@@ -452,6 +503,8 @@ window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
       <div class="legend" id="legend"></div>
       <div class="ticker hide" id="ticker"></div>
     </section>
+    <section class="altpano" id="altPano" hidden aria-label="İstatistikler"></section>
+    </div>
     <aside class="side-panel" id="panel"></aside>
   </div>
 </div>
@@ -1348,10 +1401,10 @@ function devriyePanel(){
     if (devriyeSaati()){
       const sonOk = DEV.kayit.filter(k=>k.tip!=="sorun").reduce((m,k)=>Math.max(m,k.ts),0);
       const bekle = Math.round((Date.now() - Math.max(sonOk, gb)) / 6e4);
-      if (gt.length) ek += `<div class="card"><h2>🔁 Bu gecenin turları</h2>${gt.length ? `<div class="rows">${gt.map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(turKim(t))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}<p class="note">Her satır bir görevlinin bir turu. Kırmızı noktalar yalnızca devam eden turda görünür.</p></div>`;
+      if (gt.length) ek += `<div class="card"><h2>🔁 Bu gecenin turları</h2>${gt.length ? `<div class="rows">${turGoster(gt).map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(turKim(t))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}${turTumBtn(gt)}<p class="note">Her satır bir görevlinin bir turu. Kırmızı noktalar yalnızca devam eden turda görünür.</p></div>`;
       if (bekle >= 30) ek += `<div class="card" style="border-color:var(--bad)"><h2 style="color:var(--bad)">⏰ Devriye bekleniyor</h2><p class="note" style="font-size:14px;color:var(--ink)">${sonOk >= gb ? `Son okutmanın üzerinden <b>${bekle} dk</b> geçti.` : `Gece devriyesi başladı (21:00), henüz okutma yok.`} Her tur 40 dk, aralar 15 dk.</p></div>`;
     } else {
-      ek += `<div class="card"><h2>🌙 Devriye saati dışında</h2><p class="note" style="font-size:14px">Devriye 21:00–07:00 arası. Dün gecenin turları aşağıda; harita yalnız devam eden turu gösterir.</p>${gt.length ? `<div class="rows">${gt.map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(turKim(t))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}</div>`;
+      ek += `<div class="card"><h2>🌙 Devriye saati dışında</h2><p class="note" style="font-size:14px">Devriye 21:00–07:00 arası. Dün gecenin turları aşağıda; harita yalnız devam eden turu gösterir.</p>${gt.length ? `<div class="rows">${turGoster(gt).map(t=>`<div class="row"><div><b>${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${esc(turKim(t))}</b><small style="display:block;color:var(--muted);font-size:12.5px">${turAlt(t)}</small>${window.TEKNIK && t.eksikTur ? `<button class="act" style="margin-top:6px;padding:6px 12px;font-size:13px" data-tamsay="${esc(t.gorevli)}|${t.bas}">✔ Elle okutuldu say</button>` : ""}</div><em style="color:${turRenk(t)}">${t.durum}</em></div>`).join("")}</div>` : ""}${turTumBtn(gt)}</div>`;
     }
     const kisiler = {};
     DEV.kayit.filter(k=>k.ts >= Date.now()-3*36e5).forEach(k=>{ const g = kisiler[k.gorevli] ||= {ad:k.gorevli, vardiya:k.vardiya, n:0, son:null}; g.n++; if (!g.son || k.ts>g.son.ts) g.son = k; });
@@ -1393,6 +1446,106 @@ function devriyePanel(){
   $("#raporBtn").onclick = raporIndir;
   $("#raporDonem").onchange = e => { RAPOR_SEC = e.target.value; };
 }
+/* ============ Alt istatistik paneli (haritanın altı) ============
+   Sağ panel uzayınca sol taraf boş kalmasın: devriyede gece zaman çizelgesi + saat saat okutma + eksik noktalar + görevli karnesi,
+   arızada son 30 gün (günlük gelen/çözülen, kategori, blok). Tesis ve afet modunda gizli. */
+let TURTUM = false, ALTPANO_SON = "";
+const turGoster = gt => TURTUM || gt.length <= 6 ? gt : gt.slice(-6);
+const turTumBtn = gt => gt.length > 6 ? `<button class="act ghostbtn" data-turtum style="margin-top:10px">${TURTUM ? "Son 6 turu göster" : `Tüm turları göster (${gt.length})`}</button>` : "";
+const apBar = (deger, max, renk, etiket, alt) => `<div class="ap-hb"><span class="ap-hb-e" title="${esc(etiket)}">${esc(etiket)}</span><span class="ap-hb-i"><i style="width:${max ? Math.max(3, deger / max * 100) : 0}%;background:${renk}"></i></span><b>${deger}</b>${alt ? `<small>${alt}</small>` : ""}</div>`;
+const apKpi = (deger, etiket, renk) => `<div class="ap-k"><strong${renk ? ` style="color:${renk}"` : ""}>${deger}</strong><span>${etiket}</span></div>`;
+const apDk = dk => dk >= 60 ? `${Math.floor(dk / 60)} sa ${dk % 60} dk` : `${dk} dk`;
+function apDemoTurlar(gb){
+  const G = ["Tayfun Ö.", "Erkan B.", "Ali V."], out = [], son = devriyeSaati() ? Date.now() : gb + TUR.saat * 36e5;
+  for (let i = 0; i < 11; i++){
+    const bas = gb + i * 55 * 6e4 + ((i * 7) % 5) * 6e4, sure = 31 + ((i * 13) % 12), eksikMi = i % 4 === 1;
+    if (bas > son) break;
+    const bit = Math.min(son, bas + sure * 6e4), devam = bit === son && devriyeSaati();
+    const eksik = eksikMi && !devam ? [[13], [17], [13], [18]][i % 4] : [];
+    out.push({gorevli:G[i % 3], bas, son:bit, sayi:devam ? Math.round(21 * (bit - bas) / (sure * 6e4)) : 21 - eksik.length, eksik, sureDk:Math.round((bit - bas) / 6e4), devam, durum:devam ? "Devam ediyor" : eksik.length ? `Eksik (${eksik.length} nokta)` : "Tam tur", amir:false});
+  }
+  [[1.7, 11, 29], [4.2, 14, 47], [7, 5, 5]].forEach(([sa, n, dk]) => { const bas = gb + sa * 36e5; if (bas + dk * 6e4 <= son) out.push({gorevli:"Rüstem E.", bas, son:bas + dk * 6e4, sayi:n, eksik:[], sureDk:dk, durum:"Amir kontrolü", amir:true}); });
+  return out.sort((a, b) => a.bas - b.bas);
+}
+function altPanoDevriye(){
+  const gb = geceBasi(), ge = gb + TUR.saat * 36e5, simdi = Date.now(), canli = devriyeSaati();
+  const T = LIVE.on ? turlar(DEV.kayit).filter(t => t.bas >= gb && t.bas < ge && !t.tek) : apDemoTurlar(gb);
+  const K = LIVE.on ? DEV.kayit.filter(k => k.tip !== "sorun" && N[k.nokta] && k.ts >= gb && k.ts < ge)
+                    : T.flatMap(t => Array.from({length:t.sayi}, (_, j) => ({ts:t.bas + (t.son - t.bas) * j / Math.max(1, t.sayi - 1), gorevli:t.gorevli})));
+  const devr = T.filter(t => !t.amir), biten = devr.filter(t => !t.devam), tam = biten.filter(t => t.sayi === 21);
+  const ortSure = tam.length ? Math.round(tam.reduce((s, t) => s + t.sureDk, 0) / tam.length) : 0;
+  const amirN = T.filter(t => t.amir).length;
+  const baslik = `${canli ? "Bu gece" : "Dün gece"} · ${new Date(gb).toLocaleDateString("tr-TR", {day:"numeric", month:"long"})} 21:00 – 07:00${LIVE.on ? "" : " · örnek veri"}`;
+  if (!T.length) return `<div class="ap-bas"><h2>🌙 Gece devriyesi</h2><span>${baslik}</span></div><p class="note">Bu gece için henüz tur yok. İlk okutmayla zaman çizelgesi burada dolmaya başlar.</p>`;
+  /* zaman çizelgesi: her görevli bir satır, her tur bir çubuk */
+  const kisiler = [...new Set(T.map(t => t.gorevli))].sort((a, b) => (T.find(t => t.gorevli === a).amir - T.find(t => t.gorevli === b).amir) || a.localeCompare(b, "tr"));
+  const yuz = ts => Math.max(0, Math.min(100, (ts - gb) / (ge - gb) * 100));
+  const saatler = Array.from({length:TUR.saat + 1}, (_, i) => (TUR.bas + i) % 24);
+  const simdiX = canli ? yuz(simdi) : null;
+  const zc = `<div class="ap-zc">
+    <div class="ap-zc-eksen"><span></span><div>${saatler.map((h, i) => `<i style="left:${i / TUR.saat * 100}%">${pad(h)}</i>`).join("")}</div></div>
+    ${kisiler.map(ad => { const L = T.filter(t => t.gorevli === ad), amir = L[0].amir, tN = L.filter(t => t.sayi === 21 && !t.amir).length;
+      return `<div class="ap-zc-s"><span class="ap-zc-ad">${esc(kisaAd(ad))}${amir ? ` <em>amir</em>` : ""}<small>${amir ? `${L.length} kontrol` : `${tN}/${L.filter(t => !t.devam).length} tam`}</small></span>
+        <div class="ap-zc-iz">${saatler.slice(1, -1).map((_, i) => `<b style="left:${(i + 1) / TUR.saat * 100}%"></b>`).join("")}
+          ${L.map(t => `<i class="${t.devam ? "devam" : ""}" style="left:${yuz(t.bas)}%;width:${Math.max(.8, yuz(t.son) - yuz(t.bas))}%;background:${amir ? "var(--accent)" : turRenk(t)}" title="${esc(kisaAd(ad))} · ${saat(new Date(t.bas))}–${saat(new Date(t.son))} · ${t.sayi}/21 nokta · ${t.sureDk} dk · ${esc(t.durum)}">${(yuz(t.son) - yuz(t.bas)) > 4.5 ? `<u>${t.amir ? t.sayi : t.sayi === 21 ? "✓" : t.sayi}</u>` : ""}</i>`).join("")}
+          ${simdiX !== null ? `<s style="left:${simdiX}%"></s>` : ""}</div></div>`; }).join("")}
+    <div class="ap-zc-lej"><span><i style="background:var(--ok)"></i>Tam tur</span><span><i style="background:var(--warn)"></i>Eksik / hızlı / uzun</span><span><i style="background:var(--accent)"></i>Amir kontrolü · devam eden</span>${canli ? `<span><i class="cizgi"></i>Şu an</span>` : ""}</div>
+  </div>`;
+  /* saat saat okutma */
+  const kova = Array(TUR.saat).fill(0); K.forEach(k => { const i = Math.floor((k.ts - gb) / 36e5); if (i >= 0 && i < TUR.saat) kova[i]++; });
+  const kMax = Math.max(1, ...kova), suanI = canli ? Math.floor((simdi - gb) / 36e5) : -1;
+  const saatGraf = `<div class="ap-vb">${kova.map((n, i) => `<div class="${i === suanI ? "su" : ""}${i > suanI && canli ? " gel" : ""}"><b>${n || ""}</b><i style="height:${n / kMax * 100}%"></i><span>${pad((TUR.bas + i) % 24)}</span></div>`).join("")}</div>`;
+  /* en çok eksik kalan noktalar */
+  const ek = {}; biten.forEach(t => (t.eksik || []).forEach(no => ek[no] = (ek[no] || 0) + 1));
+  const ekL = Object.entries(ek).sort((a, b) => b[1] - a[1]).slice(0, 5), ekMax = ekL.length ? ekL[0][1] : 1;
+  const nAd = no => { const n = NOKTA.find(x => x.no === +no); return n ? `${n.no}. ${n.ad}` : `${no}. nokta`; };
+  const eksikGraf = ekL.length ? ekL.map(([no, n]) => apBar(n, ekMax, "var(--warn)", nAd(no), "tur")).join("") : `<p class="note ap-bos">✓ Bu gece hiç nokta eksik kalmadı.</p>`;
+  /* görevli karnesi */
+  const kar = kisiler.filter(ad => !T.find(t => t.gorevli === ad).amir).map(ad => { const L = biten.filter(t => t.gorevli === ad), tm = L.filter(t => t.sayi === 21);
+    return {ad, n:L.length, tam:tm.length, ort:tm.length ? Math.round(tm.reduce((s, t) => s + t.sureDk, 0) / tm.length) : 0}; });
+  const karne = kar.length ? kar.map(k => `<div class="ap-kr"><span class="ap-kr-ad">${esc(kisaAd(k.ad))}</span><span class="ap-kr-i"><i style="width:${k.n ? k.tam / k.n * 100 : 0}%"></i></span><b>${k.tam}/${k.n}</b><small>${k.ort ? `ort. ${k.ort} dk` : "—"}</small></div>`).join("") : `<p class="note ap-bos">Henüz biten tur yok.</p>`;
+  return `<div class="ap-bas"><h2>🌙 Gece devriyesi</h2><span>${baslik}</span></div>
+    <div class="ap-kpi">${apKpi(`${tam.length}<small>/${biten.length}</small>`, "Tam tur", tam.length === biten.length ? "var(--ok)" : "var(--warn)")}${apKpi(ortSure ? `${ortSure}<small> dk</small>` : "—", "Ortalama tam tur")}${apKpi(K.length, "Okutma")}${apKpi(amirN, "Amir kontrolü", "var(--accent)")}</div>
+    ${zc}
+    <div class="ap-3">
+      <div class="ap-blok"><h3>Saat saat okutma</h3>${saatGraf}</div>
+      <div class="ap-blok"><h3>En çok eksik kalan noktalar</h3>${eksikGraf}</div>
+      <div class="ap-blok"><h3>Görevli karnesi <small>tam tur / biten</small></h3>${karne}</div>
+    </div>`;
+}
+function altPanoAriza(){
+  const L = ARZ.list.filter(a => !a.is), simdi = Date.now();
+  const gun = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const bugun = gun(simdi), G = Array.from({length:14}, (_, i) => bugun - (13 - i) * 864e5);
+  const gelen = G.map(g => L.filter(a => gun(a.t) === g).length), coz = G.map(g => L.filter(a => a.bitis && gun(a.bitis) === g).length);
+  const gMax = Math.max(1, ...gelen, ...coz);
+  const bit = L.filter(a => a.s === "bitti" && a.bitis), ort = bit.length ? Math.round(bit.reduce((s, a) => s + Math.max(1, (a.bitis - a.t) / 6e4), 0) / bit.length) : 0;
+  const katAd = a => a.c ? (PKAT_AD[a.c] || "Diğer") : String(a.k || "Diğer").replace(/^🧰 İş · /, "").split(":")[0];
+  const say = f => { const m = {}; L.forEach(a => { const k = f(a); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 6); };
+  const kat = say(katAd), blk = say(a => a.b ? `${a.b} Blok` : (a.alan || "Ortak alan"));
+  const gunAd = g => { const d = new Date(g); return g === bugun ? "Bugün" : `${d.getDate()}.${d.getMonth() + 1}`; };
+  return `<div class="ap-bas"><h2>📊 Arıza istatistikleri</h2><span>Son ${LIVE.on ? "30 gün" : "dönem · örnek veri"}</span></div>
+    <div class="ap-kpi">${apKpi(L.length, "Gelen arıza")}${apKpi(bit.length, "Çözülen", "var(--ok)")}${apKpi(ort ? apDk(ort) : "—", "Ortalama çözüm")}${apKpi(L.filter(a => a.s !== "bitti").length, "Şu an açık", "var(--bad)")}</div>
+    <div class="ap-blok ap-genis"><h3>Son 14 gün <small><i class="ap-lj" style="background:var(--bad)"></i>gelen <i class="ap-lj" style="background:var(--ok)"></i>çözülen</small></h3>
+      <div class="ap-vb ap-vb2">${G.map((g, i) => `<div class="${g === bugun ? "su" : ""}"><b>${gelen[i] || ""}</b><em><i style="height:${gelen[i] / gMax * 100}%;background:var(--bad)"></i><i style="height:${coz[i] / gMax * 100}%;background:var(--ok)"></i></em><span>${gunAd(g)}</span></div>`).join("")}</div></div>
+    <div class="ap-3 ap-2">
+      <div class="ap-blok"><h3>Konuya göre</h3>${kat.length ? kat.map(([k, n]) => apBar(n, kat[0][1], "var(--accent)", k)).join("") : `<p class="note ap-bos">Kayıt yok.</p>`}</div>
+      <div class="ap-blok"><h3>En çok arıza çıkan yerler</h3>${blk.length ? blk.map(([k, n]) => apBar(n, blk[0][1], "var(--warn)", k)).join("") : `<p class="note ap-bos">Kayıt yok.</p>`}</div>
+    </div>`;
+}
+function altPanoCiz(){
+  const el = $("#altPano"); if (!el) return;
+  let h = "";
+  try { h = MODE === "gece" ? altPanoDevriye() : MODE === "gunduz" ? altPanoAriza() : ""; } catch(e){ console.warn("altPano", e); h = ""; }
+  el.hidden = !h;
+  if (h !== ALTPANO_SON){ ALTPANO_SON = h; el.innerHTML = h; }
+}
+/* panel çizilince alt pano da güncellenir; tesis/afet modunda gizlenir */
+{ const sar = f => function(...a){ const r = f.apply(this, a); altPanoCiz(); return r; };
+  arizaPanel = sar(arizaPanel); devriyePanel = sar(devriyePanel); tesisPanel = sar(tesisPanel); afetPanel = sar(afetPanel); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-turtum]"); if (!b) return; TURTUM = !TURTUM; devriyePanel(); });
+setInterval(() => { if (document.visibilityState === "visible") altPanoCiz(); }, 30000);   // "şu an" çizgisi ilerlesin
+
 /* Teknisyen: QR'ı okunamayan noktaları o turun içine (komşu noktanın hemen arkasına) elle ekler */
 async function tamSay(bt){
   const [g, basS] = bt.dataset.tamsay.split("|"), bas = +basS;
@@ -1701,7 +1854,7 @@ function arizaVeri(snap){
         id:d.id, b: d.block || null, alan: d.block ? null : (d.alan || "Diğer"),
         yer: d.block ? `${d.block}${d.kat ? " · "+d.kat : ""}` : (d.alan || "Ortak alan"),
         k: (arizaDegil(d) ? "🧰 İş · " : "") + (PKAT_AD[d.cat] || "Arıza") + (d.desc ? ": " + d.desc : ""), is: arizaDegil(d),
-        kim: [d.rol, d.name].filter(Boolean).join(" · "),
+        kim: [d.rol, d.name].filter(Boolean).join(" · "), c: d.cat,
         not: String(d.note || "").trim(), notKim: d.karan || "Teknisyen",
         s: durum[d.status] || "yeni", t: d.createdAt || Date.now(), bitis: d.completedAt || null, foto: d.fotoSayi || 0
       })).sort((x,y)=>y.t-x.t);
