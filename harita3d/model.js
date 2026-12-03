@@ -543,8 +543,10 @@ const kisiMat=M('#22c55e',{emissive:'#22c55e',emissiveIntensity:.9,roughness:.5}
 const izMat=new THREE.MeshBasicMaterial({color:'#3ddc84',transparent:true,opacity:.8,blending:THREE.AdditiveBlending,depthWrite:false,fog:false});
 function figur(){const g=new THREE.Group(),govde=new THREE.Mesh(new THREE.CylinderGeometry(.5,.6,1.6,14),kisiMat);govde.position.y=1.15;
  const bas=new THREE.Mesh(new THREE.SphereGeometry(.42,16,12),tenMat);bas.position.y=2.35;
- const hl=new THREE.Mesh(new THREE.RingGeometry(1.3,2.6,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#3ddc84',transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));hl.position.y=.2;
- g.add(govde,bas,hl);g.scale.setScalar(2.4);g.userData.hl=hl;scene.add(g);return g}
+ const hl=new THREE.Mesh(new THREE.RingGeometry(1.6,3.6,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:'#3ddc84',transparent:true,opacity:.7,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));hl.position.y=.12;
+ const isr=new THREE.Mesh(new THREE.CylinderGeometry(.25,.6,22,16,1,true).translate(0,14,0),new THREE.MeshBasicMaterial({color:'#3ddc84',transparent:true,opacity:.6,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));
+ const top=new THREE.Mesh(new THREE.SphereGeometry(1.1,16,12),new THREE.MeshBasicMaterial({color:'#7dffb0',fog:false}));top.position.y=25.5;
+ g.add(govde,bas,hl,isr,top);g.traverse(o=>o.renderOrder=7);g.scale.setScalar(2.8);g.userData.hl=hl;g.userData.top=top;scene.add(g);return g}
 const DV={kisi:new Map(),iz:null,izJ:''};
 function devriye(v){
  etBasla('d_');
@@ -556,11 +558,11 @@ function devriye(v){
  etBitir('d_');
  const j=JSON.stringify(v.iz||[]);if(j!==DV.izJ){DV.izJ=j;if(DV.iz){scene.remove(DV.iz);DV.iz.geometry.dispose();DV.iz=null}
   const P=(v.iz||[]).map(([x,y])=>{const[a,b]=harita2(x,y);return new THREE.Vector3(a,.9,-b)});
-  if(P.length>1){DV.iz=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,false,'centripetal'),Math.min(600,P.length*24),.45,8,false),izMat);DV.iz.renderOrder=6;scene.add(DV.iz)}}}
+  if(P.length>1){DV.iz=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P,false,'centripetal'),Math.min(600,P.length*24),.9,8,false),izMat);DV.iz.renderOrder=6;scene.add(DV.iz)}}}
 function devriyeKare(dt){const n=performance.now()/1000;
  for(const[,o]of DV.kisi){const g=o.g,dx=o.x-g.position.x,dz=-o.w-g.position.z,d=Math.hypot(dx,dz);
   if(d>.05){const s=Math.min(d,dt*Math.max(3,d*.6));g.position.x+=dx/d*s;g.position.z+=dz/d*s;g.rotation.y=Math.atan2(dx,dz);g.position.y=Math.abs(Math.sin(n*9))*.35}else g.position.y=0;
-  o.lp.set(g.position.x,7.5,g.position.z);const p=(n*.8)%1;g.userData.hl.scale.set(1+p*1.4,1,1+p*1.4);g.userData.hl.material.opacity=.75*(1-p)}
+  o.lp.set(g.position.x,7.5,g.position.z);const p=(n*.8)%1;g.userData.hl.scale.set(1+p*1.2,1,1+p*1.2);g.userData.hl.material.opacity=.85*(1-p);g.userData.top.position.y=25.5+Math.sin(n*3)*.5}
  izMat.opacity=.55+.25*Math.sin(n*2.5)}
 
 window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},

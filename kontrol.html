@@ -962,11 +962,11 @@ function g3Canli(){
   const f = document.getElementById("g3model"), M = f && f.contentWindow && f.contentWindow.M3h; if (!M || !M.devriye) return;
   try {
     if (MODE === "gece"){
-      const kisiler = LIVE.on ? Object.entries(CG).map(([ad, g]) => ({ad:kisaAd(ad), x:g.x - 22, y:g.y + 4}))
+      const kisiler = LIVE.on ? (() => { const son = {}; (DEV.kayit || []).forEach(k => { if (N[k.nokta] && k.tip !== "sorun" && (!son[k.gorevli] || k.ts > son[k.gorevli].ts)) son[k.gorevli] = k; });
+          return Object.values(son).filter(k => dkOnce(k.ts) < GOREV_DK).map(k => ({ad:k.gorevli, x:N[k.nokta].x, y:N[k.nokta].y})); })()
         : (DEV.gorevli || []).map(g => { const m = ((g.node && g.node.getAttribute("transform")) || "").match(/translate\(([-\d.]+) ([-\d.]+)\)/); return m ? {ad:g.ad, x:+m[1], y:+m[2]} : null; }).filter(Boolean);
       let iz = [];
       if (LIVE.on){ const t = aktifTur(); if (t) iz = Object.entries(t.set).sort((a, b) => a[1] - b[1]).map(([id]) => N[id]).filter(Boolean).map(n => [n.x, n.y]); }
-      else iz = NOKTA.filter(n => n.son && Date.now() - n.son < 4.5*6e4).sort((a, b) => a.son - b.son).map(n => [n.x, n.y]);
       M.devriye({kisiler, iz});
     } else M.devriye(null);
     M.tasinma(LIVE.on ? TAS.kayit : DEMO_TAS);
@@ -2310,7 +2310,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=13");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=14");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
