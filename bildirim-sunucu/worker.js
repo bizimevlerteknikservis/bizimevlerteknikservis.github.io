@@ -543,6 +543,7 @@ async function zamanli(env, sa) {
   try { sonuc.mesai = await mesaiKontrol(env, sa, simdi); } catch (e) { sonuc.mesai = { hata: String(e.message || e) }; }
   try { const y = await yedekCalis(env, sa, simdi); if (y) sonuc.yedek = y; } catch (e) { sonuc.yedek = { hata: String(e.message || e) }; }
   try { const k = await kesintiKontrol(env, sa, simdi); if (k) sonuc.kesinti = k; } catch (e) { sonuc.kesinti = { hata: String(e.message || e) }; }
+  if (s >= "03:00" && s < "03:15") { try { sonuc.yetkiYedek = await yetkiYedekle(env, sa); } catch (e) { sonuc.yetkiYedek = { hata: String(e.message || e) }; } }
   if (s >= "09:00" && s < "09:30") { try { sonuc.sabah = await sabahOzet(env, sa, simdi); } catch (e) { sonuc.sabah = { hata: String(e.message || e) }; } }
   return sonuc;
 }
@@ -663,24 +664,42 @@ let ROLLER_ON = null;   // ayar/roller 10 dk önbellek (Firestore okuma kotası)
    Kod numarası açık yazılmaz (SHA-256 özeti anahtar olur). */
 const YEDEK_YAZ = new Map();   // aynı bilgiyi 6 saatte bir kez yaz
 async function yedekAnahtar(x) { const h = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("bz1|" + x))); return [...h.slice(0, 12)].map(b => b.toString(16).padStart(2, "0")).join(""); }
-async function yedekYaz(env, sa, yol, v) {
-  try { const j = JSON.stringify(v), o = YEDEK_YAZ.get(yol); if (o && o.j === j && o.son > Date.now()) return;
+async function yedekYaz(env, sa, yol, v, zorla) {
+  try { const j = JSON.stringify(v), o = YEDEK_YAZ.get(yol); if (!zorla && o && o.j === j && o.son > Date.now()) return;
     await rt(env, sa, "PUT", "cihaz/halisaha/yedek/" + yol, { ...v, ts: Date.now() }); YEDEK_YAZ.set(yol, { j, son: Date.now() + 6 * 36e5 }); } catch (e) {}
 }
+/* 5.6.1: yetki önce Realtime Database yedeğinden okunur (kota yok); yedek 6 saatten eskiyse Firestore'dan tazelenir.
+   Firestore hata verirse (429 kota vb.) yedek kaç saatlik olursa olsun kullanılır. Gece 03:00'te amir/yönetim kodları
+   ve roller topluca yedeğe yazılır; böylece amir o hafta hiç girmemiş olsa da kota dolduğu gün ışıkları açabilir. */
+const YEDEK_TAZE = 6 * 36e5;
 async function rollerOku(sa, env) {
   if (ROLLER_ON && ROLLER_ON.son > Date.now()) return ROLLER_ON.r;
+  const y = env ? await rt(env, sa, "GET", "cihaz/halisaha/yedek/roller").catch(() => null) : null;
+  if (y && y.ts && Date.now() - y.ts < YEDEK_TAZE) { ROLLER_ON = { r: y, son: Date.now() + 10 * 6e4 }; return y; }
   try { const r = await fsOku(sa, "ayar/roller"); ROLLER_ON = { r, son: Date.now() + 10 * 6e4 };
-    if (env && r) await yedekYaz(env, sa, "roller", { tesis: r.tesis || [], yonetim: r.yonetim || [], eski: r.eski || [] }); return r; }
+    if (env && r) await yedekYaz(env, sa, "roller", { tesis: r.tesis || [], yonetim: r.yonetim || [], eski: r.eski || [] }, true); return r; }
   catch (e) { if (ROLLER_ON) return ROLLER_ON.r;
-    if (env) { const y = await rt(env, sa, "GET", "cihaz/halisaha/yedek/roller").catch(() => null); if (y) { ROLLER_ON = { r: y, son: Date.now() + 10 * 6e4 }; return y; } }
+    if (y) { ROLLER_ON = { r: y, son: Date.now() + 10 * 6e4 }; return y; }
     throw e; }
 }
+const kodYedekV = k => k ? { aktif: k.aktif === true, tip: k.tip || "", vardiya: k.vardiya || "", rol: k.rol || "", ad: k.ad || "" } : { aktif: false };
 async function kodOku(sa, env, kod) {
   const ya = "kod/" + await yedekAnahtar(kod);
-  try { const k = await fsOku(sa, "kod/" + kod);
-    await yedekYaz(env, sa, ya, k ? { aktif: k.aktif === true, tip: k.tip || "", vardiya: k.vardiya || "", rol: k.rol || "", ad: k.ad || "" } : { aktif: false });
-    return k; }
-  catch (e) { const y = await rt(env, sa, "GET", "cihaz/halisaha/yedek/" + ya).catch(() => null); if (y) return y; throw e; }
+  const y = await rt(env, sa, "GET", "cihaz/halisaha/yedek/" + ya).catch(() => null);
+  if (y && y.ts && Date.now() - y.ts < YEDEK_TAZE) return y;
+  try { const k = await fsOku(sa, "kod/" + kod); await yedekYaz(env, sa, ya, kodYedekV(k), true); return k; }
+  catch (e) { if (y) return y; throw e; }
+}
+/* Gece toplu yedek: aktif kodlardan saha ışığı yetkisi olanlar (amir, müdür, yönetim, teknik) + roller */
+async function yetkiYedekle(env, sa) {
+  if (!env.RTDB_URL) return { atla: "RTDB_URL yok" };
+  const YON = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
+  const L = await fsSorgu(sa, "kod", [["aktif", "EQUAL", true]], ["aktif", "tip", "vardiya", "rol", "ad"]);
+  let n = 0;
+  for (const k of L) { const r = k.tip === "guvenlik" ? k.vardiya : k.rol; if (!YON.includes(r)) continue;
+    await yedekYaz(env, sa, "kod/" + await yedekAnahtar(k.id), kodYedekV(k), true); n++; }
+  try { const r = await fsOku(sa, "ayar/roller"); if (r) await yedekYaz(env, sa, "roller", { tesis: r.tesis || [], yonetim: r.yonetim || [], eski: r.eski || [] }, true); } catch (e) {}
+  return { kod: n };
 }
 const HS_SAY = new Map();
 function hsSinir(anahtar, n) {
@@ -743,7 +762,8 @@ async function hsDurum(env, sa, c) {
 }
 async function halisaha(env, sa, g, ip) {
   const c = CIHAZLAR.includes(String(g.saha || "")) ? String(g.saha) : "halisaha";
-  if (!hsSinir("ip" + ip, 40)) return { hata: "çok sık", kod: 429 };
+  // aynı Wi-Fi'deki tüm telefonlar tek IP görünür: durum okuması için geniş, komut için kişi başı sınır (aşağıda)
+  if (!hsSinir("ip" + ip, String(g.islem || "durum") === "durum" ? 150 : 40)) return { hata: "Çok sık istek, biraz sonra tekrar deneyin", kod: 429 };
   const kim = await hsKim(env, sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok" + (g._neden ? " · " + g._neden : ""), kod: 403 };
   // Şimdilik yalnızca teknisyen. Güvenlik, müdür ve yönetime açmak için Cloudflare'de HALISAHA_HERKES = "1" ekleyin.
   // Yetkililer: teknisyen, müdür/yönetim e-posta girişi, güvenlik amirleri ve yönetim kodlu kişiler (hsKim)
@@ -806,7 +826,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.6.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.6.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
