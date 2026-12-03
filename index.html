@@ -597,7 +597,7 @@ label.f{display:grid;gap:6px;font-size:14px;font-weight:700;min-width:0;color:va
 .foto-ekle span{font-weight:700;font-size:15px}.foto-ekle small{color:var(--muted);font-size:12px}
 .foto-gor{position:fixed;inset:0;background:rgba(8,16,26,.92);z-index:60;display:flex;flex-direction:column;gap:12px;padding:16px;overflow:auto;align-items:center}
 .foto-gor img{max-width:100%;max-height:80vh;border-radius:12px}
-.foto-gor button{position:sticky;top:0;z-index:1;align-self:flex-end;border:0;border-radius:999px;padding:10px 18px;font-weight:700;background:#fff;color:#123;cursor:pointer}
+.foto-gor-ust{position:sticky;top:0;z-index:1;align-self:stretch;display:flex;justify-content:flex-end;gap:8px}.foto-gor button{border:0;border-radius:999px;padding:10px 18px;font-weight:700;background:#fff;color:#123;cursor:pointer}
 .act.foto{background:#eef6ff;color:var(--accent);font-weight:700}
 .cta{width:100%;border:0;border-radius:16px;background:linear-gradient(140deg,var(--accent),var(--accent-2));color:#fff;font:700 18px/1 var(--body);padding:19px;cursor:pointer;box-shadow:var(--shadow-lg)}
 .cta:disabled{background:#c9d8e6;box-shadow:none;cursor:not-allowed}
@@ -838,6 +838,13 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .db-s{padding:0!important;margin-bottom:8px;overflow:hidden}.db-bas{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;padding:11px 12px;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .db-ik{font-size:22px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel2,#f1f5fb)}
 .db-ne{min-width:0}.db-ne b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.db-ne em{font-style:normal;color:var(--muted);font-weight:600;font-size:12.5px}.db-ne small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-pdf{z-index:70}.sr-pdf .t-sheet-in{max-width:720px}
+.sr-pdf-mod .pref{flex:1 1 150px}
+.sr-pdf-say{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:12px 0;max-height:52vh;overflow:auto;padding:2px}
+.sr-pdf-say figure{margin:0;background:#e9eef5;border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px}.sr-pdf-say img{width:100%;aspect-ratio:210/297;object-fit:contain;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.25);border-radius:2px}
+.sr-pdf-bek{display:grid;place-items:center;aspect-ratio:210/297;background:#fff;border-radius:2px;font-size:26px}
+.sr-pdf-say figcaption{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:#334}.sr-pdf-say figcaption button{border:0;border-radius:99px;padding:5px 10px;background:#fff;font-weight:700;font-size:12.5px;cursor:pointer;color:#1d3b5e}
+.sr-pdf-oz{width:100%;text-align:left;padding:10px 12px;margin-bottom:6px}
 .sr-oz .mav b{font-size:19px}
 .sr-sek{margin-bottom:10px}.sr-sek .pref{flex:1}
 .sr-uy{border-radius:14px;padding:10px 12px;margin-bottom:10px;border:1.5px solid}.sr-uy.kir{background:#fef2f2;border-color:#fca5a5;color:#7f1d1d}.sr-uy.tur{background:#fffbeb;border-color:#fcd34d;color:#78350f}
@@ -1645,8 +1652,9 @@ function telegramFoto(dataUrl, caption){
   tgSunucu({tur:"tgFoto", foto: dataUrl, caption}).catch(e => console.warn("telegram foto", e));
 }
 async function fotoGoster(id){
-  const kutu = document.createElement("div"); kutu.className = "foto-gor"; kutu.innerHTML = `<button type="button">Kapat ✕</button><p style="color:#fff">Yükleniyor…</p>`;
-  kutu.querySelector("button").onclick = () => kutu.remove(); document.body.appendChild(kutu);
+  const kutu = document.createElement("div"); kutu.className = "foto-gor"; kutu.innerHTML = `<div class="foto-gor-ust"><button type="button" class="fg-pdf">📄 PDF yap</button><button type="button" class="fg-kapat">Kapat ✕</button></div><p style="color:#fff">Yükleniyor…</p>`;
+  kutu.querySelector(".fg-kapat").onclick = () => kutu.remove(); document.body.appendChild(kutu);
+  kutu.querySelector(".fg-pdf").onclick = () => { const h = (typeof srHepsi === "function" ? srHepsi() : []).find(y => (y.fotoId || ("sr_" + y.id)) === id); const t = (T.kayit || []).find(y => y.id === id); kutu.remove(); srPdfAc(h || {fotoId:id, firma: t ? (t.firma || "") : "", tarih: t ? t.ts : Date.now(), ts: t ? t.ts : Date.now(), kat:"diger", tip:"bakim"}); };
   try {
     const f = await store.getFoto(id);
     kutu.querySelector("p").remove();
@@ -8210,9 +8218,9 @@ function srSatir(x){
       </dl>
       ${n ? `<div class="sr-sayfa" data-fid="${esc(fid)}" data-n="${n}">${Array.from({length:Math.min(n, 8)}, (_, i) => `<button type="button" data-act="srFoto" data-v="${esc(fid)}" aria-label="Sayfa ${i+1}"><span>${i+1}</span></button>`).join("")}</div>` : `<p class="hint" style="margin:6px 0">Bu kayıtta form fotoğrafı yok.</p>`}
       <div class="db-btn">
-        ${n ? `<button class="cta" data-act="srFoto" data-v="${esc(fid)}">📄 Formu gör</button>` : ""}
+        ${n ? `<button class="cta" data-act="srFoto" data-v="${esc(fid)}">👁️ Formu gör</button><button class="cta" data-act="srPdf" data-v="${esc(x.id)}">📄 PDF yap</button>` : ""}
         ${!x.tesis && srEkle() ? `<button class="cta ${n ? "ghost" : ""}" data-act="srSayfa" data-v="${esc(x.id)}">📷 ${n ? "Sayfa ekle" : "Form fotoğrafı ekle"}</button>` : ""}
-        ${!x.tesis ? `<button class="cta ghost" data-act="srYazdir" data-v="${esc(x.id)}">🖨️ Yazdır / PDF</button>` : ""}
+        ${!x.tesis ? `<button class="cta ghost" data-act="srYazdir" data-v="${esc(x.id)}">🖨️ Yazdır (özet + form)</button>` : ""}
         ${!x.tesis ? `<button class="cta ghost" data-act="srPaylas" data-v="${esc(x.id)}">📤 Paylaş</button>` : ""}
         ${!x.tesis && x.sonuc !== "tamam" && srEkle() ? `<button class="cta ghost" data-act="srTamam" data-v="${esc(x.id)}">✓ Sorun giderildi</button>` : ""}
         ${!x.tesis && !x.kontrol && srEkle() ? `<button class="cta ghost" data-act="srKontrol" data-v="${esc(x.id)}">👁️ İşi kontrol ettim</button>` : ""}
@@ -8282,19 +8290,164 @@ function srMetin(x){
     x.yer ? `📍 ${x.yer}` : "", x.is ? `🔧 ${x.is}` : "", x.parca ? `🔩 Parça: ${x.parca}` : "", x.tutar ? `💰 ${srTL(x.tutar)}` : x.garanti ? "💰 Garanti / sözleşme kapsamında" : "",
     `Sonuç: ${(SR_SONUC[x.sonuc] || SR_SONUC.tamam)[0]}${x.sonuc === "tekrar" && x.tekrarTs ? ` (${tarihGun(x.tekrarTs)})` : ""}`, x.sonrakiTs ? `Sonraki bakım: ${tarihGun(x.sonrakiTs)}` : "", x.fotoSayi ? `📄 ${x.fotoSayi} sayfa form fotoğrafı sistemde` : ""].filter(Boolean).join("\n");
 }
-async function srYazdir(x){
-  toast("📄 Hazırlanıyor…");
-  let F = []; try { if (x.fotoSayi && store.getFoto) F = await store.getFoto("sr_" + x.id); } catch(e){ console.warn(e); }
+const SR_A4_CSS = `.sr-a4{padding:46px 56px!important}.sr-a4-bas{display:flex;justify-content:space-between;border-bottom:3px solid #1d3b5e;padding-bottom:10px;margin-bottom:18px}.sr-a4-bas b{display:block;font-size:20px;color:#1d3b5e;letter-spacing:.04em}.sr-a4-bas span{font-size:13px;color:#555}.sr-a4-no{text-align:right;font-size:12.5px;color:#333}.sr-a4 h1{font-size:19px;margin:0 0 14px}.sr-a4-t{width:100%;border-collapse:collapse;font-size:13.5px}.sr-a4-t th{width:150px;text-align:left;background:#f1f5fb;padding:8px 10px;border:1px solid #cfd8e3;vertical-align:top}.sr-a4-t td{padding:8px 10px;border:1px solid #cfd8e3;white-space:pre-wrap}.sr-a4-imza{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:60px}.sr-a4-imza div{text-align:center;font-size:12.5px}.sr-a4-imza i{display:block;border-bottom:1px solid #333;height:60px;margin-top:6px}.sr-a4-f{display:flex;flex-direction:column;align-items:center}.sr-a4-fb{align-self:stretch;font-size:12px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px;margin-bottom:10px}.sr-a4-f img{max-width:100%;max-height:250mm;object-fit:contain}`;
+function srOzetHTML(x, nSayfa){
   const [_, e, k] = srKat(x.kat), [sAd] = SR_SONUC[x.sonuc] || SR_SONUC.tamam;
   const sat = (a, b) => b ? `<tr><th>${a}</th><td>${esc(b)}</td></tr>` : "";
-  const ozet = `<div class="izf-a4 sr-a4"><div class="sr-a4-bas"><div><b>BİZİM EVLER 1 SİTESİ</b><span>Teknik Servis · Servis Kayıt Formu</span></div><div class="sr-a4-no">No: ${esc(String(x.id).slice(-6).toUpperCase())}<br>${tarihGun(x.tarih||x.ts)}</div></div>
+  const F = {length:nSayfa};
+  return `<div class="izf-a4 sr-a4"><div class="sr-a4-bas"><div><b>BİZİM EVLER 1 SİTESİ</b><span>Teknik Servis · Servis Kayıt Formu</span></div><div class="sr-a4-no">No: ${esc(String(x.id).slice(-6).toUpperCase())}<br>${tarihGun(x.tarih||x.ts)}</div></div>
     <h1>${e} ${esc(k)} — ${esc(srTipAd(x.tip))}</h1>
     <table class="sr-a4-t">${sat("Firma", x.firma)}${sat("Gelen usta", [x.usta, x.tel].filter(Boolean).join(" · "))}${sat("Tarih / saat", tarihGun(x.tarih||x.ts) + (x.gelis ? `  ${x.gelis} – ${x.cikis||"?"}` : ""))}${sat("Yer", x.yer)}${sat("Yapılan iş", x.is)}${sat("Değişen parça", x.parca)}${sat("Ücret", x.tutar ? srTL(x.tutar) + (x.garanti ? " · garanti / sözleşme" : "") : x.garanti ? "Garanti / sözleşme kapsamında" : "")}${sat("Sonuç", sAd + (x.sonuc === "tekrar" && x.tekrarTs ? ` · ${tarihGun(x.tekrarTs)} tekrar gelecek` : ""))}${sat("Sonraki bakım", x.sonrakiTs ? tarihGun(x.sonrakiTs) : "")}${sat("Not", x.not)}${sat("Kaydeden", x.by)}${sat("Kontrol eden", x.kontrol ? `${x.kontrol.ad} · ${tarihTam(x.kontrol.ts)}` : "")}${sat("Ekli form", F.length ? `${F.length} sayfa (sonraki sayfalarda)` : "")}</table>
     <div class="sr-a4-imza"><div><span>Servis firması</span><i></i></div><div><span>Teslim alan (site teknik)</span><i></i></div><div><span>Site yönetimi</span><i></i></div></div></div>`;
-  const sayfalar = F.map((d, i) => `<div class="izf-a4 sr-a4 sr-a4-f"><div class="sr-a4-fb">${esc(x.firma||"")} · ${tarihGun(x.tarih||x.ts)} · Form sayfa ${i+1}/${F.length}</div><img src="${d}"></div>`).join("");
-  const css = `.sr-a4{padding:46px 56px!important}.sr-a4-bas{display:flex;justify-content:space-between;border-bottom:3px solid #1d3b5e;padding-bottom:10px;margin-bottom:18px}.sr-a4-bas b{display:block;font-size:20px;color:#1d3b5e;letter-spacing:.04em}.sr-a4-bas span{font-size:13px;color:#555}.sr-a4-no{text-align:right;font-size:12.5px;color:#333}.sr-a4 h1{font-size:19px;margin:0 0 14px}.sr-a4-t{width:100%;border-collapse:collapse;font-size:13.5px}.sr-a4-t th{width:150px;text-align:left;background:#f1f5fb;padding:8px 10px;border:1px solid #cfd8e3;vertical-align:top}.sr-a4-t td{padding:8px 10px;border:1px solid #cfd8e3;white-space:pre-wrap}.sr-a4-imza{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:60px}.sr-a4-imza div{text-align:center;font-size:12.5px}.sr-a4-imza i{display:block;border-bottom:1px solid #333;height:60px;margin-top:6px}.sr-a4-f{display:flex;flex-direction:column;align-items:center}.sr-a4-fb{align-self:stretch;font-size:12px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px;margin-bottom:10px}.sr-a4-f img{max-width:100%;max-height:250mm;object-fit:contain}`;
-  a4Yazdir(ozet + sayfalar, css, `servis-raporu-${(x.firma||"firma").toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/gi,"-")}-${srGunStr(x.tarih||x.ts)}`);
 }
+const srDosyaAd = x => `servis-formu-${(x.firma||"firma").toLocaleLowerCase("tr").replace(/[çğıöşü]/g, h => ({ç:"c",ğ:"g",ı:"i",ö:"o",ş:"s",ü:"u"})[h]).replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")}-${srGunStr(x.tarih||x.ts)}`;
+async function srYazdir(x, F, ozetli){
+  toast("📄 Hazırlanıyor…");
+  if (!F){ F = []; try { if (x.fotoSayi && store.getFoto) F = await store.getFoto("sr_" + x.id); } catch(e){ console.warn(e); } }
+  const sayfalar = F.map((d, i) => `<div class="izf-a4 sr-a4 sr-a4-f"><div class="sr-a4-fb">${esc(x.firma||"")} · ${tarihGun(x.tarih||x.ts)} · Form sayfa ${i+1}/${F.length}</div><img src="${d}"></div>`).join("");
+  a4Yazdir((ozetli === false ? "" : srOzetHTML(x, F.length)) + sayfalar, SR_A4_CSS, srDosyaAd(x));
+}
+/* ---------- Servis formu fotoğrafı → PDF (tarayıcı gibi) ----------
+   Fotoğraf A4'e oturtulur. "Tarama" modunda gölge/sarılık temizlenir: arka plan (kâğıt) bölge bölge tahmin edilip bölünür,
+   kâğıt beyaza, yazı koyuya çekilir. Her sayfa ayrı döndürülebilir. Ekran yenilemesinden bağımsız, kendi kutusunda çizilir. */
+const SRP = {acik:false, x:null, ham:[], don:[], mod:"bw", ozet:false, kirp:true, sonuc:[], hazirlaniyor:false, is:false};
+/* Kâğıdı bul: küçük kopyada parlaklık eşiği (Otsu); satır/sütunların yarısından fazlası parlaksa kâğıt sayılır */
+function srKagitBul(c){
+  const W = c.width, H = c.height, sw = 120, sh = Math.max(20, Math.round(120 * H / W));
+  const k = document.createElement("canvas"); k.width = sw; k.height = sh; const kx = k.getContext("2d", {willReadFrequently:true}); kx.drawImage(c, 0, 0, sw, sh);
+  const d = kx.getImageData(0, 0, sw, sh).data, L = new Uint8Array(sw*sh), hist = new Array(256).fill(0);
+  for (let i = 0; i < sw*sh; i++){ const v = Math.round(.299*d[i*4] + .587*d[i*4+1] + .114*d[i*4+2]); L[i] = v; hist[v]++; }
+  let top = 0; for (let i = 0; i < 256; i++) top += i * hist[i];
+  let wB = 0, sB = 0, en = 0, esik = 128; const N = sw*sh;
+  for (let t = 0; t < 256; t++){ wB += hist[t]; if (!wB) continue; const wF = N - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (top - sB) / wF, ara = wB * wF * (mB - mF) ** 2; if (ara > en){ en = ara; esik = t; } }
+  const sat = y => { let n = 0; for (let x = 0; x < sw; x++) if (L[y*sw + x] > esik) n++; return n / sw; };
+  const sut = x => { let n = 0; for (let y = 0; y < sh; y++) if (L[y*sw + x] > esik) n++; return n / sh; };
+  let y0 = 0, y1 = sh - 1, x0 = 0, x1 = sw - 1;
+  while (y0 < sh - 1 && sat(y0) < .5) y0++; while (y1 > y0 && sat(y1) < .5) y1--;
+  while (x0 < sw - 1 && sut(x0) < .5) x0++; while (x1 > x0 && sut(x1) < .5) x1--;
+  const pay = 1, bx = Math.min(sw, x1 + 1 - pay) - (x0 + pay), by = Math.min(sh, y1 + 1 - pay) - (y0 + pay);
+  if (bx * by < .3 * sw * sh || (bx >= sw - 3 && by >= sh - 3)) return null;   // kâğıt bulunamadı ya da zaten tam kadraj
+  const o = W / sw; return {x: Math.round((x0 + pay) * o), y: Math.round((y0 + pay) * o), w: Math.round(bx * o), h: Math.round(by * o)};
+}
+function srImg(src){ return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("resim")); i.src = src; }); }
+async function srTara(src, mod, don){
+  const img = await srImg(src); const iw = img.naturalWidth, ih = img.naturalHeight, yan = don % 180 !== 0;
+  const w = yan ? ih : iw, h = yan ? iw : ih;
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", {willReadFrequently:true});
+  x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.translate(w/2, h/2); x.rotate(don * Math.PI / 180); x.drawImage(img, -iw/2, -ih/2); x.setTransform(1,0,0,1,0,0);
+  if (SRP.kirp){ const r = srKagitBul(c); if (r){ const c2 = document.createElement("canvas"); c2.width = r.w; c2.height = r.h; c2.getContext("2d").drawImage(c, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h); return srTaraDevam(c2, mod); } }
+  return srTaraDevam(c, mod);
+}
+function srTaraDevam(c, mod){
+  const w = c.width, h = c.height, x = c.getContext("2d", {willReadFrequently:true});
+  if (mod === "orj") return {data:c.toDataURL("image/jpeg", .9), w, h};
+  /* Kâğıt parlaklığı: küçült, en parlakla genişlet (yazı silinir), tekrar büyüt */
+  const sw = Math.max(8, Math.round(w / 20)), sh = Math.max(8, Math.round(h / 20));
+  const s = document.createElement("canvas"); s.width = sw; s.height = sh; const sx = s.getContext("2d", {willReadFrequently:true});
+  sx.imageSmoothingQuality = "high"; sx.drawImage(c, 0, 0, sw, sh);
+  let sd = sx.getImageData(0, 0, sw, sh);
+  for (let pas = 0; pas < 2; pas++){
+    const a = sd.data, b = new Uint8ClampedArray(a);
+    for (let yy = 0; yy < sh; yy++) for (let xx = 0; xx < sw; xx++){
+      const o = (yy*sw + xx) * 4;
+      for (let k = 0; k < 3; k++){ let m = 0; for (let dy = -1; dy <= 1; dy++){ const y2 = yy + dy; if (y2 < 0 || y2 >= sh) continue; for (let dx = -1; dx <= 1; dx++){ const x2 = xx + dx; if (x2 < 0 || x2 >= sw) continue; const v = a[(y2*sw + x2)*4 + k]; if (v > m) m = v; } } b[o+k] = m; }
+    }
+    sd = new ImageData(b, sw, sh);
+  }
+  sx.putImageData(sd, 0, 0);
+  const bg = document.createElement("canvas"); bg.width = w; bg.height = h; const bx = bg.getContext("2d", {willReadFrequently:true});
+  bx.imageSmoothingQuality = "high"; bx.drawImage(s, 0, 0, w, h);
+  const B = bx.getImageData(0, 0, w, h).data, P = x.getImageData(0, 0, w, h), d = P.data;
+  const sev = (v, a, b, g) => { let t = (v - a) / (b - a); t = t < 0 ? 0 : t > 1 ? 1 : t; return Math.pow(t, g) * 255; };
+  for (let i = 0; i < d.length; i += 4){
+    const r = d[i] / Math.max(B[i], 24), g = d[i+1] / Math.max(B[i+1], 24), bl = d[i+2] / Math.max(B[i+2], 24);
+    if (mod === "bw"){ const L = sev(.299*r + .587*g + .114*bl, .42, .88, 1.5); d[i] = d[i+1] = d[i+2] = L; }
+    else { d[i] = sev(r, .3, .9, 1.25); d[i+1] = sev(g, .3, .9, 1.25); d[i+2] = sev(bl, .3, .9, 1.25); }
+  }
+  x.putImageData(P, 0, 0);
+  return {data:c.toDataURL("image/jpeg", mod === "bw" ? .82 : .86), w, h};
+}
+async function srPdfAc(x){
+  const fid = x.fotoId || ("sr_" + x.id);
+  Object.assign(SRP, {acik:true, x, ham:[], don:[], sonuc:[], hazirlaniyor:true, ozet:false, is:false});
+  srPdfCiz();
+  try { SRP.ham = store.getFoto ? await store.getFoto(fid) : []; } catch(e){ console.warn(e); toast("Fotoğraflar okunamadı: " + (e.code || e.message || "")); }
+  SRP.don = SRP.ham.map(() => 0);
+  if (!SRP.ham.length){ SRP.hazirlaniyor = false; srPdfCiz(); return; }
+  await srPdfIsle();
+  izfKutuphane().catch(() => {});   // PDF kütüphanesi arkada insin
+}
+async function srPdfIsle(tek){
+  SRP.hazirlaniyor = true; srPdfCiz();
+  const L = tek === undefined ? SRP.ham.map((_, i) => i) : [tek];
+  for (const i of L){ try { SRP.sonuc[i] = await srTara(SRP.ham[i], SRP.mod, SRP.don[i] || 0); } catch(e){ console.warn(e); SRP.sonuc[i] = null; } if (L.length > 1) srPdfCiz(); await new Promise(r => setTimeout(r, 0)); }
+  SRP.hazirlaniyor = false; srPdfCiz();
+}
+function srPdfCiz(){
+  let k = document.getElementById("srPdfKutu");
+  if (!SRP.acik){ if (k) k.remove(); document.body.style.overflow = ""; return; }
+  if (!k){ k = document.createElement("div"); k.id = "srPdfKutu"; k.className = "t-sheet sr-pdf"; k.setAttribute("role", "dialog"); document.body.appendChild(k); document.body.style.overflow = "hidden"; }
+  const x = SRP.x, n = SRP.ham.length, hazir = !SRP.hazirlaniyor && SRP.sonuc.filter(Boolean).length === n && n > 0;
+  k.innerHTML = `<div class="t-sheet-in">
+    <h2>📄 Servis formunu PDF yap</h2>
+    <p class="hint" style="margin:-4px 0 10px">${esc(x.firma || "")} · ${tarihGun(x.tarih || x.ts)} · ${n} sayfa</p>
+    ${!n && !SRP.hazirlaniyor ? `<p class="t-eksik">Bu kayıtta form fotoğrafı yok.</p>` : `
+    <div class="group-h">Görünüm</div>
+    <div class="prefs sr-pdf-mod">${[["bw","📠 Siyah-beyaz tarama"],["renk","🎨 Renkli tarama"],["orj","📷 Orijinal fotoğraf"]].map(([m,a]) => `<button type="button" class="pref" data-act="srpMod" data-v="${m}" aria-pressed="${SRP.mod===m}" ${SRP.hazirlaniyor ? "disabled" : ""}>${a}</button>`).join("")}</div>
+    <div class="sr-pdf-say">${SRP.ham.map((_, i) => { const r = SRP.sonuc[i]; return `<figure>${r ? `<img src="${r.data}" alt="Sayfa ${i+1}"${r.w > r.h ? ' style="aspect-ratio:297/210"' : ""}>` : `<span class="sr-pdf-bek">⏳</span>`}<figcaption><b>${i+1}</b><button type="button" data-act="srpDon" data-v="${i}" ${SRP.hazirlaniyor ? "disabled" : ""} aria-label="Sayfa ${i+1} döndür">↻ Döndür</button></figcaption></figure>`; }).join("")}</div>
+    <button type="button" class="pref sr-pdf-oz" data-act="srpKirp" aria-pressed="${SRP.kirp}" ${SRP.hazirlaniyor ? "disabled" : ""}>${SRP.kirp ? "✓ " : ""}Kâğıdı bul, masayı / kenarları kırp</button>
+    <button type="button" class="pref sr-pdf-oz" data-act="srpOzet" aria-pressed="${SRP.ozet}">${SRP.ozet ? "✓ " : ""}Başa rapor özet sayfası ekle (firma, iş, imza alanları)</button>
+    <div class="db-btn" style="margin-top:12px">
+      <button class="cta" data-act="srpIndir" ${hazir && !SRP.is ? "" : "disabled"}>${SRP.is === "indir" ? "Hazırlanıyor…" : "⬇️ PDF indir"}</button>
+      <button class="cta ghost" data-act="srpPaylas" ${hazir && !SRP.is ? "" : "disabled"}>${SRP.is === "paylas" ? "Hazırlanıyor…" : "📤 Paylaş"}</button>
+      <button class="cta ghost" data-act="srpYazdir" ${hazir && !SRP.is ? "" : "disabled"}>🖨️ Yazdır</button>
+    </div>`}
+    <button class="cta ghost" data-act="srpKapat" style="margin-top:8px">Kapat</button>
+  </div>`;
+}
+async function srPdfUret(){
+  await izfKutuphane();
+  const x = SRP.x, S_ = SRP.sonuc.filter(Boolean);
+  const pdf = new window.jspdf.jsPDF({unit:"mm", format:"a4", orientation: !SRP.ozet && S_[0] && S_[0].w > S_[0].h ? "l" : "p", compress:true});
+  let ilk = true;
+  if (SRP.ozet){
+    const kap = document.createElement("div"); kap.style.cssText = "position:fixed;left:-10000px;top:0;z-index:-1";
+    kap.innerHTML = `<style>${IZF_CSS}${SR_A4_CSS}.izf-a4{height:1123px;overflow:hidden}</style>${srOzetHTML(x, S_.length)}`; document.body.appendChild(kap);
+    try { const cv = await window.html2canvas(kap.querySelector(".izf-a4"), {scale:2, backgroundColor:"#fff"}); pdf.addImage(cv.toDataURL("image/jpeg", .88), "JPEG", 0, 0, 210, Math.min(297, cv.height * 210 / cv.width)); ilk = false; }
+    finally { kap.remove(); }
+  }
+  for (const r of S_){
+    const yatay = r.w > r.h, PW = yatay ? 297 : 210, PH = yatay ? 210 : 297, m = 6;
+    if (!ilk) pdf.addPage("a4", yatay ? "l" : "p"); ilk = false;
+    const o = Math.min((PW - 2*m) / r.w, (PH - 2*m) / r.h), w = r.w * o, h = r.h * o;
+    pdf.addImage(r.data, "JPEG", (PW - w) / 2, (PH - h) / 2, w, h, undefined, "FAST");
+  }
+  pdf.setProperties({title:`Servis formu · ${x.firma || ""} · ${tarihGun(x.tarih || x.ts)}`, creator:"Bizim Evler 1 Teknik Servis"});
+  return new File([pdf.output("blob")], srDosyaAd(x) + ".pdf", {type:"application/pdf"});
+}
+async function srpAksiyon(act, b){
+  const v = b.dataset.v;
+  if (act === "srpKapat"){ SRP.acik = false; SRP.ham = []; SRP.sonuc = []; srPdfCiz(); return; }
+  if (SRP.hazirlaniyor || SRP.is) return;
+  if (act === "srpMod"){ if (SRP.mod === v) return; SRP.mod = v; SRP.sonuc = []; await srPdfIsle(); return; }
+  if (act === "srpDon"){ const i = +v; SRP.don[i] = ((SRP.don[i] || 0) + 90) % 360; await srPdfIsle(i); return; }
+  if (act === "srpKirp"){ SRP.kirp = !SRP.kirp; SRP.sonuc = []; await srPdfIsle(); return; }
+  if (act === "srpOzet"){ SRP.ozet = !SRP.ozet; srPdfCiz(); return; }
+  if (act === "srpYazdir"){ srYazdir(SRP.x, SRP.sonuc.filter(Boolean).map(r => r.data), SRP.ozet); return; }
+  if (act === "srpIndir" || act === "srpPaylas"){
+    SRP.is = act === "srpIndir" ? "indir" : "paylas"; srPdfCiz();
+    try {
+      const file = await srPdfUret();
+      if (act === "srpPaylas"){
+        let gitti = false;
+        try { if (navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:file.name, text:`Servis formu · ${SRP.x.firma || ""} · ${tarihGun(SRP.x.tarih || SRP.x.ts)}`}); gitti = true; } } catch(e){ if (e && e.name === "AbortError") gitti = true; }
+        if (!gitti){ izfIndir(file); toast("Bu cihaz dosya paylaşamıyor, PDF indirildi"); }
+      } else { izfIndir(file); toast(`✓ PDF indirildi (${Math.max(1, Math.round(file.size / 1024))} KB)`); }
+    } catch(e){ console.error(e); toast("PDF hazırlanamadı" + (e && e.message === "yüklenemedi" ? ": internet bağlantısını kontrol edin" : "")); }
+    SRP.is = false; srPdfCiz(); return;
+  }
+}
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest('#srPdfKutu [data-act^="srp"]'); if (!b) return; e.preventDefault(); e.stopPropagation(); srpAksiyon(b.dataset.act, b); }, true);
 function srFotoSec(cb, max){
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.style.display = "none"; document.body.appendChild(inp);
   inp.onchange = async () => { const F = [...(inp.files||[])].slice(0, max || 8); inp.remove(); if (F.length) cb(F); else toast("Fotoğraf seçilmedi"); };
@@ -8314,6 +8467,7 @@ async function srAksiyon(act, b){
   if (act === "srFirmaF"){ SRV.firma = b.dataset.v || ""; SRV.sekme = "rapor"; if (SRV.firma) SRV.donem = "hepsi"; render(); scrollTo(0, 0); return; }
   if (act === "srAc"){ SRV.ac = SRV.ac === id ? null : id; if (SRV.ac && SRV.sekme !== "rapor") SRV.sekme = "rapor"; if (SRV.ac){ const h = srHepsi().find(y => y.id === id); if (h && (h.tarih||h.ts) < srDonemBas()) SRV.donem = "hepsi"; } render(); if (SRV.ac) setTimeout(() => { const el = document.getElementById("sr-" + id); el && el.scrollIntoView({block:"nearest", behavior:"smooth"}); }, 30); return; }
   if (act === "srFoto"){ fotoGoster(id); return; }
+  if (act === "srPdf"){ const h = srHepsi().find(y => y.id === id); if (h) srPdfAc(h); return; }
   if (act === "srYeni"){ SRV.f = {kat:"asansor", tip:"bakim", sonuc:"tamam", fotolar:[], tarihS:srGunStr(Date.now())}; render(); return; }
   if (act === "srDuzen" && x){ SRV.f = {...x, tarihS:srGunStr(x.tarih||x.ts), tekrarS:x.tekrarTs ? srGunStr(x.tekrarTs) : "", sonrakiS:x.sonrakiTs ? srGunStr(x.sonrakiTs) : "", tutar:x.tutar || ""}; render(); return; }
   if (act === "srKapat"){ if (SRV.f && (SRV.f.fotolar||[]).length && !SRV.f.id && !confirm("Eklenen fotoğraflar kaydedilmeden kapatılsın mı?")) return; SRV.f = null; render(); return; }
