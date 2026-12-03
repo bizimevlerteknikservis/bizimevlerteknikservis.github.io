@@ -847,7 +847,7 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .sr-firmaf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:14px}
 .sr-dl{display:grid;grid-template-columns:118px 1fr;gap:5px 10px;margin:0 0 10px;font-size:14px}.sr-dl dt{color:var(--muted);font-weight:700;font-size:12.5px;padding-top:1px}.sr-dl dd{margin:0;white-space:pre-wrap;word-break:break-word}
 .sr-sayfa{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.sr-sayfa button{width:44px;height:58px;border-radius:6px;border:1px solid var(--line,#cfd8e3);background:linear-gradient(#fff,#eef3f9);position:relative;cursor:pointer;color:#1d3b5e;font-weight:800}.sr-sayfa button::before{content:"";position:absolute;left:8px;right:8px;top:10px;height:2px;background:#c7d4e6;box-shadow:0 7px 0 #c7d4e6,0 14px 0 #c7d4e6,0 21px 0 #c7d4e6}.sr-sayfa span{position:absolute;bottom:3px;right:5px;font-size:11px}
-.sr-foto-ekle{border:2px dashed #7aa7d9!important;background:#f0f6ff!important}
+.sr-foto-ekle{border:2px dashed #7aa7d9!important;background:#f0f6ff!important;width:100%;font:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
 .sr-kucuk{display:flex;gap:6px;overflow-x:auto;margin:6px 0 10px}.sr-kucuk span{position:relative;flex:0 0 auto}.sr-kucuk img{width:64px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #cfd8e3}.sr-kucuk button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:12px;cursor:pointer}
 .sr-form textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#d9e2ee);background:var(--card,#fff);color:var(--ink);resize:vertical}
 .sr-chk{display:flex;flex-direction:column}.sr-chk .pref{margin-top:4px;padding:10px 8px}
@@ -8239,11 +8239,12 @@ function srFirmalar(H){
   </article>`).join("")}</div>`;
 }
 function srForm(){
+  srSync();
   const f = SRV.f, firmalar = [...new Set(srHepsi().map(x => x.firma).filter(x => x && x !== "Yakıt fişi").concat(["Omak"]))];
   const nF = (f.fotolar||[]).length;
   return `<div class="t-sheet" role="dialog" aria-label="Servis raporu"><div class="t-sheet-in sr-form">
     <h2>${f.id ? "Servis raporunu düzenle" : "🧾 Servis raporu ekle"}</h2>
-    ${!f.id ? `<label class="foto-ekle sr-foto-ekle"><input type="file" accept="image/*" multiple id="srFotoIn" hidden><span>${f.fotoYuk ? "📷 Hazırlanıyor…" : nF ? `✓ ${nF} sayfa eklendi · daha ekle` : "📷 Servis formunun fotoğrafını çek"}</span><small>Birden fazla sayfa olabilir · en fazla 8</small></label>
+    ${!f.id ? `<button type="button" class="foto-ekle sr-foto-ekle" data-act="srFotoEkle" ${f.fotoYuk || nF >= 8 ? "disabled" : ""}><span>${f.fotoYuk ? "📷 Hazırlanıyor…" : nF >= 8 ? "✓ 8 sayfa eklendi (en fazla)" : nF ? `✓ ${nF} sayfa eklendi · daha ekle` : "📷 Servis formunun fotoğrafını çek / seç"}</span><small>Birden fazla sayfa olabilir · en fazla 8</small></button>
     ${nF ? `<div class="sr-kucuk">${f.fotolar.map((d,i) => `<span><img src="${d}" alt="Sayfa ${i+1}"><button type="button" data-act="srFotoSil" data-v="${i}" aria-label="Sil">✕</button></span>`).join("")}</div>` : ""}` : ""}
     <div class="group-h">Ne için geldi?</div>
     <div class="db-kat">${SR_KAT.map(([k,e,a]) => `<button type="button" class="pref" data-act="srKat" data-v="${k}" aria-pressed="${f.kat===k}">${e} ${a}</button>`).join("")}</div>
@@ -8296,13 +8297,14 @@ async function srYazdir(x){
 }
 function srFotoSec(cb, max){
   const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.style.display = "none"; document.body.appendChild(inp);
-  inp.onchange = async () => { const F = [...(inp.files||[])].slice(0, max || 8); inp.remove(); if (F.length) cb(F); };
+  inp.onchange = async () => { const F = [...(inp.files||[])].slice(0, max || 8); inp.remove(); if (F.length) cb(F); else toast("Fotoğraf seçilmedi"); };
   inp.click();
 }
 async function srFotoHazirla(F){
   const f = SRV.f; if (!f) return; f.fotoYuk = true; srSync(); render();
-  for (const x of F){ if ((f.fotolar ||= []).length >= 8) break; try { f.fotolar.push(await fotoKucult(x)); } catch(e){ console.warn(e); toast("Bir fotoğraf okunamadı"); } }
-  f.fotoYuk = false; render();
+  let ok = 0;
+  for (const x of F){ if ((f.fotolar ||= []).length >= 8) break; try { f.fotolar.push(await fotoKucult(x)); ok++; } catch(e){ console.warn(e); toast(`⚠️ "${x.name || "fotoğraf"}" okunamadı. JPG/PNG olarak deneyin.`); } }
+  f.fotoYuk = false; if (ok) toast(`✓ ${ok} sayfa eklendi`); render();
 }
 async function srAksiyon(act, b){
   const id = b.dataset.v, x = SRV.liste.find(y => y.id === id);
@@ -8319,6 +8321,7 @@ async function srAksiyon(act, b){
   if (act === "srTip"){ srSync(); SRV.f.tip = b.dataset.v; render(); return; }
   if (act === "srSonuc"){ srSync(); SRV.f.sonuc = b.dataset.v; render(); return; }
   if (act === "srGaranti"){ srSync(); SRV.f.garanti = !SRV.f.garanti; render(); return; }
+  if (act === "srFotoEkle"){ srSync(); const kalan = 8 - (SRV.f.fotolar||[]).length; if (kalan > 0) srFotoSec(F => srFotoHazirla(F), kalan); return; }
   if (act === "srFotoSil"){ srSync(); SRV.f.fotolar.splice(+b.dataset.v, 1); render(); return; }
   if (act === "srKaydet"){
     srSync(); const f = SRV.f; f.hata = "";
@@ -8342,12 +8345,12 @@ async function srAksiyon(act, b){
       render(); return;
     }
     const nid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), F = f.fotolar || [];
-    let k = 0; if (F.length) toast(`📷 ${F.length} sayfa yükleniyor…`);
-    for (const d of F){ try { await store.addFoto("sr_" + nid, k, d); k++; } catch(e){ console.error(e); } }
+    let k = 0, hata = ""; if (F.length) toast(`📷 ${F.length} sayfa yükleniyor…`);
+    for (const d of F){ try { await store.addFoto("sr_" + nid, k, d); k++; } catch(e){ console.error(e); hata = e.code || e.message || "hata"; } }
     const yeni = {...v, fotoSayi:k, by:srBen(), ts:Date.now()};
     if (await srYaz(nid, yeni)){
-      SRV.liste.unshift({...yeni, id:nid}); SRV.f = null; SRV.ac = nid; SRV.firma = ""; SRV.kat = "hepsi"; if ((yeni.tarih) < srDonemBas()) SRV.donem = "hepsi";
-      toast(k < F.length ? `Kaydedildi ama ${F.length - k} sayfa yüklenemedi` : "✓ Servis raporu kaydedildi");
+      if (!SRV.liste.some(y => y.id === nid)) SRV.liste.unshift({...yeni, id:nid}); SRV.f = null; SRV.ac = nid; SRV.firma = ""; SRV.kat = "hepsi"; if ((yeni.tarih) < srDonemBas()) SRV.donem = "hepsi";
+      toast(k < F.length ? `⚠️ Kaydedildi ama ${F.length - k} sayfa yüklenemedi (${hata}). Raporu açıp “Sayfa ekle” ile tekrar deneyin.` : "✓ Servis raporu kaydedildi");
       try { tgGonder(srMetin({...yeni, id:nid})); } catch(e){}
     } else f.kayit = false;
     render(); return;
@@ -8355,15 +8358,14 @@ async function srAksiyon(act, b){
   if (act === "srSil"){ const o = SRV.liste.find(y => y.id === SRV.f.id); if (!o || !confirm(`${o.firma} · ${tarihGun(o.tarih||o.ts)} raporu silinsin mi?`)) return; const {id:_i, ...v} = o; SRV.f = null; SRV.liste = SRV.liste.filter(y => y !== o); await srYaz(o.id, {...v, silindi:true, silen:srBen(), silTs:Date.now()}); toast("Silindi"); render(); return; }
   if (!x) return;
   if (act === "srSayfa"){ const n = +x.fotoSayi || 0; if (n >= 12){ toast("En fazla 12 sayfa"); return; }
-    srFotoSec(async F => { toast(`📷 ${F.length} sayfa yükleniyor…`); let k = 0; for (const fl of F){ try { const d = await fotoKucult(fl); await store.addFoto("sr_" + x.id, n + k, d); k++; } catch(e){ console.error(e); } }
-      if (!k){ toast("⚠️ Fotoğraf yüklenemedi"); return; } const {id:_i, ...v} = x; if (await srYaz(x.id, {...v, fotoSayi:n + k})){ x.fotoSayi = n + k; toast(`✓ ${k} sayfa eklendi`); render(); } }, 12 - n); return; }
+    srFotoSec(async F => { toast(`📷 ${F.length} sayfa yükleniyor…`); let k = 0, hata = ""; for (const fl of F){ try { const d = await fotoKucult(fl); await store.addFoto("sr_" + x.id, n + k, d); k++; } catch(e){ console.error(e); hata = e.code || e.message || "hata"; } }
+      if (!k){ toast("⚠️ Fotoğraf yüklenemedi" + (hata ? ` (${hata})` : "")); return; } const {id:_i, ...v} = x; if (await srYaz(x.id, {...v, fotoSayi:n + k})){ x.fotoSayi = n + k; toast(`✓ ${k} sayfa eklendi`); render(); } }, 12 - n); return; }
   if (act === "srYazdir"){ srYazdir(x); return; }
   if (act === "srPaylas"){ const m = srMetin(x); if (navigator.share) navigator.share({text:m}).catch(()=>{}); else window.open("https://wa.me/?text=" + encodeURIComponent(m), "_blank"); return; }
   if (act === "srTamam"){ const {id:_i, ...v} = x; const y = {...v, sonuc:"tamam", tekrarTs:0, not:[v.not, `${tarihGun(Date.now())} sorun giderildi (${srBen()})`].filter(Boolean).join(" · ").slice(0,200)}; if (await srYaz(x.id, y)){ Object.assign(x, y); toast("✓ Sorun giderildi olarak işaretlendi"); render(); } return; }
   if (act === "srKontrol"){ const {id:_i, ...v} = x; const y = {...v, kontrol:{ad:srBen(), ts:Date.now()}}; if (await srYaz(x.id, y)){ Object.assign(x, y); toast("✓ Kontrol edildi"); render(); } return; }
 }
 document.addEventListener("input", e => { if (e.target.id === "srAra"){ SRV.ara = e.target.value; const p = e.target.selectionStart; render(); const i = document.getElementById("srAra"); if (i){ i.focus(); try { i.setSelectionRange(p, p); } catch(_){} } } });
-document.addEventListener("change", e => { if (e.target.id === "srFotoIn" && SRV.f){ const F = [...(e.target.files||[])]; e.target.value = ""; if (F.length) srFotoHazirla(F); } });
 
 /* =================== DEMİRBAŞ & ZİMMET (puantaj/db_*, tur:"demirbas") =================== */
 const DB = {un:null, liste:[], geldi:false, hata:"", filtre:"hepsi", ara:"", ac:null, f:null, ver:null};
