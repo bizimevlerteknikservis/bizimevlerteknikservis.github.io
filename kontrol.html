@@ -2310,7 +2310,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=14");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=15");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }

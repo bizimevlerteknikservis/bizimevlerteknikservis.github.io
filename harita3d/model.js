@@ -365,7 +365,7 @@ function setTime(h){
  hemi.intensity=1.35*(1-night)+.75*night;hemi.color.copy(mix('#dcecff','#5d78b8',night));
  skyM.uniforms.a.value.copy(mix('#5b9fda','#070d20',night));skyM.uniforms.b.value.copy(mix(mix('#cfe2ee','#f3b98a',gold),'#26365c',night));scene.fog.color.copy(skyM.uniforms.b.value);
  m.lit.emissiveIntensity=night*1.4+gold*.15;m.lamp.emissiveIntensity=night*3;if(m.kulubeCam)m.kulubeCam.emissiveIntensity=night*1.6;m.sign.emissiveIntensity=.2+night*.9;flatMat.get(m.water).emissiveIntensity=.2+night*.6;renderer.toneMappingExposure=1.02;
- NIGHT=night;lambaHavuz.material.opacity=night*.5;lambaHavuz.visible=night>.03;for(const id in SAHA)SAHA[id].kirp=1;
+ NIGHT=night;document.body.classList.toggle('gece',night>.45);lambaHavuz.material.opacity=night*.5;lambaHavuz.visible=night>.03;for(const id in SAHA)SAHA[id].kirp=1;
  havaIsik(night);
  renderer.shadowMap.needsUpdate=true;const t=Math.round(h*60);so.value=String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 
