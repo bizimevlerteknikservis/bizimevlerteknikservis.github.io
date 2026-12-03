@@ -838,6 +838,22 @@ nav.tabs a[aria-current="page"]{color:#fff;background:rgba(59,140,255,.16)}nav.t
 .db-s{padding:0!important;margin-bottom:8px;overflow:hidden}.db-bas{display:grid;grid-template-columns:40px 1fr auto;gap:10px;align-items:center;width:100%;padding:11px 12px;background:none;border:0;text-align:left;color:inherit;font:inherit;cursor:pointer}
 .db-ik{font-size:22px;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--panel2,#f1f5fb)}
 .db-ne{min-width:0}.db-ne b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.db-ne em{font-style:normal;color:var(--muted);font-weight:600;font-size:12.5px}.db-ne small{display:block;color:var(--muted);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr-oz .mav b{font-size:19px}
+.sr-sek{margin-bottom:10px}.sr-sek .pref{flex:1}
+.sr-uy{border-radius:14px;padding:10px 12px;margin-bottom:10px;border:1.5px solid}.sr-uy.kir{background:#fef2f2;border-color:#fca5a5;color:#7f1d1d}.sr-uy.tur{background:#fffbeb;border-color:#fcd34d;color:#78350f}
+.sr-uy>b{display:block;font-size:14px;margin-bottom:4px}.sr-uy button{display:flex;justify-content:space-between;gap:8px;width:100%;background:none;border:0;border-top:1px dashed rgba(0,0,0,.12);padding:7px 0;color:inherit;font:inherit;font-size:13.5px;text-align:left;cursor:pointer}.sr-uy button em{font-style:normal;font-weight:800;white-space:nowrap}
+.sr-ay{margin:14px 2px 6px;font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.sr-s .db-ne small.sr-alt{font-size:12px;opacity:.9}
+.sr-firmaf{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 8px;font-size:14px}
+.sr-dl{display:grid;grid-template-columns:118px 1fr;gap:5px 10px;margin:0 0 10px;font-size:14px}.sr-dl dt{color:var(--muted);font-weight:700;font-size:12.5px;padding-top:1px}.sr-dl dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.sr-sayfa{display:flex;gap:6px;margin:0 0 10px;flex-wrap:wrap}.sr-sayfa button{width:44px;height:58px;border-radius:6px;border:1px solid var(--line,#cfd8e3);background:linear-gradient(#fff,#eef3f9);position:relative;cursor:pointer;color:#1d3b5e;font-weight:800}.sr-sayfa button::before{content:"";position:absolute;left:8px;right:8px;top:10px;height:2px;background:#c7d4e6;box-shadow:0 7px 0 #c7d4e6,0 14px 0 #c7d4e6,0 21px 0 #c7d4e6}.sr-sayfa span{position:absolute;bottom:3px;right:5px;font-size:11px}
+.sr-foto-ekle{border:2px dashed #7aa7d9!important;background:#f0f6ff!important}
+.sr-kucuk{display:flex;gap:6px;overflow-x:auto;margin:6px 0 10px}.sr-kucuk span{position:relative;flex:0 0 auto}.sr-kucuk img{width:64px;height:84px;object-fit:cover;border-radius:6px;border:1px solid #cfd8e3}.sr-kucuk button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#dc2626;color:#fff;font-size:12px;cursor:pointer}
+.sr-form textarea{width:100%;font:inherit;font-size:15px;padding:10px 12px;border-radius:12px;border:1px solid var(--line,#d9e2ee);background:var(--card,#fff);color:var(--ink);resize:vertical}
+.sr-chk{display:flex;flex-direction:column}.sr-chk .pref{margin-top:4px;padding:10px 8px}
+.sr-firmalar{display:grid;gap:8px}.sr-s a.cta,.sr-fk a.cta{text-decoration:none;text-align:center}.sr-fk{padding:12px!important}.sr-fk-b{display:flex;justify-content:space-between;gap:8px}.sr-fk-b b{font-size:16px}.sr-fk-s{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0 6px}.sr-fk-s span{background:var(--panel2,#f1f5fb);border-radius:10px;padding:6px;text-align:center;font-size:11.5px;color:var(--muted)}.sr-fk-s b{display:block;font-size:15px;color:var(--ink)}.sr-fk-s .kir b{color:#dc2626}
+@media (min-width:900px){.sr-firmalar{grid-template-columns:1fr 1fr}}
+body.yon-masa:not(.gunduz) .sr-uy.kir{background:rgba(220,38,38,.12);color:#fecaca}body.yon-masa:not(.gunduz) .sr-uy.tur{background:rgba(245,158,11,.12);color:#fde68a}body.yon-masa:not(.gunduz) .sr-foto-ekle{background:rgba(59,130,246,.1)!important}
 .db-uzun{box-shadow:0 0 0 2px #f59e0b}
 .db-detay{padding:0 12px 12px;border-top:1px solid var(--line,#e5ebf3);padding-top:10px}
 .db-btn{display:flex;flex-wrap:wrap;gap:6px}.db-btn .cta{flex:1 1 140px;margin:0;padding:10px 8px;font-size:14px}
@@ -1722,6 +1738,8 @@ function DemoStore(){
     async msjSil(k, id){ const m = ((mem.sohbetM || {})[k] || []).find(x => x.id === id); if (m) Object.assign(m, {silindi:true, metin:"", foto:null, ses:null}); save(); },
     sayacDinle: cb => sub(() => cb(mem.sayac || [])),
     demirbasDinle: cb => sub(() => cb((mem.demirbas || []).slice())),
+    servisDinle: cb => sub(() => cb((mem.servis || []).map(x => ({...x})))),
+    async servisYaz(id, v){ mem.servis = [...(mem.servis||[]).filter(x => x.id !== id), {...v, id}]; save(); },
     async demirbasYaz(id, v){ mem.demirbas = [...(mem.demirbas||[]).filter(x => x.id !== id), {...v, id}]; save(); },
     kasaDinle: cb => sub(() => cb((mem.kasa || []).map(x => ({...x})))),
     async kasaYaz(id, v){ const L = (mem.kasa ||= []), i = L.findIndex(x => x.id === id); if (i >= 0) L[i] = {...L[i], ...v, id}; else L.push({...v, id}); save(); },
@@ -1897,6 +1915,8 @@ function FirebaseStore(cfg){
     async izinFormSil(id){ await fs.deleteDoc(fs.doc(db,"puantaj","if_"+id)); },
     demirbasDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","==","demirbas")), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^db_/,"")}))), e => { console.warn("demirbas", e && e.code); DB.hata = (e && e.code) || "hata"; cb([]); }); },
     async demirbasYaz(id, v){ await fs.setDoc(fs.doc(db,"puantaj","db_" + id), {...v, tur:"demirbas"}); },
+    servisDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","==","servisRapor")), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^sr_/,"")}))), e => { console.warn("servis", e && e.code); SRV.hata = (e && e.code) || "hata"; cb([]); }); },
+    async servisYaz(id, v){ await fs.setDoc(fs.doc(db,"puantaj","sr_" + id), {...v, tur:"servisRapor"}); },
     sayacDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","in",["sayacAbone","sayacOkuma","sayacAyar","sayacFatura"])), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^sa_/,"")}))), e => { console.warn("sayac", e && e.code); cb([]); }); },
     async sayacYaz(id, v){ await fs.setDoc(fs.doc(db,"puantaj",id), v); },
     kasaDinle(cb){ return fs.onSnapshot(fs.collection(db,"muhasebe","teknik","kasa"), sn => cb(sn.docs.map(d => ({...d.data(), id:d.id}))), e => { console.warn("kasa", e && e.code); KS.hata = (e && e.code) || "hata"; KS.geldi = false; if (S.view === "kasa") render(); }); },
@@ -4174,6 +4194,7 @@ function yanMenuCiz(){
       ${tech || tesis ? L("#calisma", "broom", "Temizlik", v==="calisma") : ""}
       ${L("#ik", "users", "Personel İşleri", v==="ik")}
       ${L("#tasinma", "building", "Taşınma & Tadilat", v==="tasinma")}
+      ${L("#servis", "tutanak", "Servis Raporları", v==="servis", "", "", "camgobegi")}
       ${L("#demirbas", "kutu", "Demirbaş & Zimmet", v==="demirbas", "", "", "altin")}
       ${L("bizkontrol.html", "chart", "Raporlar")}
       ${hsiYetkili() ? L("#halisaha", "lamba", "Halı Saha", v==="halisaha") : ""}
@@ -4629,6 +4650,7 @@ function vDash(isler, ayar){
     T("#devriye", "shield", "mavi", "Devriye", "QR okut"),
     T("#personel", "alert", "kirmizi", "Arıza Bildir"),
     (tech || tesis) && `<a class="d-tile turuncu" href="#tesis" data-act="tSekmeGit" data-v="ozet"><i>${ic("wrench")}</i><b>Tesis & Bakım</b><small>Asansör · takvim · stok</small></a>`,
+    (store.isYetkili && store.isYetkili()) && T("#servis", "tutanak", "camgobegi", "Servis Raporları", srTileAlt()),
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Halı Saha", "Işık aç · kapat"),
     (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
@@ -4753,6 +4775,7 @@ function vIK(){
       ${T("#gorev", "clip", "camgobegi", "Görev Ver")}
       ${T("#tutanak", "tutanak", "kirmizi", "Olay Tutanağı", "Yaz · PDF")}
       ${T("#sayac", "sayac", "camgobegi", "Sayaç Okuma", "Fotoğraf · tutar")}
+      ${T("#servis", "tutanak", "camgobegi", "Servis", "Firma formları")}
       ${T("#demirbas", "kutu", "altin", "Demirbaş", "Zimmet")}
       ${(tech || tesis) ? T("#calisma", "broom", "turuncu", "Çalışma", "Hafta sonu") : ""}
       ${T("bizkontrol.html", "chart", "lacivert", "Devam", "Rapor")}
@@ -5870,7 +5893,7 @@ function vPanel(){
     return `<div class="card"><h2>Hoş geldiniz${store.kim ? ", " + esc(store.kim()) : ""}</h2><p class="hint">Daire arızaları sadece teknisyene açıktır. Yetkili olduğunuz bölümler:</p>
       <a class="cta" href="#devriye" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">🛡️ Devriye (QR okut)</a>
       <a class="cta" href="#personel" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">📝 Arıza bildir (fotoğraflı)</a>
-      ${store.isTesis() ? `<a class="cta" href="#calisma" style="display:block;text-align:center;text-decoration:none;margin-top:10px">📅 Temizlik çalışma listesi</a><a class="cta" href="#izinler" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏖️ İzinler</a>` : ""}${store.isTesis() ? `<a class="cta" href="#tesis" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏢 Tesis takip</a>` : `<a class="cta" href="#tesis" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🛗 Asansör arızası</a>`}
+      ${store.isTesis() ? `<a class="cta" href="#calisma" style="display:block;text-align:center;text-decoration:none;margin-top:10px">📅 Temizlik çalışma listesi</a><a class="cta" href="#izinler" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏖️ İzinler</a>` : ""}${store.isTesis() ? `<a class="cta" href="#tesis" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🏢 Tesis takip</a><a class="cta" href="#servis" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🧾 Servis raporları</a>` : `<a class="cta" href="#tesis" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🛗 Asansör arızası</a>`}
       <a class="cta" href="#gorev" style="display:block;text-align:center;text-decoration:none;margin-top:10px">📌 Görev ver</a>
       <div style="margin-top:10px">${bildirimKart()}</div>
       <a class="cta" href="bizkontrol.html" style="display:block;text-align:center;text-decoration:none;margin-top:10px">🤖 BİZKONTROL · günlük rapor</a>
@@ -5942,6 +5965,7 @@ function vPanel(){
     <a href="#devriye"><span>🛡️</span>Devriye</a>
     <a href="#personel"><span>📝</span>Personel bildirimi</a>
     <a href="#tesis"><span>🏢</span>Tesis takip</a>
+    <a href="#servis"><span>🧾</span>Servis raporları</a>
     <a href="#kontrol"><span>🗺️</span>Kontrol Merkezi</a>
     <a href="#calisma"><span>📅</span>Çalışma listesi</a>
     <a href="#izinler"><span>🏖️</span>İzinler</a>
@@ -7348,14 +7372,14 @@ function kodBaslat(){
 function render(){
   syncForm();
   const keep = document.activeElement && document.activeElement.id;
-  $("#view").innerHTML = S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : vRandevu();
+  $("#view").innerHTML = S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : vRandevu();
   if (S.kapanis) $("#view").insertAdjacentHTML("beforeend", kapanisSheet());
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
   document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
   $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Halı Saha" : (AYAR.ustYazi || "Teknik Servis");
   const personelMi = store.isTech() || (store.isYetkili && store.isYetkili());
-  const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa","demirbas"].includes(S.view);
+  const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa","demirbas","servis"].includes(S.view);
   document.body.classList.toggle("icsayfa", icsayfa);
   const masa = MASA.matches && personelMi && ((dash && S.view==="panel") || icsayfa || (S.view==="personel" && !dash) || S.view==="gorev" || S.view==="tasinma");
   document.body.classList.toggle("yon-masa", masa);
@@ -7366,7 +7390,7 @@ function render(){
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
   const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
-    tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Halı saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet"};
+    tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Halı saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
   $("#ustYazi").textContent = "AVCILAR";
@@ -7379,6 +7403,7 @@ function render(){
     : S.view==="tutanak" ? "Olay yeri tutanağı · yazdır, PDF kaydet, gönder."
     : S.view==="sayac" ? "Süzme sayaç okuma · fotoğraf, fark, tutar."
     : S.view==="mesaj" ? "Ekip mesajları."
+    : S.view==="servis" ? "Gelen firmaların servis formları · fotoğraf, yapılan iş, parça, tutar, dönüş takibi."
     : S.view==="demirbas" ? "Alet, anahtar, telsiz ve makineler kimde · ver, iade al, geçmişini gör."
     : S.view==="kasa" ? "Fiş, avans, malzeme talebi ve sabit giderler · sadece sizde görünür."
     : S.view==="calisma" ? "Temizlik hafta sonu çalışma listesi · her hafta kendiliğinden döner."
@@ -7515,6 +7540,7 @@ document.addEventListener("click", async e => {
     else if (act==="gvTur"){ gvSync(); GV.f.tur = v; GV.sonEklenen = null; render(); return; }
     else if (act==="gvOkudum"){ gvOkudum(v); return; }
     else if (act==="gvSes"){ gvSes(); return; }
+    else if (/^sr[A-Z]/.test(act || "")){ e.preventDefault && e.preventDefault(); srAksiyon(act, b); return; }
     else if (/^db[A-Z]/.test(act || "")){ e.preventDefault && e.preventDefault(); dbAksiyon(act, b); return; }
     else if (act==="tkYaptim"){ tkYaptim(b.dataset.v); return; }
     else if (act==="tkGun"){ gvSync(); const x = +b.dataset.v, L = GV.f.gunler || []; GV.f.gunler = L.includes(x) ? L.filter(y => y !== x) : [...L, x]; render(); return; }
@@ -8093,6 +8119,252 @@ function ksSekmeSabit(){
     <button class="cta ghost" style="margin-top:12px" data-act="ksYeni" data-id="sabit">＋ Sabit gider ekle</button>
     ${L.some(s => s.aktif === false) ? `<p class="hint" style="margin-top:8px">Pasif: ${L.filter(s => s.aktif === false).map(s => `<a href="#" data-act="ksSabitDuz" data-id="${s.id}">${esc(s.ad)}</a>`).join(", ")}</p>` : ""}`;
 }
+/* =================== SERVİS RAPORLARI (puantaj/sr_*, tur:"servisRapor") ===================
+   Gelen firmaların servis / bakım formları tek arşivde: fotoğraf (çok sayfa), yapılan iş, parça, tutar, sonuç, dönüş takibi, firma karnesi.
+   Tesis kayıtlarına (asansör/hidrofor/jeneratör/yangın bakımı) eklenmiş formlar da burada salt okunur listelenir. */
+const SRV = {un:null, liste:[], geldi:false, hata:"", sekme:"rapor", kat:"hepsi", donem:"yil", ara:"", firma:"", ac:null, f:null, tesisGoster:true};
+const SR_KAT = [["asansor","🛗","Asansör"],["hidrofor","💧","Hidrofor / pompa"],["jenerator","⚡","Jeneratör"],["elektrik","🔌","Elektrik / pano"],["yangin","🔥","Yangın sistemi"],["kamera","📹","Kamera / güvenlik"],["kapi","🚧","Kapı / bariyer"],["isitma","♨️","Kazan / ısıtma"],["klima","❄️","Klima / havalandırma"],["havuz","🏊","Havuz"],["ilaclama","🪲","İlaçlama"],["bahce","🌿","Bahçe / peyzaj"],["insaat","🧱","Çatı / inşaat"],["diger","📄","Diğer"]];
+const SR_TIP = [["bakim","Periyodik bakım"],["ariza","Arıza onarımı"],["parca","Parça değişimi"],["kontrol","Kontrol / test"],["montaj","Montaj / kurulum"]];
+const SR_SONUC = {tamam:["Sorun giderildi","yes"], kismen:["Kısmen yapıldı","tur"], tekrar:["Tekrar gelecek","kir"]};
+const srKat = k => SR_KAT.find(x => x[0] === k) || SR_KAT[SR_KAT.length-1];
+const srTipAd = k => (SR_TIP.find(x => x[0] === k) || ["", "Servis"])[1];
+const srEkle = () => store.isTech() || !!(store.isTesis && store.isTesis());
+const srTL = n => (+n || 0).toLocaleString("tr-TR", {maximumFractionDigits:2}) + " ₺";
+const srGunStr = ts => { const d = new Date(ts); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const srGunTs = s => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); if (!m) return 0; const d = new Date(+m[1], +m[2]-1, +m[3], 12, 0); return d.getTime(); };
+function srBaslat(){
+  if (!SRV.un && store.servisDinle) SRV.un = store.servisDinle(L => { SRV.liste = L.filter(x => !x.silindi); SRV.geldi = true; if (S.view === "servis" || S.view === "panel") setTimeout(render, 0); });
+  if (SRV.tesisGoster && store.isAsansor && store.isAsansor() && (store.isTech() || (store.isTesis && store.isTesis()))) tesisBaslat();
+}
+/* Tesis takibindeki formlu kayıtlar (salt okunur) */
+function srTesisKayit(){
+  if (!SRV.tesisGoster || !T.kayitGeldi) return [];
+  const ad = k => k.tur === "yangin" ? "yangin" : (k.tur === "pompa" || k.tur === "tank") ? "hidrofor" : k.tur === "yakit" ? "jenerator"
+    : k.tur === "ariza" ? "asansor" : (k.ekipmanlar||[]).some(e => /^J\d/.test(e)) ? "jenerator" : (k.ekipmanlar||[]).some(e => /^H-/.test(e)) ? "hidrofor" : "asansor";
+  const tip = k => k.tur === "bakim" || k.tur === "yangin" ? "bakim" : k.tur === "pompa" || k.tur === "ariza" ? "ariza" : k.tur === "tank" ? "parca" : "kontrol";
+  return (T.kayit||[]).filter(k => (+k.fotoSayi || 0) > 0 && !k.grup).map(k => ({id:"t:" + k.id, fotoId:k.id, tesis:true, kat:ad(k), tip:tip(k), firma:k.firma || (k.tur==="yakit" ? "Yakıt fişi" : ""), is:k.not || "", tarih:k.ts, ts:k.ts, fotoSayi:+k.fotoSayi, tutar:+k.tutar || 0, by:k.by || "", yer:(k.ekipmanlar||[]).length ? `${k.ekipmanlar.length} ekipman` : (k.ekipman || ""), sonuc:"tamam"}));
+}
+function srHepsi(){ return [...SRV.liste, ...srTesisKayit()].sort((a,b) => (b.tarih||b.ts) - (a.tarih||a.ts)); }
+function srDonemBas(){ const d = new Date(); if (SRV.donem === "ay") return new Date(d.getFullYear(), d.getMonth(), 1).getTime(); if (SRV.donem === "3ay") return Date.now() - 92*864e5; if (SRV.donem === "yil") return new Date(d.getFullYear(), 0, 1).getTime(); return 0; }
+function srTileAlt(){ if (!(store.isYetkili && store.isYetkili())) return ""; srBaslat(); const b = SRV.liste.filter(x => x.sonuc === "tekrar").length; const ay = new Date(); const n = SRV.liste.filter(x => { const d = new Date(x.tarih||x.ts); return d.getMonth() === ay.getMonth() && d.getFullYear() === ay.getFullYear(); }).length; return b ? `${b} dönüş bekleniyor` : SRV.liste.length ? `Bu ay ${n} servis` : "Firma formları"; }
+function vServis(){
+  if (!(store.isYetkili && store.isYetkili())) return vPanel();
+  srBaslat();
+  const H = srHepsi(), bas = srDonemBas(), simdi = new Date();
+  const buAy = SRV.liste.filter(x => { const d = new Date(x.tarih||x.ts); return d.getMonth() === simdi.getMonth() && d.getFullYear() === simdi.getFullYear(); });
+  const buYil = SRV.liste.filter(x => new Date(x.tarih||x.ts).getFullYear() === simdi.getFullYear());
+  const donus = SRV.liste.filter(x => x.sonuc === "tekrar").sort((a,b) => (a.tekrarTs||9e15) - (b.tekrarTs||9e15));
+  const yaklasan = SRV.liste.filter(x => x.sonrakiTs && !SRV.liste.some(y => y !== x && y.kat === x.kat && y.firma === x.firma && (y.tarih||y.ts) > (x.tarih||x.ts)) && x.sonrakiTs - Date.now() < 15*864e5).sort((a,b) => a.sonrakiTs - b.sonrakiTs);
+  const kontrolsuz = SRV.liste.filter(x => !x.kontrol && (x.tarih||x.ts) > Date.now() - 30*864e5);
+  const ozet = `<section class="card db-oz sr-oz">
+      <div><b>${buAy.length}</b><small>bu ay servis</small></div>
+      <div class="mav"><b>${srTL(buAy.reduce((s,x) => s + (+x.tutar||0), 0)).replace(" ₺","")}</b><small>bu ay ₺</small></div>
+      <div class="yes"><b>${buYil.length}</b><small>${simdi.getFullYear()} toplam</small></div>
+      <div class="kir"><b>${donus.length}</b><small>dönüş bekleyen</small></div>
+    </section>
+    ${donus.length ? `<div class="sr-uy kir"><b>🔁 Tekrar gelmesi beklenen servisler</b>${donus.slice(0,5).map(x => `<button type="button" data-act="srAc" data-v="${x.id}"><span>${srKat(x.kat)[1]} ${esc(x.firma||"—")} · ${esc(srKat(x.kat)[2])}</span><em>${x.tekrarTs ? (x.tekrarTs < Date.now() - 864e5 ? `⚠️ ${tarihGun(x.tekrarTs)} geçti` : tarihGun(x.tekrarTs)) : "tarih yok"}</em></button>`).join("")}</div>` : ""}
+    ${yaklasan.length ? `<div class="sr-uy tur"><b>📅 Sonraki bakım tarihi yaklaşanlar</b>${yaklasan.slice(0,5).map(x => `<button type="button" data-act="srAc" data-v="${x.id}"><span>${srKat(x.kat)[1]} ${esc(x.firma||"—")} · ${esc(srKat(x.kat)[2])}</span><em>${x.sonrakiTs < Date.now() ? `⚠️ ${tarihGun(x.sonrakiTs)} geçti` : tarihGun(x.sonrakiTs)}</em></button>`).join("")}</div>` : ""}
+    ${kontrolsuz.length && srEkle() ? `<p class="hint" style="margin:0 0 10px">👁️ ${kontrolsuz.length} raporda “işi kontrol ettim” onayı yok. Raporu açıp onaylayabilirsiniz.</p>` : ""}`;
+  const sekme = `<div class="prefs sr-sek"><button class="pref" data-act="srSekme" data-v="rapor" aria-pressed="${SRV.sekme==="rapor"}">📋 Raporlar</button><button class="pref" data-act="srSekme" data-v="firma" aria-pressed="${SRV.sekme==="firma"}">🏢 Firmalar</button></div>`;
+  const ust = `<div class="sayfa-bas geri-eski" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><h2 style="margin:0">Servis Raporları</h2><a class="pill-btn" href="#panel">← Panel</a></div>`;
+  const yeni = srEkle() ? `<button class="cta" data-act="srYeni" style="margin-bottom:12px">＋ Servis raporu ekle</button>` : "";
+  if (SRV.sekme === "firma") return ust + ozet + yeni + sekme + srFirmalar(H) + (SRV.f ? srForm() : "");
+  const katlar = [...new Set(H.map(x => x.kat))];
+  const q = adSade(SRV.ara || "");
+  const F = H.filter(x => (x.tarih||x.ts) >= bas && (SRV.kat === "hepsi" || x.kat === SRV.kat) && (!SRV.firma || x.firma === SRV.firma)
+    && (!q || adSade([x.firma, x.usta, x.is, x.parca, x.yer, x.not, srKat(x.kat)[2], srTipAd(x.tip)].join(" ")).includes(q)));
+  const filtre = `<div class="db-f">${[["ay","Bu ay"],["3ay","3 ay"],["yil","Bu yıl"],["hepsi","Tümü"]].map(([k,a]) => `<button class="pref" data-act="srDonem" data-v="${k}" aria-pressed="${SRV.donem===k}">${a}</button>`).join("")}</div>
+    ${katlar.length > 1 ? `<div class="db-f"><button class="pref" data-act="srKatF" data-v="hepsi" aria-pressed="${SRV.kat==="hepsi"}">Tümü</button>${SR_KAT.filter(k => katlar.includes(k[0])).map(([k,e,a]) => `<button class="pref" data-act="srKatF" data-v="${k}" aria-pressed="${SRV.kat===k}">${e} ${a}</button>`).join("")}</div>` : ""}
+    ${SRV.firma ? `<p class="sr-firmaf">🏢 <b>${esc(SRV.firma)}</b> raporları <button class="pill-btn" data-act="srFirmaF" data-v="">✕ Filtreyi kaldır</button></p>` : ""}
+    <input class="db-ara" id="srAra" type="search" placeholder="🔍 Ara: firma, usta, yapılan iş, parça…" value="${esc(SRV.ara||"")}">`;
+  let liste;
+  if (!SRV.geldi) liste = `<p class="hint">${SRV.hata ? "Okunamadı: " + esc(SRV.hata) : "Yükleniyor…"}</p>`;
+  else if (!H.length) liste = `<div class="empty"><strong>Henüz servis raporu yok</strong><p class="hint" style="margin:6px 0 0">Asansör, hidrofor, elektrik, ilaçlama… gelen her firmanın servis formunun fotoğrafını çekip buraya ekleyin. Ne yapıldığı, hangi parçanın değiştiği, ne ödendiği ve firmanın tekrar gelip gelmediği hep burada durur.</p></div>`;
+  else if (!F.length) liste = `<div class="empty"><strong>Bu filtrede rapor yok</strong>${SRV.donem !== "hepsi" ? `<p class="hint" style="margin:6px 0 0"><button class="pill-btn" data-act="srDonem" data-v="hepsi">Tüm zamanları göster</button></p>` : ""}</div>`;
+  else { let ay = ""; liste = F.map(x => { const d = new Date(x.tarih||x.ts), a = `${AYLAR_TR[d.getMonth()]} ${d.getFullYear()}`; const h = a !== ay ? `<h4 class="sr-ay">${a}</h4>` : ""; ay = a; return h + srSatir(x); }).join(""); }
+  return ust + ozet + yeni + sekme + filtre + `<div class="db-liste">${liste}</div>` + (SRV.f ? srForm() : "");
+}
+function srSatir(x){
+  const [_, emo, katAd] = srKat(x.kat), ac = SRV.ac === x.id, [sAd, sRenk] = SR_SONUC[x.sonuc] || SR_SONUC.tamam;
+  const fid = x.fotoId || ("sr_" + x.id), n = +x.fotoSayi || 0;
+  return `<article class="card db-s sr-s${ac ? " ac" : ""}" id="sr-${esc(x.id)}">
+    <button type="button" class="db-bas" data-act="srAc" data-v="${esc(x.id)}">
+      <span class="db-ik">${emo}</span>
+      <span class="db-ne"><b>${esc(x.firma || katAd)}</b><small>${tarihGun(x.tarih||x.ts)} · ${esc(srTipAd(x.tip))}${x.yer ? " · " + esc(x.yer) : ""}</small><small class="sr-alt">${n ? `📄 ${n} sayfa` : "📄 form yok"}${x.tutar ? ` · ${srTL(x.tutar)}` : x.garanti ? " · garanti" : ""}${x.tesis ? " · Tesis kaydı" : ""}${x.kontrol ? " · ✓ kontrol" : ""}</small></span>
+      <span class="ks-chip ${x.tesis ? "gri" : sRenk}">${x.tesis ? "Tesis" : sAd}</span>
+    </button>
+    ${ac ? `<div class="db-detay">
+      <dl class="sr-dl">
+        <dt>Konu</dt><dd>${emo} ${esc(katAd)} · ${esc(srTipAd(x.tip))}</dd>
+        ${x.usta ? `<dt>Gelen usta</dt><dd>${esc(x.usta)}${x.tel ? ` · <a href="tel:${esc(String(x.tel).replace(/\s/g,""))}">${esc(x.tel)}</a>` : ""}</dd>` : ""}
+        ${x.gelis || x.cikis ? `<dt>Saat</dt><dd>${esc(x.gelis||"?")} – ${esc(x.cikis||"?")}</dd>` : ""}
+        ${x.yer ? `<dt>Yer</dt><dd>${esc(x.yer)}</dd>` : ""}
+        ${x.is ? `<dt>Yapılan iş</dt><dd>${esc(x.is)}</dd>` : ""}
+        ${x.parca ? `<dt>Değişen parça</dt><dd>${esc(x.parca)}</dd>` : ""}
+        ${x.tutar || x.garanti ? `<dt>Ücret</dt><dd>${x.tutar ? srTL(x.tutar) : ""}${x.garanti ? `${x.tutar ? " · " : ""}Garanti / sözleşme kapsamında` : ""}</dd>` : ""}
+        ${!x.tesis ? `<dt>Sonuç</dt><dd><span class="ks-chip ${sRenk}">${sAd}</span>${x.sonuc === "tekrar" && x.tekrarTs ? ` · ${tarihGun(x.tekrarTs)} tekrar gelecek` : ""}</dd>` : ""}
+        ${x.sonrakiTs ? `<dt>Sonraki bakım</dt><dd>${tarihGun(x.sonrakiTs)}</dd>` : ""}
+        ${x.not ? `<dt>Not</dt><dd>${esc(x.not)}</dd>` : ""}
+        <dt>Kaydeden</dt><dd>${esc(x.by || "—")}${x.ts ? ` · ${tarihTam(x.ts)}` : ""}</dd>
+        ${x.kontrol ? `<dt>Kontrol eden</dt><dd>✓ ${esc(x.kontrol.ad)} · ${tarihTam(x.kontrol.ts)}</dd>` : ""}
+      </dl>
+      ${n ? `<div class="sr-sayfa" data-fid="${esc(fid)}" data-n="${n}">${Array.from({length:Math.min(n, 8)}, (_, i) => `<button type="button" data-act="srFoto" data-v="${esc(fid)}" aria-label="Sayfa ${i+1}"><span>${i+1}</span></button>`).join("")}</div>` : `<p class="hint" style="margin:6px 0">Bu kayıtta form fotoğrafı yok.</p>`}
+      <div class="db-btn">
+        ${n ? `<button class="cta" data-act="srFoto" data-v="${esc(fid)}">📄 Formu gör</button>` : ""}
+        ${!x.tesis && srEkle() ? `<button class="cta ${n ? "ghost" : ""}" data-act="srSayfa" data-v="${esc(x.id)}">📷 ${n ? "Sayfa ekle" : "Form fotoğrafı ekle"}</button>` : ""}
+        ${!x.tesis ? `<button class="cta ghost" data-act="srYazdir" data-v="${esc(x.id)}">🖨️ Yazdır / PDF</button>` : ""}
+        ${!x.tesis ? `<button class="cta ghost" data-act="srPaylas" data-v="${esc(x.id)}">📤 Paylaş</button>` : ""}
+        ${!x.tesis && x.sonuc !== "tamam" && srEkle() ? `<button class="cta ghost" data-act="srTamam" data-v="${esc(x.id)}">✓ Sorun giderildi</button>` : ""}
+        ${!x.tesis && !x.kontrol && srEkle() ? `<button class="cta ghost" data-act="srKontrol" data-v="${esc(x.id)}">👁️ İşi kontrol ettim</button>` : ""}
+        ${!x.tesis && srEkle() ? `<button class="cta ghost" data-act="srDuzen" data-v="${esc(x.id)}">✏️ Düzenle</button>` : ""}
+        ${x.tesis ? `<a class="cta ghost" href="#tesis">Tesis'te aç</a>` : ""}
+      </div>
+    </div>` : ""}
+  </article>`;
+}
+function srFirmalar(H){
+  const M = {};
+  H.filter(x => x.firma && !x.tesis || (x.tesis && x.firma && x.firma !== "Yakıt fişi")).forEach(x => {
+    const k = x.firma.trim(); const f = M[k] ||= {ad:k, n:0, tutar:0, son:0, tekrar:0, kat:new Set(), tel:"", usta:""};
+    f.n++; f.tutar += +x.tutar || 0; f.kat.add(x.kat); if ((x.tarih||x.ts) > f.son){ f.son = x.tarih||x.ts; f.tel = x.tel || f.tel; f.usta = x.usta || f.usta; }
+    if (x.sonuc === "tekrar" || x.sonuc === "kismen") f.tekrar++;
+  });
+  const L = Object.values(M).sort((a,b) => b.son - a.son);
+  if (!L.length) return `<div class="empty"><strong>Henüz firma yok</strong><p class="hint" style="margin:6px 0 0">Rapor ekledikçe her firmanın kaç kez geldiği, toplam ne ödendiği ve işi kaç kez yarım bıraktığı burada çıkar.</p></div>`;
+  return `<div class="sr-firmalar">${L.map(f => `<article class="card sr-fk">
+    <div class="sr-fk-b"><b>${esc(f.ad)}</b><span>${[...f.kat].map(k => srKat(k)[1]).join(" ")}</span></div>
+    <div class="sr-fk-s"><span><b>${f.n}</b> ziyaret</span><span><b>${f.tutar ? srTL(f.tutar) : "—"}</b> toplam</span><span class="${f.tekrar ? "kir" : ""}"><b>${f.tekrar}</b> yarım / tekrar</span></div>
+    <small class="hint">Son geliş: ${tarihGun(f.son)}${f.usta ? ` · ${esc(f.usta)}` : ""}</small>
+    <div class="db-btn" style="margin-top:8px"><button class="cta ghost" data-act="srFirmaF" data-v="${esc(f.ad)}">📋 Raporlarını gör</button>${f.tel ? `<a class="cta ghost" href="tel:${esc(String(f.tel).replace(/\s/g,""))}">📞 Ara</a>` : ""}</div>
+  </article>`).join("")}</div>`;
+}
+function srForm(){
+  const f = SRV.f, firmalar = [...new Set(srHepsi().map(x => x.firma).filter(x => x && x !== "Yakıt fişi").concat(["Omak"]))];
+  const nF = (f.fotolar||[]).length;
+  return `<div class="t-sheet" role="dialog" aria-label="Servis raporu"><div class="t-sheet-in sr-form">
+    <h2>${f.id ? "Servis raporunu düzenle" : "🧾 Servis raporu ekle"}</h2>
+    ${!f.id ? `<label class="foto-ekle sr-foto-ekle"><input type="file" accept="image/*" multiple id="srFotoIn" hidden><span>${f.fotoYuk ? "📷 Hazırlanıyor…" : nF ? `✓ ${nF} sayfa eklendi · daha ekle` : "📷 Servis formunun fotoğrafını çek"}</span><small>Birden fazla sayfa olabilir · en fazla 8</small></label>
+    ${nF ? `<div class="sr-kucuk">${f.fotolar.map((d,i) => `<span><img src="${d}" alt="Sayfa ${i+1}"><button type="button" data-act="srFotoSil" data-v="${i}" aria-label="Sil">✕</button></span>`).join("")}</div>` : ""}` : ""}
+    <div class="group-h">Ne için geldi?</div>
+    <div class="db-kat">${SR_KAT.map(([k,e,a]) => `<button type="button" class="pref" data-act="srKat" data-v="${k}" aria-pressed="${f.kat===k}">${e} ${a}</button>`).join("")}</div>
+    <div class="db-kat">${SR_TIP.map(([k,a]) => `<button type="button" class="pref" data-act="srTip" data-v="${k}" aria-pressed="${f.tip===k}">${a}</button>`).join("")}</div>
+    <div class="db-2"><label class="f">Firma<input id="srFirma" list="srFirmaL" maxlength="60" value="${esc(f.firma||"")}" placeholder="Örn. Omak Asansör"></label><datalist id="srFirmaL">${firmalar.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+    <label class="f">Tarih<input id="srTarih" type="date" value="${esc(f.tarihS||srGunStr(Date.now()))}"></label></div>
+    <div class="db-2"><label class="f">Gelen usta (isteğe bağlı)<input id="srUsta" maxlength="40" value="${esc(f.usta||"")}"></label>
+    <label class="f">Telefonu (isteğe bağlı)<input id="srTel" type="tel" maxlength="20" value="${esc(f.tel||"")}"></label></div>
+    <div class="db-2"><label class="f">Geliş saati<input id="srGelis" type="time" value="${esc(f.gelis||"")}"></label><label class="f">Çıkış saati<input id="srCikis" type="time" value="${esc(f.cikis||"")}"></label></div>
+    <label class="f">Yer (blok, daire, alan)<input id="srYer" maxlength="80" value="${esc(f.yer||"")}" placeholder="Örn. A1–A4 blok asansörleri, ana pano, havuz"></label>
+    <label class="f">Yapılan iş<textarea id="srIs" rows="3" maxlength="600" placeholder="Formda yazanı kısaca yazın: kontrol edildi, halat yağlandı, kapı kontağı değişti…">${esc(f.is||"")}</textarea></label>
+    <label class="f">Değişen / takılan parça (isteğe bağlı)<input id="srParca" maxlength="160" value="${esc(f.parca||"")}" placeholder="Örn. 2 adet kapı kontağı, 1 pompa salmastrası"></label>
+    <div class="db-2"><label class="f">Tutar ₺ (isteğe bağlı)<input id="srTutar" type="number" inputmode="decimal" min="0" value="${esc(f.tutar??"")}"></label>
+    <label class="f sr-chk"><span>Ücret</span><button type="button" class="pref" data-act="srGaranti" aria-pressed="${!!f.garanti}">${f.garanti ? "✓ " : ""}Garanti / sözleşmeli</button></label></div>
+    <div class="group-h">Sonuç</div>
+    <div class="prefs">${Object.entries(SR_SONUC).map(([k,[a]]) => `<button type="button" class="pref" data-act="srSonuc" data-v="${k}" aria-pressed="${f.sonuc===k}">${a}</button>`).join("")}</div>
+    ${f.sonuc === "tekrar" ? `<label class="f">Ne zaman tekrar gelecek?<input id="srTekrar" type="date" value="${esc(f.tekrarS||"")}"></label>` : ""}
+    <label class="f">Sonraki bakım tarihi (isteğe bağlı)<input id="srSonraki" type="date" value="${esc(f.sonrakiS||"")}"></label>
+    <label class="f">Not (isteğe bağlı)<input id="srNot" maxlength="200" value="${esc(f.not||"")}"></label>
+    ${f.hata ? `<p class="t-eksik">⚠️ ${esc(f.hata)}</p>` : ""}
+    <div class="db-btn" style="margin-top:12px"><button class="cta" data-act="srKaydet" ${f.fotoYuk || f.kayit ? "disabled" : ""}>${f.kayit ? "Kaydediliyor…" : "Kaydet"}</button><button class="cta ghost" data-act="srKapat">Vazgeç</button>${f.id && store.isTech() ? `<button class="cta ghost" data-act="srSil" style="color:#b4232a">Sil</button>` : ""}</div>
+  </div></div>`;
+}
+const srBen = () => store.isTech() ? "Teknisyen" : (store.kim ? store.kim() : "Yönetim");
+function srSync(){
+  const f = SRV.f; if (!f) return; const g = i => { const e = document.getElementById(i); return e ? e.value : undefined; };
+  [["srFirma","firma"],["srTarih","tarihS"],["srUsta","usta"],["srTel","tel"],["srGelis","gelis"],["srCikis","cikis"],["srYer","yer"],["srIs","is"],["srParca","parca"],["srTutar","tutar"],["srTekrar","tekrarS"],["srSonraki","sonrakiS"],["srNot","not"]].forEach(([i,k]) => { const v = g(i); if (v !== undefined) f[k] = v; });
+}
+async function srYaz(id, v){
+  try { await store.servisYaz(id, v); return true; } catch(e){ console.error(e); toast("Kaydedilemedi: " + (e.code || e.message || "")); return false; }
+}
+function srMetin(x){
+  const [_, e, k] = srKat(x.kat);
+  return [`🧾 *Servis raporu* · Bizim Evler 1`, `${e} ${k} · ${srTipAd(x.tip)}`, `🏢 ${x.firma || "—"}${x.usta ? " · " + x.usta : ""}`, `📅 ${tarihGun(x.tarih||x.ts)}${x.gelis ? ` ${x.gelis}–${x.cikis||"?"}` : ""}`,
+    x.yer ? `📍 ${x.yer}` : "", x.is ? `🔧 ${x.is}` : "", x.parca ? `🔩 Parça: ${x.parca}` : "", x.tutar ? `💰 ${srTL(x.tutar)}` : x.garanti ? "💰 Garanti / sözleşme kapsamında" : "",
+    `Sonuç: ${(SR_SONUC[x.sonuc] || SR_SONUC.tamam)[0]}${x.sonuc === "tekrar" && x.tekrarTs ? ` (${tarihGun(x.tekrarTs)})` : ""}`, x.sonrakiTs ? `Sonraki bakım: ${tarihGun(x.sonrakiTs)}` : "", x.fotoSayi ? `📄 ${x.fotoSayi} sayfa form fotoğrafı sistemde` : ""].filter(Boolean).join("\n");
+}
+async function srYazdir(x){
+  toast("📄 Hazırlanıyor…");
+  let F = []; try { if (x.fotoSayi && store.getFoto) F = await store.getFoto("sr_" + x.id); } catch(e){ console.warn(e); }
+  const [_, e, k] = srKat(x.kat), [sAd] = SR_SONUC[x.sonuc] || SR_SONUC.tamam;
+  const sat = (a, b) => b ? `<tr><th>${a}</th><td>${esc(b)}</td></tr>` : "";
+  const ozet = `<div class="izf-a4 sr-a4"><div class="sr-a4-bas"><div><b>BİZİM EVLER 1 SİTESİ</b><span>Teknik Servis · Servis Kayıt Formu</span></div><div class="sr-a4-no">No: ${esc(String(x.id).slice(-6).toUpperCase())}<br>${tarihGun(x.tarih||x.ts)}</div></div>
+    <h1>${e} ${esc(k)} — ${esc(srTipAd(x.tip))}</h1>
+    <table class="sr-a4-t">${sat("Firma", x.firma)}${sat("Gelen usta", [x.usta, x.tel].filter(Boolean).join(" · "))}${sat("Tarih / saat", tarihGun(x.tarih||x.ts) + (x.gelis ? `  ${x.gelis} – ${x.cikis||"?"}` : ""))}${sat("Yer", x.yer)}${sat("Yapılan iş", x.is)}${sat("Değişen parça", x.parca)}${sat("Ücret", x.tutar ? srTL(x.tutar) + (x.garanti ? " · garanti / sözleşme" : "") : x.garanti ? "Garanti / sözleşme kapsamında" : "")}${sat("Sonuç", sAd + (x.sonuc === "tekrar" && x.tekrarTs ? ` · ${tarihGun(x.tekrarTs)} tekrar gelecek` : ""))}${sat("Sonraki bakım", x.sonrakiTs ? tarihGun(x.sonrakiTs) : "")}${sat("Not", x.not)}${sat("Kaydeden", x.by)}${sat("Kontrol eden", x.kontrol ? `${x.kontrol.ad} · ${tarihTam(x.kontrol.ts)}` : "")}${sat("Ekli form", F.length ? `${F.length} sayfa (sonraki sayfalarda)` : "")}</table>
+    <div class="sr-a4-imza"><div><span>Servis firması</span><i></i></div><div><span>Teslim alan (site teknik)</span><i></i></div><div><span>Site yönetimi</span><i></i></div></div></div>`;
+  const sayfalar = F.map((d, i) => `<div class="izf-a4 sr-a4 sr-a4-f"><div class="sr-a4-fb">${esc(x.firma||"")} · ${tarihGun(x.tarih||x.ts)} · Form sayfa ${i+1}/${F.length}</div><img src="${d}"></div>`).join("");
+  const css = `.sr-a4{padding:46px 56px!important}.sr-a4-bas{display:flex;justify-content:space-between;border-bottom:3px solid #1d3b5e;padding-bottom:10px;margin-bottom:18px}.sr-a4-bas b{display:block;font-size:20px;color:#1d3b5e;letter-spacing:.04em}.sr-a4-bas span{font-size:13px;color:#555}.sr-a4-no{text-align:right;font-size:12.5px;color:#333}.sr-a4 h1{font-size:19px;margin:0 0 14px}.sr-a4-t{width:100%;border-collapse:collapse;font-size:13.5px}.sr-a4-t th{width:150px;text-align:left;background:#f1f5fb;padding:8px 10px;border:1px solid #cfd8e3;vertical-align:top}.sr-a4-t td{padding:8px 10px;border:1px solid #cfd8e3;white-space:pre-wrap}.sr-a4-imza{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:60px}.sr-a4-imza div{text-align:center;font-size:12.5px}.sr-a4-imza i{display:block;border-bottom:1px solid #333;height:60px;margin-top:6px}.sr-a4-f{display:flex;flex-direction:column;align-items:center}.sr-a4-fb{align-self:stretch;font-size:12px;color:#555;border-bottom:1px solid #ccc;padding-bottom:6px;margin-bottom:10px}.sr-a4-f img{max-width:100%;max-height:250mm;object-fit:contain}`;
+  a4Yazdir(ozet + sayfalar, css, `servis-raporu-${(x.firma||"firma").toLocaleLowerCase("tr").replace(/[^a-z0-9çğıöşü]+/gi,"-")}-${srGunStr(x.tarih||x.ts)}`);
+}
+function srFotoSec(cb, max){
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.multiple = true; inp.style.display = "none"; document.body.appendChild(inp);
+  inp.onchange = async () => { const F = [...(inp.files||[])].slice(0, max || 8); inp.remove(); if (F.length) cb(F); };
+  inp.click();
+}
+async function srFotoHazirla(F){
+  const f = SRV.f; if (!f) return; f.fotoYuk = true; srSync(); render();
+  for (const x of F){ if ((f.fotolar ||= []).length >= 8) break; try { f.fotolar.push(await fotoKucult(x)); } catch(e){ console.warn(e); toast("Bir fotoğraf okunamadı"); } }
+  f.fotoYuk = false; render();
+}
+async function srAksiyon(act, b){
+  const id = b.dataset.v, x = SRV.liste.find(y => y.id === id);
+  if (act === "srSekme"){ SRV.sekme = b.dataset.v; render(); return; }
+  if (act === "srDonem"){ SRV.donem = b.dataset.v; render(); return; }
+  if (act === "srKatF"){ SRV.kat = b.dataset.v; render(); return; }
+  if (act === "srFirmaF"){ SRV.firma = b.dataset.v || ""; SRV.sekme = "rapor"; if (SRV.firma) SRV.donem = "hepsi"; render(); scrollTo(0, 0); return; }
+  if (act === "srAc"){ SRV.ac = SRV.ac === id ? null : id; if (SRV.ac && SRV.sekme !== "rapor") SRV.sekme = "rapor"; if (SRV.ac){ const h = srHepsi().find(y => y.id === id); if (h && (h.tarih||h.ts) < srDonemBas()) SRV.donem = "hepsi"; } render(); if (SRV.ac) setTimeout(() => { const el = document.getElementById("sr-" + id); el && el.scrollIntoView({block:"nearest", behavior:"smooth"}); }, 30); return; }
+  if (act === "srFoto"){ fotoGoster(id); return; }
+  if (act === "srYeni"){ SRV.f = {kat:"asansor", tip:"bakim", sonuc:"tamam", fotolar:[], tarihS:srGunStr(Date.now())}; render(); return; }
+  if (act === "srDuzen" && x){ SRV.f = {...x, tarihS:srGunStr(x.tarih||x.ts), tekrarS:x.tekrarTs ? srGunStr(x.tekrarTs) : "", sonrakiS:x.sonrakiTs ? srGunStr(x.sonrakiTs) : "", tutar:x.tutar || ""}; render(); return; }
+  if (act === "srKapat"){ if (SRV.f && (SRV.f.fotolar||[]).length && !SRV.f.id && !confirm("Eklenen fotoğraflar kaydedilmeden kapatılsın mı?")) return; SRV.f = null; render(); return; }
+  if (act === "srKat"){ srSync(); SRV.f.kat = b.dataset.v; if (!SRV.f.firma && b.dataset.v === "asansor") SRV.f.firma = "Omak"; render(); return; }
+  if (act === "srTip"){ srSync(); SRV.f.tip = b.dataset.v; render(); return; }
+  if (act === "srSonuc"){ srSync(); SRV.f.sonuc = b.dataset.v; render(); return; }
+  if (act === "srGaranti"){ srSync(); SRV.f.garanti = !SRV.f.garanti; render(); return; }
+  if (act === "srFotoSil"){ srSync(); SRV.f.fotolar.splice(+b.dataset.v, 1); render(); return; }
+  if (act === "srKaydet"){
+    srSync(); const f = SRV.f; f.hata = "";
+    const tarih = srGunTs(f.tarihS);
+    if (!String(f.firma||"").trim()) f.hata = "Firma adını yazın";
+    else if (!tarih) f.hata = "Tarihi seçin";
+    else if (tarih > Date.now() + 864e5) f.hata = "Tarih ileride olamaz";
+    else if (!f.id && !(f.fotolar||[]).length && !String(f.is||"").trim()) f.hata = "Form fotoğrafı ekleyin ya da yapılan işi yazın";
+    else if (f.sonuc === "tekrar" && !srGunTs(f.tekrarS)) f.hata = "Tekrar geleceği tarihi seçin";
+    if (f.hata){ render(); return; }
+    const bugun = srGunStr(Date.now()) === f.tarihS;
+    const v = {kat:f.kat, tip:f.tip, firma:f.firma.trim().slice(0,60), usta:String(f.usta||"").trim(), tel:String(f.tel||"").trim(), gelis:f.gelis||"", cikis:f.cikis||"",
+      yer:String(f.yer||"").trim(), is:String(f.is||"").trim().slice(0,600), parca:String(f.parca||"").trim(), tutar:f.tutar !== "" && f.tutar != null ? Math.max(0, +f.tutar || 0) : 0, garanti:!!f.garanti,
+      sonuc:f.sonuc || "tamam", tekrarTs:f.sonuc === "tekrar" ? srGunTs(f.tekrarS) : 0, sonrakiTs:srGunTs(f.sonrakiS) || 0, not:String(f.not||"").trim(),
+      tarih: f.id && srGunStr(f.tarih||f.ts) === f.tarihS ? (f.tarih||f.ts) : bugun ? Date.now() : tarih, guncel:Date.now()};
+    f.kayit = true; render();
+    if (f.id){
+      const o = SRV.liste.find(y => y.id === f.id) || {};
+      const {id:_i, ...eski} = o; const y = {...eski, ...v};
+      if (await srYaz(f.id, y)){ Object.assign(o, y); SRV.f = null; toast("✓ Güncellendi"); } else f.kayit = false;
+      render(); return;
+    }
+    const nid = "s" + Date.now().toString(36) + Math.random().toString(36).slice(2,5), F = f.fotolar || [];
+    let k = 0; if (F.length) toast(`📷 ${F.length} sayfa yükleniyor…`);
+    for (const d of F){ try { await store.addFoto("sr_" + nid, k, d); k++; } catch(e){ console.error(e); } }
+    const yeni = {...v, fotoSayi:k, by:srBen(), ts:Date.now()};
+    if (await srYaz(nid, yeni)){
+      SRV.liste.unshift({...yeni, id:nid}); SRV.f = null; SRV.ac = nid; SRV.firma = ""; SRV.kat = "hepsi"; if ((yeni.tarih) < srDonemBas()) SRV.donem = "hepsi";
+      toast(k < F.length ? `Kaydedildi ama ${F.length - k} sayfa yüklenemedi` : "✓ Servis raporu kaydedildi");
+      try { tgGonder(srMetin({...yeni, id:nid})); } catch(e){}
+    } else f.kayit = false;
+    render(); return;
+  }
+  if (act === "srSil"){ const o = SRV.liste.find(y => y.id === SRV.f.id); if (!o || !confirm(`${o.firma} · ${tarihGun(o.tarih||o.ts)} raporu silinsin mi?`)) return; const {id:_i, ...v} = o; SRV.f = null; SRV.liste = SRV.liste.filter(y => y !== o); await srYaz(o.id, {...v, silindi:true, silen:srBen(), silTs:Date.now()}); toast("Silindi"); render(); return; }
+  if (!x) return;
+  if (act === "srSayfa"){ const n = +x.fotoSayi || 0; if (n >= 12){ toast("En fazla 12 sayfa"); return; }
+    srFotoSec(async F => { toast(`📷 ${F.length} sayfa yükleniyor…`); let k = 0; for (const fl of F){ try { const d = await fotoKucult(fl); await store.addFoto("sr_" + x.id, n + k, d); k++; } catch(e){ console.error(e); } }
+      if (!k){ toast("⚠️ Fotoğraf yüklenemedi"); return; } const {id:_i, ...v} = x; if (await srYaz(x.id, {...v, fotoSayi:n + k})){ x.fotoSayi = n + k; toast(`✓ ${k} sayfa eklendi`); render(); } }, 12 - n); return; }
+  if (act === "srYazdir"){ srYazdir(x); return; }
+  if (act === "srPaylas"){ const m = srMetin(x); if (navigator.share) navigator.share({text:m}).catch(()=>{}); else window.open("https://wa.me/?text=" + encodeURIComponent(m), "_blank"); return; }
+  if (act === "srTamam"){ const {id:_i, ...v} = x; const y = {...v, sonuc:"tamam", tekrarTs:0, not:[v.not, `${tarihGun(Date.now())} sorun giderildi (${srBen()})`].filter(Boolean).join(" · ").slice(0,200)}; if (await srYaz(x.id, y)){ Object.assign(x, y); toast("✓ Sorun giderildi olarak işaretlendi"); render(); } return; }
+  if (act === "srKontrol"){ const {id:_i, ...v} = x; const y = {...v, kontrol:{ad:srBen(), ts:Date.now()}}; if (await srYaz(x.id, y)){ Object.assign(x, y); toast("✓ Kontrol edildi"); render(); } return; }
+}
+document.addEventListener("input", e => { if (e.target.id === "srAra"){ SRV.ara = e.target.value; const p = e.target.selectionStart; render(); const i = document.getElementById("srAra"); if (i){ i.focus(); try { i.setSelectionRange(p, p); } catch(_){} } } });
+document.addEventListener("change", e => { if (e.target.id === "srFotoIn" && SRV.f){ const F = [...(e.target.files||[])]; e.target.value = ""; if (F.length) srFotoHazirla(F); } });
+
 /* =================== DEMİRBAŞ & ZİMMET (puantaj/db_*, tur:"demirbas") =================== */
 const DB = {un:null, liste:[], geldi:false, hata:"", filtre:"hepsi", ara:"", ac:null, f:null, ver:null};
 const DB_KAT = [["alet","🔧","El aleti"],["elektrikli","🪛","Elektrikli alet"],["merdiven","🪜","Merdiven / iskele"],["anahtar","🔑","Anahtar / kart"],["telsiz","📻","Telsiz / elektronik"],["temizlik","🧽","Temizlik makinesi"],["bahce","🌿","Bahçe makinesi"],["olcum","📏","Ölçüm cihazı"],["diger","📦","Diğer"]];
@@ -8451,7 +8723,7 @@ function route(){
     if (n) noktaOkut(n); else toast("QR kodu tanınmadı");
     return;
   }
-  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas"].includes(h) ? h : "randevu";
+  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis"].includes(h) ? h : "randevu";
   // B1 Teknik uygulamasında sakin arıza formu yok (amirler görmesin); teknisyen #randevu ile yine açabilir
   if (appDosya()==="teknik.html" && (S.view==="randevu"||S.view==="randevularim") && !store.isTech()){ S.view = "panel"; history.replaceState(null, "", location.pathname + "#panel"); }
   if (S.view !== "tesis"){ T.f = null; T.detay = null; }
