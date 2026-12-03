@@ -1,5 +1,7 @@
 /* =====================================================================
-   Bizimevler 1 · Halı saha ışıkları kartı (WT32-ETH01)
+   Bizimevler 1 · Saha ışıkları kartı (WT32-ETH01) · halı saha ve tenis kortu
+   Aynı program iki kartta da çalışır; hangi saha olduğu ayardaki "cihaz" ile belirlenir:
+     halı saha → "halisaha" (Cloudflare: CIHAZ_HALISAHA)   tenis kortu → "tenis" (CIHAZ_TENIS)
    - Ethernet ile -1'deki switch'e bağlanır (Wi-Fi kullanmaz)
    - Firebase Realtime Database'i canlı dinler: telefondan "aç/kapat" anında gelir
    - Otomatik program (hafta içi / hafta sonu saatleri) kartın içinde çalışır;
@@ -8,8 +10,9 @@
    - Durumunu ve geçmişi sisteme yazar; güncellemeler internetten gelir
 
    İlk kurulumda seri porttan bir kez ayar gönderilir (kurulum sayfası yapar):
-     AYAR {"anahtar":"...","cihaz":"halisaha","dusuk":1}
-   Anahtar yalnızca karta ve Cloudflare'e (CIHAZ_HALISAHA) kaydedilir; GitHub'da / sitede durmaz.
+     AYAR {"anahtar":"...","cihaz":"halisaha" | "tenis","dusuk":1}
+   Anahtar yalnızca karta ve Cloudflare'e (CIHAZ_<CIHAZ>) kaydedilir; GitHub'da / sitede durmaz.
+   1.0.2: açılış yazısı sahaya göre, durumda "cihaz" alanı, nabız 30 sn (çevrimdışı daha çabuk anlaşılır).
    Kart anahtarla postacıdan 1 saatlik erişim alır; bu erişim yalnızca Realtime Database'e yeter,
    kişisel verilerin olduğu Firestore'a erişemez.
    Telefondan gelen komutların "kim yaptı" kaydını postacı yazar; kart yalnızca otomatik değişimleri yazar.
@@ -23,7 +26,7 @@
 #include <time.h>
 #include "sertifika.h"
 
-#define SURUM "1.0.1"
+#define SURUM "1.0.2"
 #define ROLE_PIN 4
 #define LED_PIN 2            // kart üstünde yoksa sorun değil
 static const char *SUNUCU_VARSAYILAN = "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev";
@@ -193,7 +196,7 @@ static void durumYaz(bool kayitEkle) {
   if (!token.length()) return;
   JsonDocument d;
   d["acik"] = roleAcik; d["kaynak"] = kaynak; d["son"][".sv"] = "timestamp";
-  d["ip"] = ETH.localIP().toString(); d["surum"] = SURUM; d["saat"] = saatTamam();
+  d["ip"] = ETH.localIP().toString(); d["surum"] = SURUM; d["saat"] = saatTamam(); d["cihaz"] = aCihaz;
   if (istekSonu > 0 && saatTamam() && simdiMs() < istekSonu) d["elleBitis"] = istekSonu; else d["elleBitis"] = 0;
   String g; serializeJson(d, g);
   istekAt("PUT", "/durum", g);
@@ -321,7 +324,7 @@ void setup() {
   if (roleDusuk) pinMode(ROLE_PIN, INPUT); else { digitalWrite(ROLE_PIN, LOW); pinMode(ROLE_PIN, OUTPUT); }
   pinMode(LED_PIN, OUTPUT); digitalWrite(LED_PIN, LOW);
   Serial.begin(115200); delay(200);
-  Serial.printf("\nBizimevler hali saha karti %s · cihaz %s\n", SURUM, aCihaz.c_str());
+  Serial.printf("\nBizimevler saha isik karti %s · cihaz %s (%s)\n", SURUM, aCihaz.c_str(), aCihaz == "tenis" ? "tenis kortu" : aCihaz == "halisaha" ? "hali saha" : "?");
   if (!aAnahtar.length()) Serial.println("AYAR YOK: kurulum sayfasindan ayar gonderin");
   configTzTime("<+03>-3", "time.google.com", "pool.ntp.org");
   Network.onEvent(agOlayi);
@@ -349,6 +352,6 @@ void loop() {
   }
 
   if (komutOkunmali || millis() - sonKomutOku > 10UL * 60 * 1000) { sonKomutOku = millis(); komutOku(); karar(); guncellemeBak(); }
-  if (millis() - sonNabiz > 60000) { sonNabiz = millis(); durumYaz(false); }
+  if (millis() - sonNabiz > 30000) { sonNabiz = millis(); durumYaz(false); }
   delay(5);
 }

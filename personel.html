@@ -900,6 +900,15 @@ body.yon-masa:not(.gunduz) .cz-b{background:rgba(22,163,74,.14);color:#bbf7d0}
 .gel-btn{display:block;width:100%;margin:0 0 14px;border:2px dashed #e5484d!important;color:#c0392b!important;font-weight:800}
 .gel-k{border:2px solid #e5484d}
 /* Halı saha ışıkları */
+.hsi-sahalar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.hsi-saha{display:flex;gap:10px;align-items:center;text-align:left;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--r);padding:12px;box-shadow:var(--shadow);color:var(--ink);font:inherit;cursor:pointer;transition:.25s;min-width:0}
+.hsi-saha.sec{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent),var(--shadow)}
+.hsi-saha-e{font-size:26px;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;background:var(--sunk);flex:none;transition:.3s}
+.hsi-saha.on .hsi-saha-e{background:#fef3c7;box-shadow:0 0 18px rgba(250,204,21,.55)}
+.hsi-saha-y{display:flex;flex-direction:column;min-width:0}.hsi-saha-y b{font:700 14px var(--display)}
+.hsi-saha-y em{font:800 13.5px var(--body);font-style:normal;color:var(--muted);margin-top:1px}.hsi-saha.on .hsi-saha-y em{color:#ca8a04}
+.hsi-saha-y small{font-size:11.5px;color:var(--muted);margin-top:2px}.hsi-saha-y small i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
+@media (max-width:360px){.hsi-saha{flex-direction:column;align-items:flex-start}}
 .hsi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--shadow);margin-bottom:14px}
 .hsi h2{font:700 15px var(--display);margin:0 0 12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 .hsi-ust{display:flex;align-items:center;gap:12px}
@@ -4205,7 +4214,7 @@ function yanMenuCiz(){
       ${L("#servis", "tutanak", "Servis Raporları", v==="servis", "", "", "camgobegi")}
       ${L("#demirbas", "kutu", "Demirbaş & Zimmet", v==="demirbas", "", "", "altin")}
       ${L("bizkontrol.html", "chart", "Raporlar")}
-      ${hsiYetkili() ? L("#halisaha", "lamba", "Halı Saha", v==="halisaha") : ""}
+      ${hsiYetkili() ? L("#halisaha", "lamba", "Saha Işıkları", v==="halisaha") : ""}
       ${tech ? L("#kasa", "wallet", "Kasa & Gider", v==="kasa", "", "", "altin") : ""}
       ${tech ? L("giris.html", "shield", "Giriş Kontrol") : ""}
       ${tech ? L("sakin.html", "home", "Sakin Uygulaması") : ""}
@@ -4615,8 +4624,8 @@ function pDash(icerik){
   const acikA = (IK.pers||[]).filter(a => acik(a) && !arizaDegil(a)).length;
   const h = new Date().getHours(), selam = h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
   const guv = ben.grup === "guvenlik";
-  const baslik = S.view==="devriye" ? "Devriye" : S.view==="gtasinma" ? "Taşınma & Tadilat" : S.view==="halisaha" ? "Halı Saha Işıkları" : guv ? "Arıza Bildir" : "Personel";
-  const alt = S.view==="devriye" ? "Noktaya geldiğinde QR'ı okut, turun kaydedilsin." : S.view==="gtasinma" ? "Bugün ve önümüzdeki günlerde kayıtlı taşınma ve tadilatlar." : S.view==="halisaha" ? "Sahada kimse yoksa ışıkları kapat. Kim açıp kapattıysa kayda yazılır." : "Sahada gördüğün arızayı ya da ihtiyacın olan malzemeyi 15 saniyede bildir.";
+  const baslik = S.view==="devriye" ? "Devriye" : S.view==="gtasinma" ? "Taşınma & Tadilat" : S.view==="halisaha" ? "Saha Işıkları" : guv ? "Arıza Bildir" : "Personel";
+  const alt = S.view==="devriye" ? "Noktaya geldiğinde QR'ı okut, turun kaydedilsin." : S.view==="gtasinma" ? "Bugün ve önümüzdeki günlerde kayıtlı taşınma ve tadilatlar." : S.view==="halisaha" ? "Halı saha ve tenis kortu. Sahada kimse yoksa ışıkları kapat; kim açıp kapattıysa kayda yazılır." : "Sahada gördüğün arızayı ya da ihtiyacın olan malzemeyi 15 saniyede bildir.";
   const bildirAdres = guv ? "devriye.html#personel" : "#personel";
   return `<section class="d-hero"><div class="d-ic">
     ${dUst(gor + tal, "pGorevGit")}
@@ -4634,7 +4643,7 @@ function pDash(icerik){
     ${guv ? `<a href="#devriye"${S.view==="devriye" ? ` aria-current="page"` : ""}>${ic("shield")}<span>Devriye</span></a>` : ""}
     <a href="${S.view==="personel" ? "#" : bildirAdres}" ${S.view==="personel" ? `data-act="pBildirGit"${S.bldPanel ? "" : ` aria-current="page"`}` : ""}>${ic("alert")}<span>${guv ? "Arıza" : "Arıza Bildir"}</span></a>
     ${guv || tasKodYon() ? `<a href="#gtasinma"${S.view==="gtasinma" ? ` aria-current="page"` : ""}>${ic("building")}<span>Taşınma</span></a>` : ""}
-    ${guv && hsiYetkili() ? `<a href="#halisaha"${S.view==="halisaha" ? ` aria-current="page"` : ""}>${ic("lamba")}<span>Halı saha</span></a>` : ""}
+    ${guv && hsiYetkili() ? `<a href="#halisaha"${S.view==="halisaha" ? ` aria-current="page"` : ""}>${ic("lamba")}<span>Saha ışıkları</span></a>` : ""}
     <a href="kontrol.html">${ic("radar")}<span>Canlı</span></a>
     ${guv ? "" : `<a href="#" data-act="pGorevGit">${ic("clip")}<span>Görevler</span>${gor + tal ? `<em>${gor + tal}</em>` : ""}</a>`}
     <a href="#" data-act="bldPanel"${S.bldPanel ? ` aria-current="page"` : ""}>${ic("bell")}<span>Bildirim</span>${bildirimAcikMi() ? "" : `<em>!</em>`}</a>
@@ -4660,7 +4669,7 @@ function vDash(isler, ayar){
     (tech || tesis) && `<a class="d-tile turuncu" href="#tesis" data-act="tSekmeGit" data-v="ozet"><i>${ic("wrench")}</i><b>Tesis & Bakım</b><small>Asansör · takvim · stok</small></a>`,
     (store.isYetkili && store.isYetkili()) && T("#servis", "tutanak", "camgobegi", "Servis Raporları", srTileAlt()),
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
-    hsiYetkili() && T("#halisaha", "lamba", "altin", "Halı Saha", "Işık aç · kapat"),
+    hsiYetkili() && T("#halisaha", "lamba", "altin", "Saha Işıkları", "Halı saha · Tenis"),
     (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
     store.isTech() && T("giris.html", "shield", "mavi", "Giriş Kontrol", "Plaka · misafir · kargo"),
     store.isTech() && T("sakin.html", "home", "yesil", "Sakin Uygulaması", "Deneme sürümü"),
@@ -5297,38 +5306,58 @@ function duyuruKontrol(){
     <p class="hint">Herkesin ekranında uyarı çıkar; istediğin an yeniden başlat.</p></details>`;
 }
 /* Güvenlik uygulamasında iki bölüm: Devriye | Arıza bildir (aynı uygulama, aynı kod) */
-const guvSekme = akt => `<nav class="guv-sekme"><a href="#devriye" aria-current="${akt==="devriye"}">🛡️ Devriye</a><a href="#personel" aria-current="${akt==="ariza"}">📝 Arıza</a><a href="#gtasinma" aria-current="${akt==="tasinma"}">🚚 Taşınma</a>${hsiYetkili() ? `<a href="#halisaha" aria-current="${akt==="halisaha"}">⚽ Saha</a>` : ""}<a href="kontrol.html">🗺️ Canlı</a></nav>`;
+const guvSekme = akt => `<nav class="guv-sekme"><a href="#devriye" aria-current="${akt==="devriye"}">🛡️ Devriye</a><a href="#personel" aria-current="${akt==="ariza"}">📝 Arıza</a><a href="#gtasinma" aria-current="${akt==="tasinma"}">🚚 Taşınma</a>${hsiYetkili() ? `<a href="#halisaha" aria-current="${akt==="halisaha"}">💡 Saha</a>` : ""}<a href="kontrol.html">🗺️ Canlı</a></nav>`;
 
-/* ===== Halı saha ışıkları: güvenlik (kodla), teknisyen, müdür, yönetim açar/kapatır; kim yaptıysa kayda yazılır =====
-   Komutlar postacıya gider; postacı yetkiyi kontrol eder (güvenlik kodu / yönetim listesi) ve karta iletir. */
-const HSI = { veri:null, hata:"", bekle:0, sure:0, prgAc:false, zam:null, demo:null };
+/* ===== Saha ışıkları (halı saha + tenis kortu): güvenlik amiri (kodla), teknisyen, müdür, yönetim açar/kapatır; kim yaptıysa kayda yazılır =====
+   Her sahanın kendi kartı var (WT32-ETH01, cihaz/halisaha · cihaz/tenis). Komutlar postacıya gider; postacı yetkiyi kontrol eder ve karta iletir.
+   Postacı 5.6+: {saha} taşır, durum için saha:"hepsi" iki sahayı tek yanıtta verir. Eski postacı yalnız halı sahayı bilir. */
+const SAHALAR = [
+  {id:"halisaha", ad:"Halı saha", emo:"⚽", demoPrg:{aktif:true, hi:"18:00-23:00", hs:"17:30-23:30"}},
+  {id:"tenis", ad:"Tenis kortu", emo:"🎾", demoPrg:{aktif:true, hi:"18:00-22:00", hs:"09:00-22:00"}}
+];
+const sahaBul = id => SAHALAR.find(x => x.id === id) || SAHALAR[0];
+const HSI = { saha:(() => { try { return localStorage.getItem("bz1-saha") || "halisaha"; } catch(e){ return "halisaha"; } })(), v:{}, hata:"", bekle:0, bekleSaha:"", sure:0, prgAc:false, zam:null, demo:null, kim:null, eskiPostaci:false };
 const HSI_ROL = {teknisyen:"Teknisyen", mudur:"Müdür", yonetim:"Yönetim", amir:"Güvenlik Amiri", guvenlik:"Güvenlik"};
 const HSI_KAYNAK = {program:"Otomatik program", bekleme:"Program kapalı", "saat-yok":"Saat bekleniyor", guncelleme:"Güncelleniyor", baslangic:"Kart açılıyor"};
 const hsiCanli = () => !!(AYAR.halisahaCanli && AYAR.firebase && AYAR.bildirimSunucu && store.idToken);
 const hsiYetkili = () => store.isTech() || (AYAR.halisahaHerkes && asWaYetki());   // teknisyen, müdür/yönetim girişi, amirler ve yönetim kodlu kişiler
 function hsiDemo(){
-  if (HSI.demo) return HSI.demo; const t = Date.now();
-  return HSI.demo = { durum:{acik:false, kaynak:"program", son:t}, program:{aktif:true, hi:"18:00-23:00", hs:"17:30-23:30"}, simdi:t, kim:{rol:pDashKim() ? "guvenlik" : "teknisyen", program:!pDashKim()},
-    log:[{tur:"kart", acik:false, kaynak:"program", ts:t-15*36e5}, {tur:"komut", acik:true, kim:"Örnek Görevli", rol:"guvenlik", bitis:t-17*36e5, ts:t-19*36e5}, {tur:"kart", acik:true, kaynak:"program", ts:t-20*36e5}] };
+  if (HSI.demo) return HSI.demo; const t = Date.now(), kim = {rol:pDashKim() ? "amir" : "teknisyen", program:!pDashKim()};
+  HSI.demo = {kim, sahalar:{
+    halisaha:{ durum:{acik:false, kaynak:"program", son:t}, program:{...SAHALAR[0].demoPrg}, simdi:t,
+      log:[{tur:"kart", acik:false, kaynak:"program", ts:t-15*36e5}, {tur:"komut", acik:true, kim:"Örnek Görevli", rol:"amir", bitis:t-17*36e5, ts:t-19*36e5}, {tur:"kart", acik:true, kaynak:"program", ts:t-20*36e5}] },
+    tenis:{ durum:{acik:true, kaynak:"program", son:t}, program:{...SAHALAR[1].demoPrg}, simdi:t,
+      log:[{tur:"kart", acik:true, kaynak:"program", ts:t-2*36e5}, {tur:"kart", acik:false, kaynak:"program", ts:t-22*36e5}] } }};
+  return HSI.demo;
 }
 async function hsiIstek(islem, ek){
+  ek = ek || {};
   if (!hsiCanli()){
-    const d = hsiDemo(), t = Date.now(), ben = pDashKim();
-    const kim = ben ? ben.ad : dashAd(), rol = ben ? "guvenlik" : store.isTech() ? "teknisyen" : "yonetim";
+    const D = hsiDemo(), t = Date.now(), ben = pDashKim();
+    const kim = ben ? ben.ad : dashAd(), rol = ben ? "amir" : store.isTech() ? "teknisyen" : "yonetim";
+    if (islem === "durum" && ek.saha === "hepsi"){ Object.values(D.sahalar).forEach(x => x.durum.son = x.simdi = t); return JSON.parse(JSON.stringify({sahalar:D.sahalar, kim:D.kim, simdi:t})); }
+    const d = D.sahalar[ek.saha] || D.sahalar.halisaha;
     if (islem === "ac" || islem === "kapat"){ const acik = islem === "ac", bitis = acik && ek.sure ? t + ek.sure*36e5 : 0;
       await new Promise(r => setTimeout(r, 700)); d.durum = {acik, kaynak:"telefon", son:t, elleBitis:bitis}; d.log.unshift({tur:"komut", acik, bitis, kim, rol, ts:t}); }
     if (islem === "program"){ d.program = {...ek.program}; d.log.unshift({tur:"program", ...ek.program, kim, rol, ts:t}); }
-    d.durum.son = d.simdi = Date.now(); return JSON.parse(JSON.stringify(d));
+    d.durum.son = d.simdi = Date.now(); return JSON.parse(JSON.stringify({...d, saha:ek.saha, kim:D.kim}));
   }
   const ben = pDashKim(), idToken = await store.idToken().catch(() => null);
   if (!idToken) throw new Error("Oturum bulunamadı, uygulamayı yeniden açın");
-  const r = await fetch(AYAR.bildirimSunucu, {method:"POST", body: JSON.stringify({tur:"halisaha", islem, idToken, kod: ben && ben.kod || "", ad: ben ? ben.ad : dashAd(), ...(ek||{})})});
+  const r = await fetch(AYAR.bildirimSunucu, {method:"POST", body: JSON.stringify({tur:"halisaha", islem, idToken, kod: ben && ben.kod || "", ad: ben ? ben.ad : dashAd(), ...ek})});
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.hata || ("Sunucu hatası " + r.status));
   return j;
 }
+/* yanıtı ilgili sahaya yerleştir */
+function hsiYerlestir(j, saha){
+  if (j.kim) HSI.kim = j.kim;
+  if (j.sahalar){ HSI.eskiPostaci = false; Object.entries(j.sahalar).forEach(([k, v]) => HSI.v[k] = {...v, kim:j.kim}); return; }
+  if (j.saha) HSI.eskiPostaci = false; else if (hsiCanli()) HSI.eskiPostaci = true;   // eski postacı "saha" bilmez → yalnız halı saha
+  HSI.v[j.saha || saha || "halisaha"] = j;
+}
 async function hsiOku(){
-  try { HSI.veri = await hsiIstek("durum"); HSI.hata = ""; }
+  try { hsiYerlestir(await hsiIstek("durum", {saha:"hepsi"})); HSI.hata = ""; }
   catch(e){ HSI.hata = /\b429\b|quota|RESOURCE_EXHAUSTED/i.test(e.message) ? "Sistemin günlük okuma hakkı doldu, saat 11:00'de yenilenir. Bu sürede ışıkları teknisyen açabilir." : e.message; }
   if (S.view === "halisaha") render();
 }
@@ -5341,58 +5370,83 @@ function hsiLogSatir(l){
   if (l.tur === "komut") return `<div class="hsi-l"><span>${l.acik ? "💡" : "🌑"}</span><div><b>${l.acik ? "Açtı" : "Kapattı"}${l.acik && l.bitis ? ` · ${saatYaz(l.bitis)}'e kadar` : ""}</b><small>👤 ${kim || "Bilinmiyor"} · telefondan</small></div><time>${hsiZaman(l.ts)}</time></div>`;
   return `<div class="hsi-l"><span>${l.acik ? "💡" : "🌑"}</span><div><b>${l.acik ? "Açıldı" : "Kapandı"}</b><small>⚙️ ${HSI_KAYNAK[l.kaynak] || "Kart"}</small></div><time>${hsiZaman(l.ts)}</time></div>`;
 }
+/* bir sahanın özeti: kurulu mu, çevrimiçi mi, açık mı */
+function hsiOzet(id){
+  const V = HSI.v[id]; if (!V) return {yok:true};
+  const d = V.durum || {}, simdi = V.simdi || Date.now();
+  return {V, d, simdi, kurulu: !!d.son, cevrim: !!(d.son && simdi - d.son < 3*6e4), acik: !!d.acik};
+}
 function vHaliSaha(){
-  if (!hsiYetkili()) return `<section class="hsi"><h2>⚽ Halı saha ışıkları</h2><p class="hint" style="margin:0">Bu bölüm teknisyen, müdür, yönetim ve güvenlik amirlerinde açık.</p></section>`;
+  if (!hsiYetkili()) return `<section class="hsi"><h2>💡 Saha ışıkları</h2><p class="hint" style="margin:0">Bu bölüm teknisyen, müdür, yönetim ve güvenlik amirlerinde açık.</p></section>`;
   const geri = pDashKim() ? (appDosya()==="devriye.html" && S.d && S.d.kim && !store.isYetkili() ? guvSekme("halisaha") : "") : `<a class="pill-btn geri-eski" href="#panel" style="margin-bottom:12px;display:inline-block">← Menü</a>`;
-  if (!hsiCanli() && !HSI.veri) HSI.veri = hsiDemo();
-  const V = HSI.veri;
-  if (!V) return geri + `<section class="hsi"><h2>⚽ Halı saha ışıkları</h2><p class="hint">${HSI.hata ? "⚠️ " + esc(HSI.hata) : "Karta bağlanılıyor…"}</p></section>`;
-  const d = V.durum || {}, p = V.program || {}, simdi = V.simdi || Date.now();
-  const cevrim = d.son && simdi - d.son < 3*6e4, acik = !!d.acik;
-  const bekliyor = HSI.bekle && Date.now() - HSI.bekle < 15e3;
+  if (!hsiCanli() && !Object.keys(HSI.v).length) hsiYerlestir(JSON.parse(JSON.stringify({sahalar:hsiDemo().sahalar, kim:hsiDemo().kim})));
+  const demoUy = hsiCanli() ? "" : `<div class="t-uyari mavi" style="margin-bottom:12px">Örnek ekran · kartlar takılınca gerçek ışıklar buradan yönetilecek.</div>`;
+  if (!Object.keys(HSI.v).length) return geri + `<section class="hsi"><h2>💡 Saha ışıkları</h2><p class="hint">${HSI.hata ? "⚠️ " + esc(HSI.hata) : "Kartlara bağlanılıyor…"}</p></section>`;
+  /* üst: iki sahanın durumu yan yana; dokununca o saha seçilir */
+  const sec = sahaBul(HSI.saha);
+  const ust = `<div class="hsi-sahalar">${SAHALAR.map(sh => { const o = hsiOzet(sh.id), eski = sh.id !== "halisaha" && HSI.eskiPostaci;
+    const dur = o.yok ? (eski ? "Postacı güncel değil" : "…") : !o.kurulu ? "Kart kurulmadı" : HSI.bekle && HSI.bekleSaha === sh.id ? "Gönderiliyor…" : o.acik ? "AÇIK" : "KAPALI";
+    const alt = o.yok || !o.kurulu ? "" : o.cevrim ? "çevrimiçi" : "çevrimdışı";
+    return `<button type="button" class="hsi-saha${sh.id === sec.id ? " sec" : ""}${o.acik && o.kurulu ? " on" : ""}" data-act="hsiSaha" data-v="${sh.id}" aria-pressed="${sh.id === sec.id}">
+      <span class="hsi-saha-e">${sh.emo}</span><span class="hsi-saha-y"><b>${sh.ad}</b><em>${dur}</em>${alt ? `<small><i style="background:${o.cevrim ? "#16a34a" : "#d97706"}"></i>${alt}</small>` : ""}</span></button>`; }).join("")}</div>`;
+  const o = hsiOzet(sec.id);
+  if (o.yok) return geri + demoUy + ust + `<section class="hsi"><h2>${sec.emo} ${sec.ad} ışıkları</h2><p class="hint" style="margin:0">${sec.id !== "halisaha" && HSI.eskiPostaci ? "Tenis kortu için Cloudflare'deki postacının 5.6.0 sürümüne güncellenmesi gerekiyor. Güncellenene kadar burası çalışmaz; halı saha etkilenmez." : HSI.hata ? "⚠️ " + esc(HSI.hata) : "Karta bağlanılıyor…"}</p></section>`;
+  const {V, d, simdi, cevrim, acik, kurulu} = o, p = V.program || {};
+  const bekliyor = HSI.bekle && HSI.bekleSaha === sec.id && Date.now() - HSI.bekle < 15e3;
   const elle = d.kaynak === "telefon" && d.elleBitis > simdi;
   const sonGor = d.son ? (simdi - d.son < 36e5 ? Math.max(1, Math.round((simdi - d.son)/6e4)) + " dk önce" : hsiZaman(d.son)) : "hiç bağlanmadı";
   const sonKomut = (V.log || []).find(l => l.tur === "komut");
-  const [hb,he] = String(p.hi||"18:00-23:00").split("-"), [sb,se] = String(p.hs||"17:30-23:30").split("-");
-  const prgYetki = V.kim && V.kim.program;
-  return geri + `${hsiCanli() ? "" : `<div class="t-uyari mavi" style="margin-bottom:12px">Örnek ekran · kart takılınca gerçek ışıklar buradan yönetilecek.</div>`}
-  <section class="hsi${acik ? " on" : ""}">
-    <h2><span>⚽ Halı saha ışıkları</span>${HSI.hata ? `<small style="color:#b45309;font:600 12px var(--body)">⚠️ bağlantı</small>` : ""}</h2>
+  const vp = sec.demoPrg, [hb,he] = String(p.hi||vp.hi).split("-"), [sb,se] = String(p.hs||vp.hs).split("-");
+  const prgYetki = (V.kim || HSI.kim || {}).program;
+  if (!kurulu) return geri + demoUy + ust + `<section class="hsi">
+    <h2><span>${sec.emo} ${sec.ad} ışıkları</span></h2>
+    <div class="hsi-ust"><div class="hsi-ikon">🔌</div><div><div class="hsi-dur" style="font-size:20px">Kart henüz kurulmadı</div><div class="hsi-alt">Kart takılıp internete bağlanınca durum burada görünür.</div></div></div>
+    <p class="hint" style="margin:12px 0 0">Kurulum: kart, halı sahadakiyle aynı yazılımı kullanır. Teknisyen <a href="kurulum.html">kurulum sayfasından</a> “${sec.ad}” seçip kartı tanıtır.</p>
+    ${prgYetki ? `<p class="hint" style="margin:8px 0 0">Otomatik programı şimdiden ayarlayabilirsiniz; kart bağlanınca alır.</p>` : ""}
+  </section>${prgYetki ? hsiPrgKutu(p, hb, he, sb, se) : ""}`;
+  return geri + demoUy + ust + `<section class="hsi${acik ? " on" : ""}">
+    <h2><span>${sec.emo} ${sec.ad} ışıkları</span>${HSI.hata ? `<small style="color:#b45309;font:600 12px var(--body)">⚠️ bağlantı</small>` : ""}</h2>
     <div class="hsi-ust"><div class="hsi-ikon">${acik ? "💡" : "🌑"}</div>
       <div><div class="hsi-dur">${bekliyor ? "Gönderiliyor…" : acik ? "AÇIK" : "KAPALI"}</div>
       <div class="hsi-alt"><span class="hsi-n" style="background:${cevrim ? "#16a34a" : "#d97706"}"></span>${cevrim ? "Kart çevrimiçi" : "Kart çevrimdışı · " + sonGor}</div></div></div>
     <div class="hsi-proj"><i></i><i></i><i></i><i></i></div>
-    <button class="hsi-btn" data-act="hsiTus"${bekliyor || !cevrim ? " disabled" : ""}>${acik ? "Işıkları kapat" : "Işıkları aç"}</button>
+    <button class="hsi-btn" data-act="hsiTus"${bekliyor || !cevrim ? " disabled" : ""}>${acik ? `${sec.ad} ışıklarını kapat` : `${sec.ad} ışıklarını aç`}</button>
     ${acik ? "" : `<div class="hsi-cips">${[[1,"1 saat"],[2,"2 saat"],[0,"Programa kadar"]].map(([x,t]) => `<button data-act="hsiSure" data-v="${x}" aria-pressed="${HSI.sure===x}">${t}</button>`).join("")}</div>`}
     <div class="hsi-bilgi${!cevrim ? " uyari" : ""}">${!cevrim ? "Kart yanıt vermiyor. Gerekirse panodaki yedek sigortayla elle açılır, teknisyene haber verin." : elle ? `⏱ ${saatYaz(d.elleBitis)}'de otomatik programa döner` : d.kaynak === "telefon" && sonKomut ? `Son işlem: ${esc(sonKomut.kim || "")} · ${saatYaz(sonKomut.ts)}` : p.aktif !== false ? `Program: hafta içi ${esc(p.hi||"—")} · hafta sonu ${esc(p.hs||"—")}` : "Otomatik program kapalı"}</div>
   </section>
-  ${prgYetki ? `<section class="hsi"><h2><span>🗓 Otomatik program</span><button class="pill-btn" data-act="hsiPrg">${HSI.prgAc ? "Vazgeç" : "Düzenle"}</button></h2>
+  ${prgYetki ? hsiPrgKutu(p, hb, he, sb, se) : ""}
+  <section class="hsi"><h2><span>📜 ${sec.ad} · kim açtı, kim kapattı</span></h2>
+    ${(V.log||[]).length ? `<div class="hsi-log">${V.log.slice(0,8).map(hsiLogSatir).join("")}</div>` : `<p class="hint" style="margin:0">Henüz kayıt yok.</p>`}</section>`;
+}
+function hsiPrgKutu(p, hb, he, sb, se){
+  return `<section class="hsi"><h2><span>🗓 Otomatik program</span><button class="pill-btn" data-act="hsiPrg">${HSI.prgAc ? "Vazgeç" : "Düzenle"}</button></h2>
     ${HSI.prgAc ? `<div class="hsi-prg"><b>Hafta içi</b><input type="time" id="hsiHb" value="${esc(hb)}"><span>–</span><input type="time" id="hsiHe" value="${esc(he)}">
       <b>Hafta sonu</b><input type="time" id="hsiSb" value="${esc(sb)}"><span>–</span><input type="time" id="hsiSe" value="${esc(se)}"></div>
       <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px"><input type="checkbox" id="hsiAktif"${p.aktif !== false ? " checked" : ""}> Otomatik program açık</label>
       <button class="cta" data-act="hsiPrgKaydet" style="margin-top:12px">Programı kaydet</button>`
-    : `<p class="hint" style="margin:0">Hafta içi <b>${esc(p.hi||"—")}</b> · hafta sonu <b>${esc(p.hs||"—")}</b>${p.aktif === false ? " · <b>kapalı</b>" : ""}. Telefondan açıp kapatınca program o süre için beklemeye alınır.</p>`}</section>` : ""}
-  <section class="hsi"><h2><span>📜 Kim açtı, kim kapattı</span></h2>
-    ${(V.log||[]).length ? `<div class="hsi-log">${V.log.slice(0,8).map(hsiLogSatir).join("")}</div>` : `<p class="hint" style="margin:0">Henüz kayıt yok.</p>`}</section>`;
+    : p.hi ? `<p class="hint" style="margin:0">Hafta içi <b>${esc(p.hi)}</b> · hafta sonu <b>${esc(p.hs||"—")}</b>${p.aktif === false ? " · <b>kapalı</b>" : ""}. Telefondan açıp kapatınca program o süre için beklemeye alınır.</p>`
+    : `<p class="hint" style="margin:0">Henüz program girilmedi. “Düzenle” ile akşam açılış–kapanış saatlerini yazın.</p>`}</section>`;
 }
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act^='hsi']"); if (!b) return;
-  const act = b.dataset.act;
+  const act = b.dataset.act, saha = HSI.saha;
+  if (act === "hsiSaha"){ HSI.saha = b.dataset.v; HSI.prgAc = false; HSI.sure = 0; try { localStorage.setItem("bz1-saha", HSI.saha); } catch(_){} render(); return; }
   if (act === "hsiSure"){ HSI.sure = +b.dataset.v; render(); return; }
   if (act === "hsiPrg"){ HSI.prgAc = !HSI.prgAc; render(); return; }
+  if (saha !== "halisaha" && HSI.eskiPostaci){ toast("⚠️ Tenis kortu için postacının 5.6.0 sürümü gerekiyor", 4000); return; }
   if (act === "hsiTus"){
-    const ac = !((HSI.veri||{}).durum||{}).acik;
-    HSI.bekle = Date.now(); render();
-    try { HSI.veri = await hsiIstek(ac ? "ac" : "kapat", {sure: ac ? HSI.sure : 0}); HSI.hata = ""; toast(ac ? "💡 Aç komutu gönderildi" : "🌑 Kapat komutu gönderildi"); }
+    const ac = !(((HSI.v[saha]||{}).durum)||{}).acik;
+    HSI.bekle = Date.now(); HSI.bekleSaha = saha; render();
+    try { hsiYerlestir(await hsiIstek(ac ? "ac" : "kapat", {saha, sure: ac ? HSI.sure : 0}), saha); HSI.hata = ""; toast(`${ac ? "💡" : "🌑"} ${sahaBul(saha).ad}: ${ac ? "aç" : "kapat"} komutu gönderildi`); }
     catch(err){ toast("⚠️ " + err.message, 4000); }
-    HSI.bekle = 0; render();
+    HSI.bekle = 0; HSI.bekleSaha = ""; render();
     if (hsiCanli()) [1500, 4000].forEach(ms => setTimeout(hsiOku, ms));   // kartın yanıtını hemen göster
     return;
   }
   if (act === "hsiPrgKaydet"){
     const v = id => (document.getElementById(id)||{}).value || "", ok = x => /^\d\d:\d\d$/.test(x);
     if (![v("hsiHb"),v("hsiHe"),v("hsiSb"),v("hsiSe")].every(ok)){ toast("Saatleri eksiksiz girin"); return; }
-    try { HSI.veri = await hsiIstek("program", {program:{aktif: document.getElementById("hsiAktif").checked, hi: v("hsiHb")+"-"+v("hsiHe"), hs: v("hsiSb")+"-"+v("hsiSe")}}); HSI.prgAc = false; toast("🗓 Program kaydedildi"); }
+    try { hsiYerlestir(await hsiIstek("program", {saha, program:{aktif: document.getElementById("hsiAktif").checked, hi: v("hsiHb")+"-"+v("hsiHe"), hs: v("hsiSb")+"-"+v("hsiSe")}}), saha); HSI.prgAc = false; toast(`🗓 ${sahaBul(saha).ad} programı kaydedildi`); }
     catch(err){ toast("⚠️ " + err.message, 4000); }
     render();
   }
@@ -7385,7 +7439,7 @@ function render(){
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
   document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
-  $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Halı Saha" : (AYAR.ustYazi || "Teknik Servis");
+  $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Saha Işıkları" : (AYAR.ustYazi || "Teknik Servis");
   const personelMi = store.isTech() || (store.isYetkili && store.isYetkili());
   const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa","demirbas","servis"].includes(S.view);
   document.body.classList.toggle("icsayfa", icsayfa);
@@ -7398,7 +7452,7 @@ function render(){
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
   const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
-    tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Halı saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
+    tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
   $("#ustYazi").textContent = "AVCILAR";
@@ -7418,7 +7472,7 @@ function render(){
     : S.view==="randevu" ? "Arızanı bildir, uygun saati seç. Teknisyen kapına gelsin."
     : S.view==="tasinma" ? "Taşınma ve tadilat kayıtları · Pzt–Cmt 10:00–17:00, pazar yasak."
     : S.view==="gtasinma" ? "Bugün ve önümüzdeki günlerde kayıtlı taşınma ve tadilatlar."
-    : S.view==="halisaha" ? "Işıkları telefondan aç, kapat. Kim yaptıysa kayda yazılır."
+    : S.view==="halisaha" ? "Halı saha ve tenis kortu ışıklarını telefondan aç, kapat. Kim yaptıysa kayda yazılır."
     : S.view==="gorev" ? "Personele görev ver, gördü mü yaptı mı anında takip et."
     : S.view==="ik" ? "İzinler, puantaj, görevler ve kimin işte olduğu tek yerde."
     : S.view==="personel" && appDosya()==="devriye.html" ? "Devriyede gördüğün arızayı fotoğrafıyla bildir, teknisyene anında gitsin."

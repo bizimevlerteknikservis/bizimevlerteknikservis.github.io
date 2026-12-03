@@ -645,14 +645,17 @@ async function borsaYanit(req, url) {
 }
 
 
-/* ---------- HALI SAHA IŞIKLARI (WT32-ETH01 kartı · Realtime Database) ----------
-   Gerekli: RTDB_URL (Cloudflare değişkeni, ör. https://…firebasedatabase.app), CIHAZ_HALISAHA (gizli, kartın anahtarı)
+/* ---------- SAHA IŞIKLARI: halı saha + tenis kortu (WT32-ETH01 kartları · Realtime Database) ----------
+   Gerekli: RTDB_URL (Cloudflare değişkeni, ör. https://…firebasedatabase.app),
+            CIHAZ_HALISAHA ve CIHAZ_TENIS (gizli, her kartın kendi anahtarı)
+   5.6.0: istekler "saha" taşır (halisaha | tenis; yoksa halisaha). islem:"durum" + saha:"hepsi" iki sahayı tek yanıtta verir.
    Kart:  {tur:"cihazAnahtar", cihaz, anahtar} → yalnızca Realtime Database'e yetkili 1 saatlik erişim anahtarı
           (Firestore'a erişemez; kişisel veriler Firestore'da kalır)
    Site:  {tur:"halisaha", islem:"durum"|"ac"|"kapat"|"program", sure, ad, kod, idToken}
           Yetki: teknisyen, yönetim, müdür (e-postayla) · güvenlik (aktif güvenlik koduyla). Kim yaptıysa kayda yazılır. */
 const TEKNISYEN_EPOSTA = ["teknisyenzeynel91@gmail.com"];
-const CIHAZLAR = ["halisaha"];
+const CIHAZLAR = ["halisaha", "tenis"];
+const SAHA_AD = { halisaha: "Halı saha", tenis: "Tenis kortu" };
 const YETKI_ON = new Map();   // uid+kod → {kim, son}
 let ROLLER_ON = null;   // ayar/roller 10 dk önbellek (Firestore okuma kotası)
 /* Yetki yedeği (5.4.4): Firestore günlük okuma kotası dolunca (429) halı saha durmasın.
@@ -724,7 +727,7 @@ async function hsKimBul(env, sa, g, yuk, kod, anahtar) {
     const k = await kodOku(sa, env, kod), YON = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
     const r = k && k.aktif === true ? (k.tip === "guvenlik" ? k.vardiya : k.rol) : "";
     if (YON.includes(r)) kim = { ad: adTemiz(k.ad) || r, rol: r === "Güvenlik Amiri" ? "amir" : r === "Site Müdürü" ? "mudur" : "yonetim", program: r !== "Güvenlik Amiri" };
-    else if (k && k.aktif === true && !g._neden) g._neden = "bu kodun halı saha yetkisi yok (yalnızca amir ve yönetim)";
+    else if (k && k.aktif === true && !g._neden) g._neden = "bu kodun saha ışıkları yetkisi yok (yalnızca amir ve yönetim)";
   }
   if (!kim && g._rhata) throw g._rhata;
   if (kim) YETKI_ON.set(anahtar, { kim, son: Date.now() + 5 * 6e4 });
@@ -739,20 +742,24 @@ async function hsDurum(env, sa, c) {
   return { durum: durum || {}, program: program || null, log: L, simdi: Date.now() };
 }
 async function halisaha(env, sa, g, ip) {
-  const c = "halisaha";
+  const c = CIHAZLAR.includes(String(g.saha || "")) ? String(g.saha) : "halisaha";
   if (!hsSinir("ip" + ip, 40)) return { hata: "çok sık", kod: 429 };
   const kim = await hsKim(env, sa, g); if (!kim) return { hata: "Bu işlem için yetkiniz yok" + (g._neden ? " · " + g._neden : ""), kod: 403 };
   // Şimdilik yalnızca teknisyen. Güvenlik, müdür ve yönetime açmak için Cloudflare'de HALISAHA_HERKES = "1" ekleyin.
   // Yetkililer: teknisyen, müdür/yönetim e-posta girişi, güvenlik amirleri ve yönetim kodlu kişiler (hsKim)
   const islem = String(g.islem || "durum");
-  if (islem === "durum") return { ...(await hsDurum(env, sa, c)), kim: { rol: kim.rol, program: kim.program } };
+  if (islem === "durum" && g.saha === "hepsi") {
+    const L = await Promise.all(CIHAZLAR.map(x => hsDurum(env, sa, x).catch(e => ({ hata: String(e.message || e), durum: {}, log: [], simdi: Date.now() }))));
+    return { sahalar: Object.fromEntries(CIHAZLAR.map((x, i) => [x, { ...L[i], ad: SAHA_AD[x] }])), simdi: Date.now(), kim: { rol: kim.rol, program: kim.program } };
+  }
+  if (islem === "durum") return { ...(await hsDurum(env, sa, c)), saha: c, kim: { rol: kim.rol, program: kim.program } };
   if (!hsSinir("k" + kim.rol + kim.ad, 8)) return { hata: "Çok sık deneme, 1 dakika bekleyin", kod: 429 };
   if (islem === "ac" || islem === "kapat") {
     const acik = islem === "ac", sure = [1, 2, 3].includes(Number(g.sure)) ? Number(g.sure) : 0;
     const bitis = acik && sure ? Date.now() + sure * 36e5 : 0;
     await rt(env, sa, "PUT", `cihaz/${c}/komut/istek`, { acik, bitis, kim: kim.ad, rol: kim.rol, ts: { ".sv": "timestamp" } });
     await rt(env, sa, "POST", `cihaz/${c}/log`, { tur: "komut", acik, bitis, kim: kim.ad, rol: kim.rol, ts: { ".sv": "timestamp" } });
-    return { ok: true, ...(await hsDurum(env, sa, c)), kim: { rol: kim.rol, program: kim.program } };
+    return { ok: true, ...(await hsDurum(env, sa, c)), saha: c, kim: { rol: kim.rol, program: kim.program } };
   }
   if (islem === "program") {
     if (!kim.program) return { hata: "Programı teknisyen, müdür ya da yönetim değiştirir", kod: 403 };
@@ -761,7 +768,7 @@ async function halisaha(env, sa, g, ip) {
     const v = { aktif: p.aktif !== false, hi: p.hi, hs: p.hs };
     await rt(env, sa, "PUT", `cihaz/${c}/komut/program`, v);
     await rt(env, sa, "POST", `cihaz/${c}/log`, { tur: "program", ...v, kim: kim.ad, rol: kim.rol, ts: { ".sv": "timestamp" } });
-    return { ok: true, ...(await hsDurum(env, sa, c)), kim: { rol: kim.rol, program: kim.program } };
+    return { ok: true, ...(await hsDurum(env, sa, c)), saha: c, kim: { rol: kim.rol, program: kim.program } };
   }
   return { hata: "bilinmeyen işlem", kod: 400 };
 }
@@ -799,7 +806,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.5.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.6.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
