@@ -968,7 +968,7 @@ const hsSaat = ms => new Date(ms).toLocaleTimeString("tr-TR",{hour:"2-digit",min
 const hsGun = ms => { const d = new Date(ms), b = new Date(); b.setHours(0,0,0,0); return (d>=b ? "Bugün " : d>=b-864e5 ? "Dün " : d.toLocaleDateString("tr-TR",{day:"numeric",month:"short"})+" ") + hsSaat(ms); };
 const HS_KAYNAK = {telefon:"telefondan", "program-degisti":"program değiştirildi", program:"otomatik program", bekleme:"program kapalı", "saat-yok":"saat bekleniyor", guncelleme:"güncelleniyor", baslangic:"açılıyor"};
 function hsKart(){
-  if (LIVE.on && !(HS_CANLI && window.TEKNIK)) return "";   // canlıda yalnızca teknisyen
+  if (LIVE.on && !(HS_CANLI && (window.TEKNIK || window.ROL === "yonetim"))) return "";   // canlıda: teknisyen ve yönetim (müdür) kartı görür; amirler haritada durumu görür
   hsDemoKur(); hsSec();
   const [shId, shE, shAd, vHi, vHs] = hsSahaBil(HS.saha);
   const sekme = `<div class="hs-sek">${HS_SAHA.map(([id,e,ad]) => { const t = HS.tum[id], dd = t && t.veri && t.veri.durum || {}, on = t && dd.son && dd.acik;
@@ -1041,10 +1041,10 @@ async function hsCanli(auth){
   if (HS.hazir) return; HS.hazir = true;
   const istek = async (islem, ek) => {
     const idToken = await auth.currentUser.getIdToken();
-    const ad = window.TEKNIK ? "Teknisyen" : String(auth.currentUser.email||"").split("@")[0].replace(/[._-]+/g," ");
+    const ad = window.TEKNIK ? "Teknisyen" : HS.ad || String(auth.currentUser.email||"").split("@")[0].replace(/[._-]+/g," ");
     const sh = ek && ek.saha || HS.saha;
     if (sh !== "halisaha" && sh !== "hepsi" && HS.eski) throw new Error("tenis kortu için postacı 5.6.0 gerekiyor");
-    const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"halisaha", islem, idToken, ad, saha: sh, ...(ek||{})})});
+    const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"halisaha", islem, idToken, ad, kod: HS.kod || "", saha: sh, ...(ek||{})})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || r.status);
     const koy = (id, x) => { HS.tum[id] = { veri:{durum: x.durum||{}, komut:{program: x.program||{}}, simdi: x.simdi || j.simdi},
       log:(x.log||[]).map(l => ({...l, kaynak: l.tur==="komut" ? "telefon" : l.tur==="program" ? "program-degisti" : l.kaynak})) }; };
@@ -1938,6 +1938,8 @@ async function canliBaslat(){
       if (window.top === window && !document.querySelector(".pgeri")){ const geri = document.createElement("a"); geri.className = "pgeri"; geri.textContent = "← Uygulamaya dön";
         geri.href = (localStorage.getItem("bz1-kod-guvenlik") || localStorage.getItem("bz1-gorevli")) ? "devriye.html#devriye" : "personel.html#personel"; document.body.prepend(geri); }
       modAc("gunduz");
+      /* Amir / müdür / yönetim kodu: haritada saha projektörlerinin gerçek durumu (postacı kodla yetki verir) */
+      if (HS_CANLI && pkod.kod && ["Güvenlik Amiri","Site Müdürü","Yönetim","Teknik"].includes(pkod.vardiya || pkod.rol)){ HS.kod = pkod.kod; HS.ad = pkod.ad; hsCanli(auth); }
       unsub = personelDinle(e => { console.error(e); ticker(e.code==="permission-denied" ? "⚠️ Yetki yok: Firebase kurallarını güncelleyin" : "⚠️ Bağlantı sorunu"); });
       return;
     }
@@ -1954,7 +1956,7 @@ async function canliBaslat(){
     if (!rol){ giris.hidden = false; $("#loginErr").textContent = neden; au.signOut(auth); return; }
     window.ROL = rol;
     giris.hidden = true;
-    if (HS_CANLI && window.TEKNIK) hsCanli(auth);
+    if (HS_CANLI && (window.TEKNIK || rol === "yonetim")) hsCanli(auth);   // postacı müdür/yönetim e-postasına da yetki verir
     if (rol === "yonetim"){ $("#edit").hidden = true; document.querySelector(".demo").textContent = "Canlı veri · Yönetim"; }
     const cb = $("#cikisBtn"); cb.hidden = false;
     cb.onclick = async () => { if (!confirm("Kontrol Merkezi'nden çıkış yapılsın mı?")) return; await au.signOut(auth); location.reload(); };
