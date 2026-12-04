@@ -801,6 +801,77 @@ async function cihazAnahtar(env, sa, g, ip) {
   return { token: await erisim(sa, KAPSAM_RT), db: String(env.RTDB_URL).replace(/^https:\/\//, "").replace(/\/$/, ""), sure: Math.floor(((ERISIM_K[KAPSAM_RT] || {}).son - Date.now()) / 1000) };
 }
 
+
+/* ===== 🚌 5.7.0: Otobüs kapıda (İBB açık İETT servisi) =====
+   GET ?otobus → Bizimevler 1 durağına gelen 146T (Yenikapı), MR54 (Halkalı), E-56 (Taksim) otobüsleri.
+   İBB canlı konum servisi saatte 100 sorgu sınırlı: her hat en çok 2 dakikada bir sorulur (3 hat ≈ 90/saat),
+   sonuç RTDB "otobus/" altında paylaşılır (Firestore'a hiç dokunmaz). Gece 00:00–06:00 sorgu yapılmaz. */
+const OTB_HATLAR = [["146T", "YENİKAPI"], ["MR54", "HALKALI"], ["E-56", "TAKSİM"]];
+const OTB_DURAK = "BİZİMEVLER 1", OTB_TAZE = 120e3, OTB_HIZ_KMS = 18, OTB_BELLEK = {};
+const otbBuyuk = t => String(t || "").replace(/i/g, "İ").replace(/ı/g, "I").toUpperCase();
+const otbNorm = t => otbBuyuk(t).replace(/İ/g, "I").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ş/g, "S").replace(/Ö/g, "O").replace(/Ç/g, "C").replace(/[^A-Z0-9]/g, "");
+const OTB_DURAK_N = "BIZIMEVLER1";
+const xmlCoz = t => String(t).replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+async function iettSoap(url, metod, param) {
+  const govde = `<?xml version="1.0" encoding="utf-8"?><soap:Envelope xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body><${metod} xmlns="http://tempuri.org/">${param}</${metod}></soap:Body></soap:Envelope>`;
+  const r = await fetch(url, { method: "POST", headers: { "content-type": "text/xml; charset=utf-8", "SOAPAction": `"http://tempuri.org/${metod}"` }, body: govde });
+  const t = await r.text();
+  if (!r.ok) throw new Error(`İETT ${metod} ${r.status}: ${t.slice(0, 160)}`);
+  return t;
+}
+async function otbKonum(hat) {
+  const t = await iettSoap("https://api.ibb.gov.tr/iett/FiloDurum/SeferGerceklesme.asmx", "GetHatOtoKonum_json", `<HatNo>${hat}</HatNo>`);
+  const m = t.match(/<GetHatOtoKonum_jsonResult>([\s\S]*?)<\/GetHatOtoKonum_jsonResult>/);
+  if (!m) return [];
+  try { const j = JSON.parse(xmlCoz(m[1])); return Array.isArray(j) ? j : []; } catch (e) { throw new Error("konum JSON okunamadı: " + xmlCoz(m[1]).slice(0, 120)); }
+}
+async function otbDuraklar(hat) {
+  const t = await iettSoap("https://api.ibb.gov.tr/iett/ibb/ibb.asmx", "DurakDetay_GYY", `<hat_kodu>${hat}</hat_kodu>`);
+  const tablo = [...xmlCoz(t).matchAll(/<Table[^>]*>([\s\S]*?)<\/Table>/g)].map(m => { const o = {}; for (const f of m[1].matchAll(/<(\w+)>([^<]*)<\/\1>/g)) o[f[1]] = f[2]; return o; });
+  return tablo.map(d => ({ kod: String(d.DURAKKODU || ""), ad: String(d.DURAKADI || ""), x: +d.XKOORDINATI || 0, y: +d.YKOORDINATI || 0, yon: String(d.YON || ""), sira: +d.SIRANO || 0 })).filter(d => d.kod);
+}
+const otbMesafe = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b.y - a.y) * r, dg = (b.x - a.x) * r, q = Math.sin(dl / 2) ** 2 + Math.cos(a.y * r) * Math.cos(b.y * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(q)); };
+async function otbHat(env, sa, hat, hedef) {
+  const anahtar = hat.replace(/[^A-Za-z0-9]/g, "_"), simdi = Date.now();
+  let k = OTB_BELLEK[hat];
+  if (!k || simdi - k.ts > OTB_TAZE) { try { const r = await rt(env, sa, "GET", "otobus/" + anahtar); if (r && r.ts) k = OTB_BELLEK[hat] = r; } catch (e) {} }
+  let dur = k && k.duraklar && simdi - (k.durakTs || 0) < 864e5 ? k.duraklar : null;
+  if (!k || simdi - k.ts > OTB_TAZE) {
+    const yeni = { ts: simdi, konum: [], hata: "" };
+    try { yeni.konum = (await otbKonum(hat)).map(o => ({ kapi: String(o.kapino || ""), x: +o.boylam || 0, y: +o.enlem || 0, yakin: String(o.yakinDurakKodu || ""), yon: String(o.yon || ""), son: String(o.son_konum_zamani || "") })); }
+    catch (e) { yeni.hata = String(e.message || e).slice(0, 200); }
+    if (!dur) { try { dur = await otbDuraklar(hat); yeni.durakTs = simdi; } catch (e) { yeni.hata = (yeni.hata ? yeni.hata + " · " : "") + String(e.message || e).slice(0, 160); dur = (k && k.duraklar) || []; yeni.durakTs = (k && k.durakTs) || 0; } }
+    else yeni.durakTs = k.durakTs;
+    yeni.duraklar = dur; k = OTB_BELLEK[hat] = yeni;
+    try { await rt(env, sa, "PUT", "otobus/" + anahtar, yeni); } catch (e) {}
+  }
+  dur = k.duraklar || [];
+  // yönler: hedef adıyla biten yön tercih edilir; o yönde bizim durak aranır
+  const yonler = {}; dur.forEach(d => (yonler[d.yon] = yonler[d.yon] || []).push(d));
+  Object.values(yonler).forEach(L => L.sort((a, b) => a.sira - b.sira));
+  let sec = null;
+  for (const [y, L] of Object.entries(yonler)) { const i = L.findIndex(d => { const n = otbNorm(d.ad); return n === OTB_DURAK_N || (n.startsWith(OTB_DURAK_N) && !/^BIZIMEVLER1\d/.test(n)); }); if (i < 0) continue; const son = otbBuyuk(L[L.length - 1].ad), uygun = son.includes(hedef) || otbBuyuk(L.slice(i).map(d => d.ad).join(" ")).includes(hedef); if (!sec || uygun) sec = { y, L, i, uygun }; if (uygun) break; }
+  const sonuc = { hat, yon: hedef.charAt(0) + hedef.slice(1).toLocaleLowerCase("tr"), ts: k.ts, hata: k.hata || "", otobusler: [] };
+  if (!sec) { sonuc.hata = sonuc.hata || (dur.length ? "Bizimevler 1 durağı bu hatta bulunamadı" : "durak listesi alınamadı"); sonuc.adaylar = [...new Set(dur.filter(d => otbNorm(d.ad).includes("BIZIM")).map(d => d.ad))].slice(0, 8); return sonuc; }
+  const sira = {}; sec.L.forEach((d, i) => sira[d.kod] = i);
+  for (const o of k.konum || []) {
+    const j = sira[o.yakin]; if (j === undefined || j > sec.i) continue;
+    let km = 0; for (let q = j; q < sec.i; q++) km += otbMesafe(sec.L[q], sec.L[q + 1]);
+    if (o.x && o.y && sec.L[j]) km += 0; // yakın durağa uzaklık küçük kabul edilir
+    sonuc.otobusler.push({ kapi: o.kapi, kalanDurak: sec.i - j, km: Math.round(km * 10) / 10, dk: Math.max(0, Math.round(km / OTB_HIZ_KMS * 60 + (sec.i - j) * 0.3)), son: o.son });
+  }
+  sonuc.otobusler.sort((a, b) => a.kalanDurak - b.kalanDurak); sonuc.otobusler = sonuc.otobusler.slice(0, 3);
+  sonuc.durak = sec.L[sec.i] ? { kod: sec.L[sec.i].kod, ad: sec.L[sec.i].ad, x: sec.L[sec.i].x, y: sec.L[sec.i].y } : null;
+  return sonuc;
+}
+async function otobusYanit(env) {
+  const saat = new Date(Date.now() + 3 * 36e5).getUTCHours();
+  if (saat < 6) return { gece: true, mesaj: "00:00–06:00 arası otobüs sorgusu yapılmaz", hatlar: [] };
+  let sa; try { sa = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return { hata: "SERVICE_ACCOUNT", hatlar: [] }; }
+  const hatlar = await Promise.all(OTB_HATLAR.map(([h, y]) => otbHat(env, sa, h, y).catch(e => ({ hat: h, hata: String(e.message || e).slice(0, 200), otobusler: [] }))));
+  return { ts: Date.now(), durak: "Bizimevler 1", hatlar };
+}
+
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type" };
 function hazirla(env) {
   const sa = JSON.parse(env.SERVICE_ACCOUNT);
@@ -822,11 +893,15 @@ export default {
     if (req.method === "GET" && new URL(req.url).searchParams.has("borsa")) {
       try { return await borsaYanit(req, new URL(req.url)); } catch (e) { return new Response(JSON.stringify([{ hata: String(e.message || e) }]), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
+    if (req.method === "GET" && new URL(req.url).searchParams.has("otobus")) {
+      try { return new Response(JSON.stringify(await otobusYanit(env)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e), hatlar: [] }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+    }
     if (req.method === "GET" && new URL(req.url).searchParams.has("kesinti")) {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.6.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.7.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

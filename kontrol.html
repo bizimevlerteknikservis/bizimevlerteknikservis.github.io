@@ -846,7 +846,7 @@ function arizaPanel(){
   const enCok = Object.entries(blokSay).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $("#panel").innerHTML = `
     <div class="card"><h2>Açık işler</h2><div class="rows isler">${acik.slice(0,8).map(a=>`<div class="row"><div><b>${esc(yerOf(a))}</b> · ${esc(a.k)}${a.kim?`<small style="display:block;color:var(--muted);font-size:12.5px">👷 ${esc(a.kim)}</small>`:""}${a.not?`<small style="display:block;color:#2b7cd3;font-size:12.5px;font-weight:600">${a.notKim==="Teknisyen"?"🔧":"💬"} ${esc(a.notKim)}: ${esc(a.not.slice(0,140))}</small>`:""}${a.foto?`<button class="fotobtn" data-foto="${esc(a.id)}">📷 Fotoğraf${a.foto>1?` (${a.foto})`:""}</button>`:""}</div><span class="pill" style="background:${cssv(a.s==="yeni"?"--bad":"--warn")}">${a.s==="yeni"?"Yeni":"İlgileniliyor"} · ${zamanYaz(a.t)}</span></div>`).join("") || `<div class="row"><b>Açık iş yok</b><em>✓</em></div>`}</div></div>
-    ${tesisKart()}${tasKart()}
+    ${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>Bugün</h2>
       <div class="kpis">
         <div class="kpi"><strong>${ARZ.gelen}</strong><span>${LIVE.on?"Bugün gelen":"Gelen arıza"}</span></div>
@@ -1165,7 +1165,7 @@ function tesisPanel(){
   const say = r => tum.filter(id=>asDurum(id,D)===r).length;
   const ay0 = new Date(); ay0.setDate(1); ay0.setHours(0,0,0,0);
   const buAy = D.kesintiler.filter(k=>k.bas>=ay0.getTime());
-  $("#panel").innerHTML = `${hsKart()}${tesisKart()}${tasKart()}
+  $("#panel").innerHTML = `${hsKart()}${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>Asansörler</h2><div class="kpis">
       <div class="kpi"><strong style="color:var(--ok)">${say("--ok")}</strong><span>Çalışıyor, bakımı güncel</span></div>
       <div class="kpi"><strong style="color:var(--bad)">${new Set(D.ariza.map(k=>k.ekipman)).size}</strong><span>Arızalı</span></div>
@@ -1195,6 +1195,31 @@ const TAS = { kayit:[] };
 function tasBugun(){ const g0 = new Date(); g0.setHours(0,0,0,0); const a = g0.getTime(), b = a + 864e5;
   return TAS.kayit.filter(k=>!k.iptal && !k.bitti && k.bas < b && k.bit >= a).sort((x,y)=>x.bas-y.bas); }
 const hhmm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+/* ============ 🚌 Otobüs kapıda: postacı → İBB İETT canlı konum (Firestore okuması yok) ============ */
+const OTB = { veri: null, ts: 0, hata: "", yuk: false };
+const otbDk = d => d <= 0 ? "durakta" : d === 1 ? "~1 dk" : `~${d} dk`;
+function otbKart(){
+  const v = OTB.veri; let ic;
+  if (!v && !OTB.hata) ic = `<div class="row"><b>Otobüs bilgisi yükleniyor…</b></div>`;
+  else if (v && v.gece) ic = `<div class="row"><b>Gece sorgu yapılmıyor</b><em>06:00'da başlar</em></div>`;
+  else if (!v) ic = `<div class="row"><b>Bilgi alınamadı</b><em>${esc(OTB.hata).slice(0,60)}</em></div>`;
+  else ic = (v.hatlar || []).map(h => { const o = (h.otobusler || [])[0], o2 = (h.otobusler || [])[1];
+    const sag = o ? `<em style="color:${o.dk<=3?"var(--ok)":"var(--ink)"};font-weight:800">${otbDk(o.dk)}</em>` : `<em style="color:var(--muted)">${h.hata ? "veri yok" : "yakında yok"}</em>`;
+    const alt = o ? `${o.kalanDurak === 0 ? "durakta" : o.kalanDurak + " durak geride"}${o2 ? ` · sonraki ${otbDk(o2.dk)}` : ""}` : (h.hata ? esc(h.hata).slice(0,70) : "");
+    return `<div class="row"><div><b>${esc(h.hat)}</b> <small style="color:var(--muted)">→ ${esc(h.yon || "")}</small><small style="display:block;color:var(--muted);font-size:12.5px">${alt}</small></div>${sag}</div>`; }).join("");
+  const once = OTB.ts ? Math.max(0, Math.round((Date.now() - OTB.ts) / 6e4)) : null;
+  return `<div class="card" id="otbKart"><h2>🚌 Bizimevler 1 durağı</h2><div class="rows">${ic}</div><p class="note">İETT canlı konum${once != null ? ` · ${once ? once + " dk önce" : "az önce"}` : ""} · süreler yaklaşık</p></div>`;
+}
+async function otbTik(){
+  if (document.hidden || OTB.yuk) return; OTB.yuk = true;
+  try { const r = await fetch(HS_SUNUCU + "/?otobus", {cache:"no-store"}); const j = await r.json(); if (j && (j.hatlar || j.gece)){ OTB.veri = j; OTB.hata = ""; } else OTB.hata = (j && j.hata) || ("HTTP " + r.status); OTB.ts = Date.now(); }
+  catch (e) { OTB.hata = "postacıya ulaşılamadı"; }
+  OTB.yuk = false;
+  const k = document.getElementById("otbKart"); if (k) k.outerHTML = otbKart();
+  try { const f = document.getElementById("g3model"), M = f && f.contentWindow && f.contentWindow.M3h; if (M && M.otobus) M.otobus(OTB.veri && OTB.veri.hatlar || []); } catch(_){}
+}
+setTimeout(otbTik, 4000); setInterval(otbTik, 60e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - OTB.ts > 60e3) otbTik(); });
 function tasKart(){
   if (!LIVE.on) return "";
   const L = tasBugun(), gec = TAS.kayit.filter(k=>k.tur==="tadilat" && !k.iptal && !k.bitti && Date.now() > k.bit);
@@ -1532,7 +1557,7 @@ function devriyePanel(){
     kpi1 = `<div class="kpi"><strong>${DEV.tur}/${DEV.turHedef}</strong><span>Tamamlanan tur</span></div>`;
     gorev = DEV.gorevli.map(g=>`<div class="row"><div><b>${g.ad}</b><small style="display:block;color:var(--muted);font-size:12.5px">${g.son?`Son: ${esc(g.son.n)}`:"Tura başladı"}</small></div><em>${g.son?saat(g.son.t):"--:--"}</em></div>`).join("");
   }
-  $("#panel").innerHTML = `${tesisKart()}${tasKart()}
+  $("#panel").innerHTML = `${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>${LIVE.on?"Devriye özeti":"Bu gece"}</h2>
       <div class="kpis">
         ${kpi1}
@@ -2389,7 +2414,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=19");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=20");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }

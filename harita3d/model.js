@@ -724,19 +724,43 @@ function kameralar(L){const k=JSON.stringify(L||[]);if(k===KMR.k)return;KMR.k=k;
 function kmrKare(){if(!KMR.L.length)return;const n=performance.now()/1000;
  for(const o of KMR.L){const yan=o.d==='yok'||o.d==='alarm';o.led.visible=!yan||Math.sin(n*6+o.f)>-.2;
   if(o.kon)o.kon.material.opacity=(o.d==='alarm'?.25+.12*Math.sin(n*6):o.d==='aktif'?.14:.07)*(.55+.45*NIGHT)}}
+
+/* 🚌 Otobüs kapıda: Giriş 1'in dışındaki durak, yaklaşan otobüs (İETT canlı, Kontrol Merkezi'nden) */
+const OTB={g:null,otb:null,t:0,gel:false,k:''};
+{const K=KAPILAR[0],ox=-K.nx,ow=-K.nw,dur=[K.gx+ox*13+K.tx*22,K.gw+ow*13+K.tw*22],g=new THREE.Group();g.position.set(dur[0],0,-dur[1]);g.rotation.y=Math.atan2(K.tw,K.tx);scene.add(g);
+ const cam=new THREE.MeshStandardMaterial({color:'#bfe3ff',transparent:true,opacity:.35,roughness:.1,metalness:.1}),cer=M('#334155',{metalness:.6,roughness:.4});
+ const b=(m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(cube,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
+ b(cer,0,2.6,0,4.2,.12,1.6);b(cam,0,1.35,-.75,4,2.4,.06);b(cer,-2,1.3,-.6,.1,2.6,.1);b(cer,2,1.3,-.6,.1,2.6,.1);b(M('#64748b'),0,.45,-.35,3,.1,.5);
+ const lev=b(new THREE.MeshBasicMaterial({color:'#e11d48'}),2.6,2.2,.2,.1,.9,.9);lev.material.color.set('#d97706');
+ OTB.g=g;OTB.dur=dur;OTB.K=K;
+ const ob=new THREE.Group();const ana=M('#e5262b',{roughness:.5}),cm=M('#1e293b',{roughness:.2,metalness:.3});
+ const bb=(m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(cube,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;ob.add(o)};
+ bb(ana,0,1.75,0,11.5,2.7,2.5);bb(cm,.4,2.25,0,10.6,.9,2.56);bb(M('#f1f5f9'),0,3.15,0,11.3,.12,2.4);for(const x of[-3.8,3.6])bb(m.tyre,x,.45,0,1,.9,2.6);
+ const on=new THREE.Mesh(cube,new THREE.MeshBasicMaterial({color:'#fde68a'}));on.scale.set(.1,.3,2);on.position.set(5.8,1.1,0);ob.add(on);
+ ob.visible=false;scene.add(ob);OTB.otb=ob;OTB.yol=[K.gx+ox*18.5,K.gw+ow*18.5];}
+function otobus(L){const k=JSON.stringify((L||[]).map(h=>[h.hat,(h.otobusler||[]).slice(0,1).map(o=>[o.kalanDurak,o.dk])]));if(k===OTB.k)return;OTB.k=k;
+ const parca=(L||[]).map(h=>{const o=(h.otobusler||[])[0];return `${h.hat} <i>${o?(o.dk<=0?'durakta':o.dk+' dk'):'—'}</i>`});
+ const yakin=(L||[]).some(h=>(h.otobusler||[]).some(o=>o.kalanDurak<=1));
+ if(parca.length)etiket('otb_',`<b>🚌 ${parca.join(' · ')}</b>`,V(OTB.dur[0],6,OTB.dur[1]),'otb');else{etBasla('otb_');etBitir('otb_')}
+ if(yakin&&!OTB.gel){OTB.gel=true;OTB.t=0;OTB.otb.visible=true}else if(!yakin&&OTB.gel){OTB.gel=false}}
+function otbKare(dt){if(!OTB.otb)return;const K=OTB.K;
+ if(OTB.gel)OTB.t=Math.min(1,OTB.t+dt/9);else if(OTB.otb.visible){OTB.t+=dt/9;if(OTB.t>2){OTB.otb.visible=false;OTB.t=0}}
+ if(!OTB.otb.visible)return;const e=OTB.t<=1?1-Math.pow(1-OTB.t,3):1+(OTB.t-1)*(OTB.t-1)*1.5,d=-90+e*112;
+ OTB.otb.position.set(OTB.yol[0]+K.tx*d,0,-(OTB.yol[1]+K.tw*d));OTB.otb.rotation.y=Math.atan2(K.tw,K.tx)}
 window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
  olay,tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
  sarj:L=>{const k=JSON.stringify(L||null);if(k===EV.k)return;EV.k=k;EV.L=Array.isArray(L)?L:null;evUygula()},
  sarjBak:()=>evUc(),
  rontgen:(id,L,yenile)=>rontgen(id,L,yenile),
  kameralar:L=>kameralar(L),
+ otobus:L=>otobus(L),
  saha:(id,acik)=>{const S=SAHA[id];if(S&&S.on!==!!acik){S.on=!!acik;S.kirp=1}},
  sahaBak:(id,dx=-38,yuk=62,dw=-52)=>{const S=SAHA[id];if(!S)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(S.cx,0,-S.cw);camera.position.set(S.cx+dx,yuk,-(S.cw+dw));controls.update()},
  kapi:(i=0,uz=38,yuk=16,yan=-14)=>{const K=KAPILAR[i];if(!K)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(K.gx,3,-K.gw);camera.position.set(K.gx-K.nx*uz+K.tx*yan,yuk,-(K.gw-K.nw*uz+K.tw*yan));controls.update()}};
 renderer.setAnimationLoop(()=>{
  if(window.frameElement&&frameElement.offsetParent===null){clock.getDelta();return}
  const dt=Math.min(.25,clock.getDelta());
- havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);kmrKare();for(const id in SAHA)SAHA[id].kirp=0;
+ havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);kmrKare();otbKare(dt);for(const id in SAHA)SAHA[id].kirp=0;
  if(anim){anim.t=Math.min(1,anim.t+dt/(anim.sure||1.6));const k=anim.t*anim.t*(3-2*anim.t);camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.lookAt(controls.target);if(anim.t>=1){const f=anim.son;anim=null;if(f)f()}}
  else if(mode=='tur'){tourA+=dt*.09;const r=270;camera.position.lerp(tmp.set(-85+Math.cos(tourA)*r,95+45*Math.sin(tourA*1.7),-285+Math.sin(tourA)*r),Math.min(1,dt*1.5));camera.lookAt(controls.target)}
  else if(mode=='yuru'){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=(keys.ShiftLeft?14:6)*dt;
