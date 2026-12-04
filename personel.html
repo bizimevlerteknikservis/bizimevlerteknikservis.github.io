@@ -7794,6 +7794,8 @@ document.addEventListener("click", async e => {
     else if (act==="clEkle"){ clSync(); CL.f[b.dataset.v].push(["",""]); CL.acik = null; CL.gen++; render(); return; }
     else if (act==="clBlokAc"){ clSync(); const k = b.dataset.v + b.dataset.id; CL.acik = CL.acik === k ? null : k; render(); return; }
     else if (act==="clBlok"){ clSync(); const r = CL.f[b.dataset.v][+b.dataset.id]; const L = String(r[1]||"").split(/[-,\s]+/).filter(Boolean); const x = b.dataset.b; const i2 = L.indexOf(x); if (i2 < 0) L.push(x); else L.splice(i2,1);
+      if (i2 < 0){ const alinan = []; CL.f[b.dataset.v].forEach((o, j) => { if (j === +b.dataset.id) return; const M = String(o[1]||"").split(/[-,\s]+/).filter(Boolean); if (M.includes(x)){ o[1] = M.filter(y => y !== x).join("-"); alinan.push(o[0] && o[0] !== "__diger" ? o[0] : "diğer kişi"); } });
+        if (alinan.length) toast(`${x} bloğu ${alinan.join(", ")} listesinden çıkarıldı`); }
       r[1] = AYAR.bloklar.filter(y => L.includes(y)).concat(L.filter(y => !AYAR.bloklar.includes(y))).join("-"); render(); return; }
     else if (act==="clSil"){ clSync(); CL.acik = null; CL.f[b.dataset.v].splice(+b.dataset.id, 1); CL.gen++; render(); return; }
     else if (act==="clTasi"){ clSync(); CL.acik = null; const g = b.dataset.v, o = g==="cmt" ? "paz" : "cmt"; const [r] = CL.f[g].splice(+b.dataset.id, 1); CL.f[o].push(r); CL.gen++; render(); return; }
