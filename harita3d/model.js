@@ -702,18 +702,41 @@ function rontgen(id,L,yenile){
 function rgKare(dt){if(!RG.g)return;RG.t+=dt;const n=performance.now()/1000;
  const c=(RG.t<1.6?RG.t/1.6:((RG.t-1.6)%4.5)/4.5);RG.tara.position.y=c*TH;RG.tara.material.opacity=.55*Math.sin(Math.PI*Math.min(1,c*1.02));
  for(const o of RG.kat)o.me.material.opacity=o.s==='bitti'?.45:.45+.35*Math.sin(n*5)}
+
+/* 📹 Kameralar: direk + kamera + görüş konisi (Kontrol Merkezi'nden gelir; yalnız devriye modunda) */
+const KMR={g:new THREE.Group(),L:[],k:''};scene.add(KMR.g);
+const KMR_R={aktif:'#38bdf8',yok:'#ef4444',alarm:'#ef4444',bilinmiyor:'#94a3b8'};
+const kmrDirek=new THREE.CylinderGeometry(.12,.15,5,8),kmrGovde=new THREE.BoxGeometry(1.2,.55,.55),kmrLens=new THREE.CylinderGeometry(.2,.2,.2,12).rotateZ(Math.PI/2),kmrLed=new THREE.SphereGeometry(.14,8,8);
+const kmrKoni=new THREE.ConeGeometry(6,30,28,1,true).translate(0,-15,0).rotateZ(Math.PI/2);
+const kmrMat={direk:M('#9ca3af',{metalness:.5,roughness:.4}),govde:M('#f1f5f9'),lens:new THREE.MeshBasicMaterial({color:'#0f172a'})};
+function kameralar(L){const k=JSON.stringify(L||[]);if(k===KMR.k)return;KMR.k=k;
+ for(const o of KMR.L){KMR.g.remove(o.g);o.kon&&o.kon.material.dispose();o.led.material.dispose()}KMR.L=[];etBasla('km_');
+ for(const c of (L||[])){const [x,w]=harita2(c.x,c.y),a=(c.yon||0)*RD,[x2,w2]=harita2(c.x+Math.cos(a)*10,c.y+Math.sin(a)*10);
+  const g=new THREE.Group();g.position.set(x,0,-w);KMR.g.add(g);
+  const d=new THREE.Mesh(kmrDirek,kmrMat.direk);d.position.y=2.5;g.add(d);
+  const kg=new THREE.Group();kg.position.y=5.1;kg.rotation.y=Math.atan2(w2-w,x2-x);g.add(kg);
+  const gv=new THREE.Mesh(kmrGovde,kmrMat.govde);kg.add(gv);const ln=new THREE.Mesh(kmrLens,kmrMat.lens);ln.position.x=.65;kg.add(ln);
+  const renk=KMR_R[c.d]||KMR_R.bilinmiyor;const led=new THREE.Mesh(kmrLed,new THREE.MeshBasicMaterial({color:renk,fog:false}));led.position.set(.55,.33,0);kg.add(led);
+  let kon=null;if(c.tip!=='park'&&c.d!=='yok'){kon=new THREE.Mesh(kmrKoni,new THREE.MeshBasicMaterial({color:renk,transparent:true,opacity:.12,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));kon.rotation.z=-.1;kg.add(kon)}
+  KMR.L.push({g,led,kon,d:c.d||'bilinmiyor',f:Math.random()*6});
+  if(c.d==='yok'||c.d==='alarm')etiket('km_'+c.no,`<b>📹 ${c.no} · ${c.d==='yok'?'çalışmıyor':'alarm'}</b>`,V(x,8,w),'kam yok')}
+ etBitir('km_')}
+function kmrKare(){if(!KMR.L.length)return;const n=performance.now()/1000;
+ for(const o of KMR.L){const yan=o.d==='yok'||o.d==='alarm';o.led.visible=!yan||Math.sin(n*6+o.f)>-.2;
+  if(o.kon)o.kon.material.opacity=(o.d==='alarm'?.25+.12*Math.sin(n*6):o.d==='aktif'?.14:.07)*(.55+.45*NIGHT)}}
 window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
  olay,tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
  sarj:L=>{const k=JSON.stringify(L||null);if(k===EV.k)return;EV.k=k;EV.L=Array.isArray(L)?L:null;evUygula()},
  sarjBak:()=>evUc(),
  rontgen:(id,L,yenile)=>rontgen(id,L,yenile),
+ kameralar:L=>kameralar(L),
  saha:(id,acik)=>{const S=SAHA[id];if(S&&S.on!==!!acik){S.on=!!acik;S.kirp=1}},
  sahaBak:(id,dx=-38,yuk=62,dw=-52)=>{const S=SAHA[id];if(!S)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(S.cx,0,-S.cw);camera.position.set(S.cx+dx,yuk,-(S.cw+dw));controls.update()},
  kapi:(i=0,uz=38,yuk=16,yan=-14)=>{const K=KAPILAR[i];if(!K)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(K.gx,3,-K.gw);camera.position.set(K.gx-K.nx*uz+K.tx*yan,yuk,-(K.gw-K.nw*uz+K.tw*yan));controls.update()}};
 renderer.setAnimationLoop(()=>{
  if(window.frameElement&&frameElement.offsetParent===null){clock.getDelta();return}
  const dt=Math.min(.25,clock.getDelta());
- havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);for(const id in SAHA)SAHA[id].kirp=0;
+ havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);kmrKare();for(const id in SAHA)SAHA[id].kirp=0;
  if(anim){anim.t=Math.min(1,anim.t+dt/(anim.sure||1.6));const k=anim.t*anim.t*(3-2*anim.t);camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.lookAt(controls.target);if(anim.t>=1){const f=anim.son;anim=null;if(f)f()}}
  else if(mode=='tur'){tourA+=dt*.09;const r=270;camera.position.lerp(tmp.set(-85+Math.cos(tourA)*r,95+45*Math.sin(tourA*1.7),-285+Math.sin(tourA)*r),Math.min(1,dt*1.5));camera.lookAt(controls.target)}
  else if(mode=='yuru'){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=(keys.ShiftLeft?14:6)*dt;

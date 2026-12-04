@@ -316,6 +316,7 @@ html.gomulu .altpano,html.harita-tam .altpano{display:none}
 .tasl{display:none;pointer-events:none}:root[data-mode="gunduz"] .tasl,:root[data-mode="tesis"] .tasl{display:inline}
 .jenl{display:none}:root[data-mode="tesis"] .jenl{display:inline}
 .duzenle .jenl .jenk{cursor:grab}
+.kaml{display:none}:root[data-mode="gece"] .kaml,.duzenle .kaml{display:inline}.kam .knum{font:800 10px var(--body);text-anchor:middle;dominant-baseline:central;pointer-events:none}.kam.yok circle,.kam.alarm circle{animation:kamyan 1s ease-in-out infinite}@keyframes kamyan{50%{opacity:.35}}.kam .kyon{display:none}.duzenle .kam .kyon{display:inline;cursor:crosshair}.duzenle .kam{cursor:grab}
 :root[data-mode="tesis"].kesik{--tint:#020812;--tint-op:.72}
 :root[data-mode="tesis"].kesik .roof{fill:#1b2633}:root[data-mode="tesis"].kesik .blabel{fill:#9fb0c2}
 .jen-isik{animation:jenIsik 2.4s ease-in-out infinite;pointer-events:none}
@@ -576,6 +577,59 @@ const dkOnce = ms => Math.max(0, Math.round((Date.now()-ms)/60000));
 const FOTO = "harita-hd.jpg";
 const svg = $("#map");
 const L = {};
+/* ============ 📹 Kameralar: haritadaki yerleri (ayar/kameralar), durum köprüden gelir ============ */
+/* tip: "cevre" (dış duvar/giriş · alarm adayı), "izle" (yalnız çalışıyor mu takibi), "park" (çocuk parkı: görüntü/alarm yok, yalnız durum) */
+const KAM_VARS = [
+  {no:1,  ad:"A4 yan taraf",        b:"A4", dx:-44, dy:0,   yon:180, tip:"cevre"},
+  {no:12, ad:"A3 arka yürüyüş yolu", b:"A3", dx:30,  dy:-34, yon:270, tip:"izle"},
+  {no:33, ad:"A3 arka",             b:"A3", dx:40,  dy:0,   yon:0,   tip:"cevre"},
+  {no:42, ad:"A3 arka sol",         b:"A3", dx:32,  dy:32,  yon:60,  tip:"cevre"},
+  {no:45, ad:"A1 arka",             b:"A1", dx:0,   dy:-36, yon:270, tip:"cevre"},
+  {no:51, ad:"A1 arka sağ",         b:"A1", dx:38,  dy:-24, yon:315, tip:"cevre"},
+  {no:25, ad:"Çocuk parkı (A2)",     b:"A2", dx:-44, dy:14,  yon:180, tip:"park"},
+  {no:75, ad:"Turnike",             b:"A4", dx:20,  dy:52,  yon:90,  tip:"cevre"}
+];
+const KAM = { liste: null, durum: {}, kayitli: false, surukle: null };
+function kamVarsayilan(){ return KAM_VARS.map(k => { const bb = (typeof B !== "undefined" && B[k.b]) || null; const [cx, cy] = bb ? [bb.x+bb.w/2, bb.y+bb.h/2] : [530, 330];
+  return {no:k.no, ad:k.ad, nvr:"", x:Math.round(cx+k.dx), y:Math.round(cy+k.dy), yon:k.yon, tip:k.tip}; }); }
+function kamListe(){ if (!KAM.liste) KAM.liste = kamVarsayilan(); return KAM.liste; }
+const KAM_RENK = {aktif:"#38bdf8", yok:"#ef4444", alarm:"#ef4444", bilinmiyor:"#94a3b8"};
+function kamCiz(){
+  if (!L.kam) return; L.kam.innerHTML = "";
+  kamListe().forEach(k => {
+    const d = KAM.durum[k.no] || "bilinmiyor", c = KAM_RENK[d] || KAM_RENK.bilinmiyor, r = 46, a = k.yon*Math.PI/180, w = .42;
+    const g = el("g",{class:"kam "+d, "data-no":k.no},L.kam);
+    if (k.tip !== "park"){
+      const p1 = [k.x+Math.cos(a-w)*r, k.y+Math.sin(a-w)*r], p2 = [k.x+Math.cos(a+w)*r, k.y+Math.sin(a+w)*r];
+      el("path",{d:`M${k.x} ${k.y} L${p1[0]} ${p1[1]} A${r} ${r} 0 0 1 ${p2[0]} ${p2[1]} Z`, fill:c, opacity:.22, class:"kkoni"},g);
+      const tut = el("circle",{cx:k.x+Math.cos(a)*r, cy:k.y+Math.sin(a)*r, r:7, fill:c, class:"kyon"},g);
+      tut.addEventListener("pointerdown", e => kamSurukBasla(e, k, "yon"));
+    }
+    el("circle",{cx:k.x, cy:k.y, r:11, fill:"#0b1220", stroke:c, "stroke-width":2.5},g);
+    const t = el("text",{x:k.x, y:k.y+.5, class:"knum", fill:"#fff"},g); t.textContent = k.no;
+    const tt = el("title",{},g); tt.textContent = `📹 ${k.no} · ${k.ad}${k.tip==="park"?" · yalnız çalışıyor mu takibi":""}`;
+    g.addEventListener("pointerdown", e => kamSurukBasla(e, k, "yer"));
+  });
+}
+function kamSurukBasla(e, k, tur){
+  if (!DUZENLE) return; e.preventDefault(); e.stopPropagation();
+  KAM.surukle = {k, tur, moved:false}; try { svg.setPointerCapture(e.pointerId); } catch(_){}
+}
+svg.addEventListener("pointermove", e => { const s = KAM.surukle; if (!s) return; const p = svgNokta(e); s.moved = true;
+  if (s.tur === "yer"){ s.k.x = Math.round(Math.max(6, Math.min(PW-6, p.x))); s.k.y = Math.round(Math.max(6, Math.min(PH-6, p.y))); }
+  else s.k.yon = Math.round((Math.atan2(p.y - s.k.y, p.x - s.k.x)*180/Math.PI + 360) % 360);
+  kamCiz(); });
+const kamSurukBit = () => { const s = KAM.surukle; if (!s) return; KAM.surukle = null;
+  if (!s.moved){ ticker(`📹 ${s.k.no} · ${s.k.ad} · daireyi sürükleyerek taşıyın, uçtaki noktayla yönünü çevirin`); return; }
+  kamKaydet(`📹 ${s.k.no} · ${s.k.ad} ${s.tur==="yer"?"taşındı":"yönü değişti"}`); };
+svg.addEventListener("pointerup", kamSurukBit); svg.addEventListener("pointercancel", kamSurukBit);
+function kamKaydet(msg){
+  try { localStorage.setItem("bz1-kameralar", JSON.stringify(KAM.liste)); } catch(_){}
+  if (window.KAM_DB && window.TEKNIK) KAM_DB.yaz({liste:KAM.liste, guncel:Date.now()}).then(() => ticker(msg + " · kaydedildi"), err => ticker(msg + " · buluta kaydedilemedi (" + (err && err.code || "hata") + ")"));
+  else ticker(msg + (window.TEKNIK ? "" : " · bu cihazda kaydedildi (buluta yalnız teknisyen kaydeder)"));
+}
+try { const y = JSON.parse(localStorage.getItem("bz1-kameralar")); if (Array.isArray(y) && y.length) KAM.liste = y; } catch(_){}
+window.kamVeri = d => { if (d && Array.isArray(d.liste) && d.liste.length && !KAM.surukle){ KAM.liste = d.liste; KAM.kayitli = true; kamCiz(); } };
 function haritaKur(){
   svg.innerHTML = "";
   el("image",{href:FOTO,x:0,y:0,width:PW,height:PH,preserveAspectRatio:"xMidYMid slice"},svg);
@@ -608,8 +662,10 @@ function haritaKur(){
   const df = el("defs",{},svg), rg = el("radialGradient",{id:"jenIsik"},df);
   el("stop",{offset:"0%","stop-color":"#ffd54a","stop-opacity":.55},rg); el("stop",{offset:"60%","stop-color":"#ffd54a","stop-opacity":.18},rg); el("stop",{offset:"100%","stop-color":"#ffd54a","stop-opacity":0},rg);
   L.tas = el("g",{class:"tasl"},svg);   // taşınma/tadilat rozetleri (arıza ve tesis modunda)
+  L.kam = el("g",{class:"kaml"},svg);   // 📹 kameralar (devriye modu ve düzenleme)
   L.over = el("g",{class:"ov"},svg);   // moda özel katman
   L.fx = el("g",{class:"ov"},svg);     // efektler
+  kamCiz();
 }
 function noktaYerlestir(n){
   [n.halo,n.dot].forEach(c=>{ c.setAttribute("cx",n.x); c.setAttribute("cy",n.y); });
@@ -973,6 +1029,7 @@ function g3Canli(){
       M.devriye({kisiler, iz});
     } else M.devriye(null);
     M.tasinma(LIVE.on ? TAS.kayit : DEMO_TAS);
+    if (M.kameralar) M.kameralar(MODE === "gece" ? kamListe().map(k => ({no:k.no, x:k.x, y:k.y, yon:k.yon, tip:k.tip, d:KAM.durum[k.no] || "bilinmiyor"})) : []);
     if (M.sarj){ if (LIVE.on) M.sarj(null); else { const d = (Date.now()/6e4) % 90, y = o => Math.round(15 + ((d + o) % 90) / 90 * 80);
       M.sarj([{durum:"sarj", kw:7.4, yuzde:y(0)}, {durum:"bos"}, {durum:"sarj", kw:11, yuzde:y(40)}, {durum:"dolu"}, {durum:"sarj", kw:48, yuzde:y(65)}]); } }
     /* yeni arıza → olay kamerası (sayfa açılışındaki mevcut arızalar sayılmaz) */
@@ -1948,6 +2005,9 @@ async function canliBaslat(){
     dinle: cb => fs.onSnapshot(fs.doc(db,"duyuru","harita3d"), sn => cb(sn.exists() ? sn.data() : null), e => { console.warn("harita3d", e && e.code); cb(null); }),
     yaz: v => fs.setDoc(fs.doc(db,"duyuru","harita3d"), v)
   };
+  // 📹 kamera yerleri (ayar/kameralar: teknisyen/yönetim/tesis okur, teknisyen yazar)
+  window.KAM_DB = { yaz: v => fs.setDoc(fs.doc(db,"ayar","kameralar"), v) };
+  window.kamDinle = () => { if (window.kamDinleAcik) return; window.kamDinleAcik = true; fs.onSnapshot(fs.doc(db,"ayar","kameralar"), sn => window.kamVeri && window.kamVeri(sn.exists() ? sn.data() : null), e => console.warn("kameralar", e && e.code)); };
   // Teknisyen: QR'ı okunamayan devriye noktasını elle 'okutuldu' sayar (kayıtta elle:true ve not)
   window.DEV_ELLE = async L => { for (const r of L) await fs.addDoc(fs.collection(db,"devriye"), {...r, uid: auth.currentUser.uid}); };
   const izinli = e => (window.FB_TEKNISYEN||[]).map(x=>x.toLowerCase()).includes((e||"").toLowerCase());
@@ -1997,6 +2057,7 @@ async function canliBaslat(){
     fs.onSnapshot(fs.query(fs.collection(db,"tesis"), fs.where("ts",">=",Date.now()-45*864e5)), snap => tesisVeri(snap.docs.map(d=>({id:d.id, ...d.data()}))), e => { console.error(e); TES.hata = e.code || "hata"; tesisSerit(); });
     tesisSerit();
     fs.onSnapshot(fs.doc(db,"duyuru","devriye"), s => { DUYK = s.exists() ? s.data() : null; tesisSerit(); }, e => console.warn("duyuru", e && e.code));
+    try { window.kamDinle && window.kamDinle(); } catch(_){}
     fs.onSnapshot(fs.doc(db,"duyuru","konum"), s => { SITE_K = s.exists() ? s.data() : null; if (MODE==="gece") devriyePanel(); }, e => console.warn("konum", e && e.code));
     fs.onSnapshot(fs.query(fs.collection(db,"tasinma"), fs.where("bit",">=",Date.now()-2*864e5)), snap => {
       const once = new Set(TAS.kayit.map(k=>k.id)), ilk = !TAS.yuklendi; TAS.yuklendi = true;
@@ -2317,7 +2378,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=18");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=19");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
