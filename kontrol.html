@@ -970,6 +970,8 @@ function g3Canli(){
       M.devriye({kisiler, iz});
     } else M.devriye(null);
     M.tasinma(LIVE.on ? TAS.kayit : DEMO_TAS);
+    if (M.sarj){ if (LIVE.on) M.sarj(null); else { const d = (Date.now()/6e4) % 90, y = o => Math.round(15 + ((d + o) % 90) / 90 * 80);
+      M.sarj([{durum:"sarj", kw:7.4, yuzde:y(0)}, {durum:"bos"}, {durum:"sarj", kw:11, yuzde:y(40)}, {durum:"dolu"}, {durum:"sarj", kw:48, yuzde:y(65)}]); } }
     /* yeni arıza → olay kamerası (sayfa açılışındaki mevcut arızalar sayılmaz) */
     if (G3C.ariza === null){ if (Date.now() - G3C.bas > 15000 || ARZ.list.length){ G3C.ariza = new Set(ARZ.list.map(a => a.id)); } return; }
     for (const a of ARZ.list){ if (G3C.ariza.has(a.id)) continue; G3C.ariza.add(a.id);
@@ -2310,7 +2312,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=15");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=16");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
