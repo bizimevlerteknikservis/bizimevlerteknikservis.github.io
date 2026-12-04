@@ -96,7 +96,7 @@ function roofTop(x,w,pts,a,b,long){
 function tower(name,x,w,type,W=22,D=23){
  const a=W/2,b=D/2,wide=W>D,base=type=='A'?planA:wide?planB(b,a).map(p=>[-p[1],p[0]]):planB(a,b);
  const pts=base.map(p=>[p[0]+x,p[1]+w]);
- const kme=extr(pts,0,TH,(type=='A'?m.wall:m.wallB).clone());KULE.push({x,w,W,D,me:kme,renk:kme.material.color.getHex()});towerBoxes.push([x-a-1,w-b-1.5,x+a+1,w+b+1.5]);
+ const kme=extr(pts,0,TH,(type=='A'?m.wall:m.wallB).clone());KULE.push({x,w,W,D,pts,me:kme,renk:kme.material.color.getHex()});towerBoxes.push([x-a-1,w-b-1.5,x+a+1,w+b+1.5]);
  labels.push([name,x,w]);
  roofTop(x,w,pts,Math.min(a,11),b,type!='A'&&D>30);
  flat(rect(x-a-2,w-b-2.5,x+a+2,w+b+2.5),m.path,false);
@@ -358,16 +358,52 @@ const hemi=new THREE.HemisphereLight('#dcecff','#73805a',1.5);scene.add(hemi);
 const skyM=new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{a:{value:new THREE.Color()},b:{value:new THREE.Color()}},vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 p;uniform vec3 a,b;void main(){float h=clamp(normalize(p).y*2.,0.,1.);gl_FragColor=vec4(mix(b,a,sqrt(h)),1.);\n#include <colorspace_fragment>\n}'});
 const sky=new THREE.Mesh(new THREE.SphereGeometry(2600,32,16),skyM);sky.renderOrder=-2000;scene.add(sky);
 const mix=(a,b,t)=>new THREE.Color(a).lerp(new THREE.Color(b),t),clamp=x=>Math.min(1,Math.max(0,x));
+
+/* 🌍 Gerçek gökyüzü: güneş ve ay sitenin konumuna (41.06 K, 28.70 D) ve bugünün tarihine göre; gece ay evresi ve yıldızlar */
+const ENL=41.062*Math.PI/180,BOY=28.7037,RD=Math.PI/180;
+function gokKonum(ms,lamEk){const n=ms/864e5+2440587.5-2451545,g=(357.528+.9856003*n)*RD,L=280.46+.9856474*n;
+ const lam=(L+1.915*Math.sin(g)+.02*Math.sin(2*g)+(lamEk||0))*RD,eps=23.439*RD,dec=Math.asin(Math.sin(eps)*Math.sin(lam)),ra=Math.atan2(Math.cos(eps)*Math.sin(lam),Math.cos(lam));
+ const H=(((18.697374558+24.06570982441908*n)%24)*15+BOY)*RD-ra,el=Math.asin(Math.sin(ENL)*Math.sin(dec)+Math.cos(ENL)*Math.cos(dec)*Math.cos(H));
+ const az=Math.atan2(-Math.sin(H),Math.tan(dec)*Math.cos(ENL)-Math.sin(ENL)*Math.cos(H));return{el:el/RD,az:(az/RD+360)%360}}
+const gunMs=h=>{const t=new Date(Date.now()+3*36e5);return Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),t.getUTCDate())+(h-3)*36e5};
+const AZ_KAY=-25-gokKonum(Date.UTC(2026,2,20,10)).az; // 13:00 gölgesi fotoğraftaki yöne düşsün (eski ayar korunur)
+const AY_REF=Date.UTC(2000,0,6,18,14),ayEvre=ms=>(((ms-AY_REF)/864e5/29.530588853)%1+1)%1;
+const AY_AD=p=>p<.03||p>.97?'Yeni Ay':p<.22?'Hilal':p<.28?'İlk Dördün':p<.47?'Şişkin Ay':p<.53?'Dolunay':p<.72?'Şişkin Ay':p<.78?'Son Dördün':'Hilal';
+const gokVek=(k,r)=>{const e=Math.max(-90,k.el)*RD,a=(k.az+AZ_KAY)*RD;return new THREE.Vector3(Math.cos(e)*Math.cos(a)*r,Math.sin(e)*r,-Math.cos(e)*Math.sin(a)*r)};
+const YILDIZ=(()=>{const N=1700,p=new Float32Array(N*3),c=new Float32Array(N*3);let sd=7;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ for(let i=0;i<N;i++){const u=R(),v=Math.pow(R(),.75),th=u*Math.PI*2,y=.04+v*.96,q=Math.sqrt(1-y*y);p.set([Math.cos(th)*q*2350,y*2350,Math.sin(th)*q*2350],i*3);const b=.45+R()*.55,t=R();c.set([b*(t<.15?.8:1),b*(t<.15?.88:t>.9?.9:1),b*(t>.9?.78:1)],i*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.BufferAttribute(c,3));
+ const pt=new THREE.Points(g,new THREE.PointsMaterial({size:2.2,sizeAttenuation:false,vertexColors:true,transparent:true,opacity:0,depthWrite:false,fog:false}));pt.renderOrder=-1999;pt.frustumCulled=false;scene.add(pt);return pt})();
+function ayDoku(p){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),C=128,r=96;
+ const h=g.createRadialGradient(C,C,r*.9,C,C,128);h.addColorStop(0,'rgba(200,215,255,.22)');h.addColorStop(1,'rgba(200,215,255,0)');g.fillStyle=h;g.fillRect(0,0,256,256);
+ g.fillStyle='rgba(28,36,60,.94)';g.beginPath();g.arc(C,C,r,0,Math.PI*2);g.fill();
+ const k=Math.cos(2*Math.PI*p),buy=p<.5;g.save();g.beginPath();
+ if(buy){g.arc(C,C,r,-Math.PI/2,Math.PI/2,false);g.ellipse(C,C,r*Math.abs(k),r,0,Math.PI/2,-Math.PI/2,k>0)}else{g.arc(C,C,r,-Math.PI/2,Math.PI/2,true);g.ellipse(C,C,r*Math.abs(k),r,0,Math.PI/2,-Math.PI/2,k<0)}
+ g.closePath();const yz=g.createRadialGradient(C-20,C-25,10,C,C,r);yz.addColorStop(0,'#fffdf2');yz.addColorStop(1,'#d9dccf');g.fillStyle=yz;g.fill();g.clip();
+ g.fillStyle='rgba(120,120,110,.22)';[[-30,-20,18],[22,-35,12],[10,20,22],[-25,35,10],[40,10,9],[-45,5,7]].forEach(([x,y,R])=>{g.beginPath();g.arc(C+x,C+y,R,0,Math.PI*2);g.fill()});g.restore();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const AY={evre:-1,sp:new THREE.Sprite(new THREE.SpriteMaterial({transparent:true,depthWrite:false,fog:false})),k:{el:-10,az:0},il:0};AY.sp.scale.setScalar(210);AY.sp.renderOrder=-1998;scene.add(AY.sp);
+function gokUygula(h,night){const ms=gunMs(h),sn=gokKonum(ms),p=ayEvre(ms);
+ if(Math.abs(p-AY.evre)>.01){AY.evre=p;if(AY.sp.material.map)AY.sp.material.map.dispose();AY.sp.material.map=ayDoku(p);AY.sp.material.needsUpdate=true}
+ AY.k=gokKonum(ms,p*360);AY.il=(1-Math.cos(2*Math.PI*p))/2;AY.sp.position.copy(gokVek(AY.k,2250));
+ const o=HV_BULUT[HV.tur||'acik']||0;AY.sp.visible=AY.k.el>-2&&night>.15;AY.sp.material.opacity=Math.min(1,night*1.3)*(1-o*.9);
+ YILDIZ.material.opacity=Math.pow(clamp((night-.35)/.65),1.5)*Math.pow(1-o,2)*.95;YILDIZ.visible=YILDIZ.material.opacity>.01;
+ return sn}
+function gunesSaat(){const t=[];let on=null;for(let m=0;m<=1440;m+=4){const e=gokKonum(gunMs(m/60)).el>-.833;if(on!==null&&e!==on)t.push(m);on=e}const f=m=>m==null?'—':String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0');return[f(t[0]),f(t[1])]}
+const gk=document.getElementById('gk');let gkGun='';
+function gkYaz(){if(!gk)return;const g=new Date(Date.now()+3*36e5).toISOString().slice(0,10)+'|'+Math.round(AY.evre*100);if(g===gkGun)return;gkGun=g;const[d,b]=gunesSaat();
+ gk.textContent=`🌅 ${d} · 🌇 ${b} · ${AY.evre<.5?'🌒':'🌘'} ${AY_AD(AY.evre)} %${Math.round(AY.il*100)}`;gk.title='Bugün gün doğumu, gün batımı ve ay evresi (sitenin konumuna göre)'}
 function setTime(h){
- const e=Math.sin((h-6)/13*Math.PI)*50,night=1-clamp((e+6)/14),gold=(1-clamp((e-4)/22))*(1-night);
- const el=Math.max(8,Math.min(44,e))*Math.PI/180,az=(-25+(h-13)*17)*Math.PI/180; // 13:00 gölgesi fotoğraftaki yöne düşer
+ const sn=gokKonum(gunMs(h)),e=sn.el,night=1-clamp((e+6)/14),gold=(1-clamp((e-4)/22))*(1-night);
+ const isk=night>.5&&AY.k.el>5?{el:AY.k.el,az:AY.k.az}:{el:e,az:sn.az};
+ const el=Math.max(8,Math.min(55,isk.el))*RD,az=(isk.az+AZ_KAY)*RD; // gerçek güneş (gece ay) yönü
  sun.position.set(-100+Math.cos(el)*Math.cos(az)*650,Math.sin(el)*650,-290-Math.cos(el)*Math.sin(az)*650);
- sun.color.copy(mix(mix('#fff5e6','#ff9a50',gold),'#7f95d8',night));sun.intensity=3*(1-night)*(1-gold*.35)+night*1.1;
+ sun.color.copy(mix(mix('#fff5e6','#ff9a50',gold),'#7f95d8',night));sun.intensity=3*(1-night)*(1-gold*.35)+night*(.75+.6*(AY.k.el>5?AY.il:0));
  hemi.intensity=1.35*(1-night)+.75*night;hemi.color.copy(mix('#dcecff','#5d78b8',night));
  skyM.uniforms.a.value.copy(mix('#5b9fda','#070d20',night));skyM.uniforms.b.value.copy(mix(mix('#cfe2ee','#f3b98a',gold),'#26365c',night));scene.fog.color.copy(skyM.uniforms.b.value);
  m.lit.emissiveIntensity=night*1.4+gold*.15;m.lamp.emissiveIntensity=night*3;if(m.kulubeCam)m.kulubeCam.emissiveIntensity=night*1.6;m.sign.emissiveIntensity=.2+night*.9;flatMat.get(m.water).emissiveIntensity=.2+night*.6;renderer.toneMappingExposure=1.02;
  NIGHT=night;document.body.classList.toggle('gece',night>.45);lambaHavuz.material.opacity=night*.5;lambaHavuz.visible=night>.03;for(const id in SAHA)SAHA[id].kirp=1;
- havaIsik(night);
+ havaIsik(night);gokUygula(h,night);gkYaz();
  renderer.shadowMap.needsUpdate=true;const t=Math.round(h*60);so.value=String(t/60|0).padStart(2,'0')+':'+String(t%60).padStart(2,'0')}
 
 /* ---------- görünümler ---------- */
@@ -514,7 +550,7 @@ function olay(o){
  yazi.querySelector('i').style.background=r;yazi.querySelector('b').textContent=o.baslik||'';yazi.querySelector('small').textContent=o.alt||'';
  yazi.classList.add('ac');clearTimeout(yazi.zam);yazi.zam=setTimeout(()=>yazi.classList.remove('ac'),10000);
  const gizli=window.frameElement&&frameElement.offsetParent===null;
- if(!y||gizli||OLAY_AKTIF||mode==='yuru'||fotoMode||Date.now()-sonEl<45000||Date.now()-sonUcus<60000)return;
+ if(!y||gizli||OLAY_AKTIF||RG.g||mode==='yuru'||fotoMode||Date.now()-sonEl<45000||Date.now()-sonUcus<60000)return;
  sonUcus=Date.now();const kayit={mode,p:camera.position.clone(),t:controls.target.clone()};OLAY_AKTIF=kayit;
  if(mode==='tur')setMode('orbit');
  const T=V(y[0],14,y[1]),yon=new THREE.Vector3(camera.position.x-T.x,0,camera.position.z-T.z);if(yon.lengthSq()<1)yon.set(1,0,1);yon.normalize();
@@ -627,17 +663,57 @@ function evKare(dt){const n=performance.now()/1000;evAkis.offset.x-=dt*1.6;EV.ta
   if(y.pil){y.yuzde+=(y.hedef-y.yuzde)*Math.min(1,dt*.8);const f=Math.max(.04,y.yuzde/100),d=y.pil.userData.dol;d.scale.x=2.4*f;d.position.x=-1.2+1.2*f;
    d.material.color.set(y.yuzde<30?'#f59e0b':y.hz?'#38bdf8':'#3ddc84');y.pil.quaternion.copy(camera.quaternion);y.pil.position.y=2.9+Math.sin(n*2+y.w)*.08}}}
 evUygula();
+
+/* 🩻 Bina röntgeni: bloğa dokununca bina şeffaflaşır, katlar görünür, arızalı kat yanar */
+const RG={id:null,k:null,g:null,tara:null,kat:[],t:0};
+const RG_RENK={yeni:'#ef4444',isleniyor:'#f59e0b',bitti:'#22c55e'};
+function katNo(s){s=String(s||'').toLocaleLowerCase('tr');if(!s)return null;if(s.includes('çatı'))return FL-1;if(s.includes('zemin'))return 0;if(s.includes('bodrum'))return -1;const n=parseInt(s);return isNaN(n)?null:Math.min(FL-1,n)}
+function rontgenKapat(){if(!RG.k)return;const mt=RG.k.me.material;mt.transparent=false;mt.opacity=1;mt.depthWrite=true;RG.k.me.castShadow=true;
+ scene.remove(RG.g);RG.g.traverse(o=>{if(o.geometry&&o.geometry!==RG.geo&&o.geometry!==RG.kenar)o.geometry.dispose()});RG.geo.dispose();RG.kenar.dispose();
+ RG.k=RG.g=RG.id=null;RG.kat=[];etBasla('rg_');etBitir('rg_');renderer.shadowMap.needsUpdate=true}
+function rontgen(id,L,yenile){
+ if(!id){rontgenKapat();return}
+ const ai=BLOK[id];if(ai==null)return;const a=ANK[ai],k=KULE[a.ki];
+ if(!(yenile&&RG.id===id)){rontgenKapat();
+  RG.id=id;RG.k=k;RG.t=0;const mt=k.me.material;mt.transparent=true;mt.opacity=.16;mt.depthWrite=false;k.me.castShadow=false;renderer.shadowMap.needsUpdate=true;
+  const sh=new THREE.Shape(k.pts.map(p=>new THREE.Vector2(p[0]-k.x,p[1]-k.w)));
+  RG.geo=new THREE.ExtrudeGeometry(sh,{depth:.22,bevelEnabled:false}).rotateX(-Math.PI/2);RG.kenar=new THREE.EdgesGeometry(RG.geo);
+  const g=new THREE.Group();g.position.set(k.x,0,-k.w);RG.g=g;scene.add(g);
+  const tm=new THREE.MeshBasicMaterial({color:'#7dd3fc',transparent:true,opacity:.13,depthWrite:false,fog:false}),km=new THREE.LineBasicMaterial({color:'#7dd3fc',transparent:true,opacity:.55,fog:false});
+  for(let f=0;f<FL;f++){const y=f*FH+.05,me=new THREE.Mesh(RG.geo,tm);me.position.y=y;me.renderOrder=5;g.add(me);const ln=new THREE.LineSegments(RG.kenar,km);ln.position.y=y;g.add(ln)}
+  const dik=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.ExtrudeGeometry(sh,{depth:TH,bevelEnabled:false}).rotateX(-Math.PI/2)),new THREE.LineBasicMaterial({color:'#bae6fd',transparent:true,opacity:.8,fog:false}));g.add(dik);
+  RG.tara=new THREE.Mesh(RG.geo,new THREE.MeshBasicMaterial({color:'#e0f2fe',transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false,fog:false}));RG.tara.scale.set(1.08,1,1.08);g.add(RG.tara);
+  const T=V(k.x,22,k.w),yon=camera.position.clone().sub(T).setY(0);if(yon.lengthSq()<1)yon.set(1,0,1);yon.normalize();
+  if(fotoMode)leaveFoto();if(mode!=='orbit')setMode('orbit');
+  const uz=Math.max(k.W,k.D)*3+95,ray=new THREE.Raycaster(),digr=KULE.filter(x=>x!==k).map(x=>x.me);let p1=null,enAz=1e9,enP=null;
+  for(const da of [0,.5,-.5,1,-1,1.6,-1.6,2.3,-2.3,Math.PI]){const d=yon.clone().applyAxisAngle(new THREE.Vector3(0,1,0),da),P=T.clone().add(d.multiplyScalar(uz)).setY(78);let kapan=0;
+   for(const hy of [8,22,36]){const H=V(k.x,hy,k.w),dir=H.clone().sub(P),L=dir.length();ray.set(P,dir.normalize());ray.far=L-Math.max(k.W,k.D)*.6;if(ray.intersectObjects(digr,false).length)kapan++}
+   if(!kapan){p1=P;break}if(kapan<enAz){enAz=kapan;enP=P}}
+  anim={t:0,sure:1.6,p0:camera.position.clone(),t0:controls.target.clone(),p1:p1||enP,t1:T}}
+ for(const o of RG.kat)RG.g.remove(o.me);RG.kat=[];etBasla('rg_');
+ const acik=(L||[]).filter(x=>x.s!=='bitti'),goster=acik.length?acik:(L||[]).slice(0,3),bel=[];const kat={};
+ for(const x of goster){const f=katNo(x.kat);if(f==null){bel.push(x);continue}(kat[f]=kat[f]||[]).push(x)}
+ for(const f in kat){const X=kat[f],s=X.some(x=>x.s==='yeni')?'yeni':X.some(x=>x.s==='isleniyor')?'isleniyor':'bitti',y=Math.max(0,+f)*FH+.05;
+  const me=new THREE.Mesh(RG.geo,new THREE.MeshBasicMaterial({color:RG_RENK[s],transparent:true,opacity:.6,depthWrite:false,fog:false}));me.scale.set(1.1,2.2,1.1);me.position.y=y;me.renderOrder=6;RG.g.add(me);RG.kat.push({me,s});
+  const ad=+f<0?'Bodrum':+f===0?'Zemin kat':(+f)+'. kat',ilk=String(X[0].k||'').replace(/^🧰 İş · /,'');
+  etiket('rg_'+f,`<b><s style="background:${RG_RENK[s]}"></s>${ad} · ${ilk.length>34?ilk.slice(0,33)+'…':ilk}${X.length>1?` <u>+${X.length-1}</u>`:''}</b>`,V(RG.k.x,y+1.6,RG.k.w),'rg')}
+ etiket('rg_ust',`<b>🩻 ${id} Blok · ${FL} kat · ${acik.length?`<span>${acik.length} açık arıza</span>`:'açık arıza yok'}${bel.length?` · ${bel.length} katı belirtilmemiş`:''}</b>`,V(RG.k.x,TH+9,RG.k.w),'rg ust');
+ etBitir('rg_')}
+function rgKare(dt){if(!RG.g)return;RG.t+=dt;const n=performance.now()/1000;
+ const c=(RG.t<1.6?RG.t/1.6:((RG.t-1.6)%4.5)/4.5);RG.tara.position.y=c*TH;RG.tara.material.opacity=.55*Math.sin(Math.PI*Math.min(1,c*1.02));
+ for(const o of RG.kat)o.me.material.opacity=o.s==='bitti'?.45:.45+.35*Math.sin(n*5)}
 window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
  olay,tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
  sarj:L=>{const k=JSON.stringify(L||null);if(k===EV.k)return;EV.k=k;EV.L=Array.isArray(L)?L:null;evUygula()},
  sarjBak:()=>evUc(),
+ rontgen:(id,L,yenile)=>rontgen(id,L,yenile),
  saha:(id,acik)=>{const S=SAHA[id];if(S&&S.on!==!!acik){S.on=!!acik;S.kirp=1}},
  sahaBak:(id,dx=-38,yuk=62,dw=-52)=>{const S=SAHA[id];if(!S)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(S.cx,0,-S.cw);camera.position.set(S.cx+dx,yuk,-(S.cw+dw));controls.update()},
  kapi:(i=0,uz=38,yuk=16,yan=-14)=>{const K=KAPILAR[i];if(!K)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(K.gx,3,-K.gw);camera.position.set(K.gx-K.nx*uz+K.tx*yan,yuk,-(K.gw-K.nw*uz+K.tw*yan));controls.update()}};
 renderer.setAnimationLoop(()=>{
  if(window.frameElement&&frameElement.offsetParent===null){clock.getDelta();return}
  const dt=Math.min(.25,clock.getDelta());
- havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);for(const id in SAHA)SAHA[id].kirp=0;
+ havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);for(const id in SAHA)SAHA[id].kirp=0;
  if(anim){anim.t=Math.min(1,anim.t+dt/(anim.sure||1.6));const k=anim.t*anim.t*(3-2*anim.t);camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.lookAt(controls.target);if(anim.t>=1){const f=anim.son;anim=null;if(f)f()}}
  else if(mode=='tur'){tourA+=dt*.09;const r=270;camera.position.lerp(tmp.set(-85+Math.cos(tourA)*r,95+45*Math.sin(tourA*1.7),-285+Math.sin(tourA)*r),Math.min(1,dt*1.5));camera.lookAt(controls.target)}
  else if(mode=='yuru'){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=(keys.ShiftLeft?14:6)*dt;

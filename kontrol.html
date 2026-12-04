@@ -704,10 +704,10 @@ function arizaBaslat(){
   if (!LIVE.on && !ARZ.list.length){
     const now = Date.now();
     ARZ.list = [
-      {id:1,b:"B4",k:"Elektrik",s:"yeni",t:now-12*6e4},
-      {id:2,b:"C2",k:"Su tesisatı",s:"isleniyor",t:now-48*6e4},
-      {id:3,b:"A6",k:"Asansör",s:"yeni",t:now-5*6e4},
-      {id:4,b:"D1",k:"Kombi / ısıtma",s:"isleniyor",t:now-95*6e4},
+      {id:1,b:"B4",kat:"7. kat",k:"Elektrik",s:"yeni",t:now-12*6e4},
+      {id:2,b:"C2",kat:"3. kat",k:"Su tesisatı",s:"isleniyor",t:now-48*6e4},
+      {id:3,b:"A6",kat:"12. kat",k:"Asansör",s:"yeni",t:now-5*6e4},
+      {id:4,b:"D1",kat:"Zemin kat",k:"Kombi / ısıtma",s:"isleniyor",t:now-95*6e4},
       {id:5,b:"F2",k:"Kapı / kilit",s:"bitti",t:now-150*6e4,bitis:now-40*6e4}
     ];
     ARZ.gelen = 9; ARZ.cozulen = 6; ARZ.sureler = [62,95,48,130,75,88];
@@ -1891,7 +1891,7 @@ function arizaVeri(snap){
       const durum = {bekliyor:"yeni", onaylandi:"isleniyor", tamamlandi:"bitti"};
       ARZ.list = docs.map(d => ({
         id:d.id, b: d.block || null, alan: d.block ? null : (d.alan || "Diğer"),
-        yer: d.block ? `${d.block}${d.kat ? " · "+d.kat : ""}` : (d.alan || "Ortak alan"),
+        yer: d.block ? `${d.block}${d.kat ? " · "+d.kat : ""}` : (d.alan || "Ortak alan"), kat: d.block ? (d.kat || "") : "",
         k: (arizaDegil(d) ? "🧰 İş · " : "") + (PKAT_AD[d.cat] || "Arıza") + (d.desc ? ": " + d.desc : ""), is: arizaDegil(d),
         kim: [d.rol, d.name].filter(Boolean).join(" · "), c: d.cat,
         not: String(d.note || "").trim(), notKim: d.karan || "Teknisyen",
@@ -2312,7 +2312,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=17");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=18");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }
@@ -2336,7 +2336,11 @@ window.g3Mod = function(){
   if (tercih !== G3.acik) g3Ac(tercih); else if (G3.acik && G3.yuklu) g3Goster();
 };
 $("#g3Btn").onclick = () => g3Ac(!G3.acik);
-window.g3BlokTik = id => { if (MODE==="gunduz") blokDetay(id); };
+window.g3BlokTik = id => { if (MODE==="gunduz"){ blokDetay(id); g3Rontgen(id); } };
+/* 🩻 3D bina röntgeni: bloğun arızaları kat kat */
+function g3Rontgen(id, yenile){ const f = document.getElementById("g3model"), M = f && f.contentWindow && f.contentWindow.M3h; if (!M || !M.rontgen) return;
+  if (!id) return M.rontgen(null);
+  M.rontgen(id, ARZ.list.filter(a => a.b === id && !a.is).map(a => ({kat:a.kat || "", s:a.s, k:a.k})), !!yenile); }
 /* Devriye ve Tesis modunda 3D modele işaretler: devriye noktaları + görevliler, asansör/hidrofor durumu + jeneratör */
 window.g3Isaretler = function(){
   const L = [];
@@ -2378,8 +2382,8 @@ window.blokDetay = function(bid, alan){
   k.hidden = false;
   k.querySelector("[data-bdkapat]").onclick = blokDetayKapat;
 };
-window.blokDetayYenile = function(){ if (BDETAY && !$("#bdetay").hidden) blokDetay(BDETAY.bid, BDETAY.alan); };
-function blokDetayKapat(){ BDETAY = null; const k = $("#bdetay"); if (k) k.hidden = true; }
+window.blokDetayYenile = function(){ if (BDETAY && !$("#bdetay").hidden){ blokDetay(BDETAY.bid, BDETAY.alan); if (BDETAY.bid) g3Rontgen(BDETAY.bid, true); } };
+function blokDetayKapat(){ BDETAY = null; const k = $("#bdetay"); if (k) k.hidden = true; g3Rontgen(null); }
 window.blokDetayKapat = blokDetayKapat;
 document.addEventListener("keydown", e => { if (e.key === "Escape") blokDetayKapat(); });
 /* "Yerleri düzenle" ile taşınan bloklar 3D fotoğraf zemininde de yerini bulsun */
