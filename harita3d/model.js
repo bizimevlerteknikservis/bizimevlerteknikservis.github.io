@@ -581,7 +581,9 @@ const evGovde=M('#eef3f8',{roughness:.35}),evKoyu=M('#1f2937',{roughness:.6});
 {const k=new THREE.Mesh(cube,m.curb);k.scale.set(.9,.16,20.5);k.position.set(EV.X-3.4,.08,-210.6);k.receiveShadow=true;scene.add(k)}
 EV.W.forEach((w,i)=>{const hz=i===EV.HIZLI,renk=hz?'#38bdf8':'#3ddc84';
  const zemin=new THREE.Mesh(new THREE.PlaneGeometry(4.6,3.5),new THREE.MeshBasicMaterial({map:evDoku(renk,hz),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
- zemin.rotation.x=-Math.PI/2;zemin.rotation.z=Math.PI/2*0;zemin.position.set(EV.X,.07,-w);scene.add(zemin);
+ zemin.rotation.x=-Math.PI/2;zemin.position.set(EV.X,.07,-w);scene.add(zemin);
+ const dolgu=new THREE.Mesh(new THREE.PlaneGeometry(4.3,3.2),new THREE.MeshBasicMaterial({color:hz?'#0284c7':'#16a34a',transparent:true,opacity:.6,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ dolgu.rotation.x=-Math.PI/2;dolgu.position.set(EV.X,.065,-w);scene.add(dolgu);
  const g=new THREE.Group();g.position.set(EV.X-3.4,.16,-w);scene.add(g);
  const sx=hz?1.0:.55,sy=hz?2.2:1.5,sz=hz?.75:.42;
  const gv=new THREE.Mesh(cube,evGovde);gv.scale.set(sz,sy,sx);gv.position.y=sy/2;gv.castShadow=true;g.add(gv);
@@ -589,7 +591,14 @@ EV.W.forEach((w,i)=>{const hz=i===EV.HIZLI,renk=hz?'#38bdf8':'#3ddc84';
  const ekr=new THREE.Mesh(cube,M('#0b1220',{emissive:renk,emissiveIntensity:.35}));ekr.scale.set(.06,sy*.28,sx*.7);ekr.position.set(sz/2+.02,sy*.62,0);g.add(ekr);
  const hav=new THREE.Mesh(new THREE.PlaneGeometry(9,9),new THREE.MeshBasicMaterial({map:isikDoku,color:renk,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
  hav.rotation.x=-Math.PI/2;hav.position.set(EV.X-1.5,.09,-w);scene.add(hav);
- EV.yer.push({w,hz,renk,zemin,isr,ekr,hav,araba:null,kablo:null,pil:null,durum:'bos',yuzde:0,kw:0})});
+ EV.yer.push({w,hz,renk,zemin,dolgu,isr,ekr,hav,araba:null,kablo:null,pil:null,durum:'bos',yuzde:0,kw:0})});
+{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#0369a1';g.fillRect(0,0,128,128);g.strokeStyle='#fff';g.lineWidth=8;g.strokeRect(6,6,116,116);g.fillStyle='#fff';
+ g.beginPath();g.moveTo(72,16);g.lineTo(38,70);g.lineTo(62,70);g.lineTo(52,112);g.lineTo(90,54);g.lineTo(66,54);g.closePath();g.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+ const T=new THREE.Group();const dir=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,3.6,8),M('#9ca3af',{metalness:.6,roughness:.4}));dir.position.y=1.8;T.add(dir);
+ const lv=new THREE.Mesh(new THREE.BoxGeometry(.08,1.5,1.5),[M('#0369a1'),M('#0369a1'),M('#0369a1'),M('#0369a1'),M('#fff',{map:t}),M('#fff',{map:t})]);lv.rotation.y=Math.PI/2;lv.position.y=3.4;T.add(lv);
+ const lv2=lv.clone();lv2.rotation.y=0;T.add(lv2);T.children.forEach(o=>o.castShadow=true);T.position.set(EV.X-3.4,0,-199.6);scene.add(T);EV.tabela=T}
+function evUc(){if(fotoMode)leaveFoto();if(mode!=='orbit')setMode('orbit');
+ anim={t:0,sure:1.8,p0:camera.position.clone(),t0:controls.target.clone(),p1:new THREE.Vector3(EV.X+10,21,-(210.6-30)),t1:new THREE.Vector3(EV.X,0,-210.6)}}
 const evCc=['#f8fafc','#2563eb','#d1d5db','#b91c1c','#e5e7eb'];
 function evAraba(renk){const g=new THREE.Group(),b=(mat,x,y,z,sx,sy,sz)=>{const me=new THREE.Mesh(cube,mat);me.scale.set(sx,sy,sz);me.position.set(x,y,z);me.castShadow=true;g.add(me)};
  const c=M(renk,{roughness:.35,metalness:.3});b(c,0,.68,0,4.3,.66,1.82);b(m.cglass,.2,1.25,0,2.3,.5,1.6);b(c,.2,1.55,0,1.9,.1,1.5);for(const x of[-1.35,1.35])b(m.tyre,x,.33,0,.66,.66,1.86);return g}
@@ -608,10 +617,11 @@ function evUygula(){const L=EV.L;let sarj=0,kw=0;
   if(!sj&&y.kablo){scene.remove(y.kablo);scene.remove(y.pil);y.kablo=y.pil=null}
   if(sj){sarj++;kw+=y.kw}});
  const n=EV.yer.filter(y=>y.durum!=='bos').length;
- etiket('ev_',L?`<b>⚡ EV Şarj · ${sarj?`${sarj} araç şarjda · ${Math.round(kw)} kW`:n?`${n} araç park halinde`:'5 yer boş'}</b>`:`<b>⚡ EV Şarj · 4 + 1 hızlı</b>`,V(EV.X-1,7,210.6),'ev')}
-function evKare(dt){const n=performance.now()/1000;evAkis.offset.x-=dt*1.6;
+ etiket('ev_','<b>⚡ EV Şarj</b>',V(EV.X-2,4.5,210.6),'ev');
+ const e=ETL.get('ev_');if(e&&!e.d.dataset.tik){e.d.dataset.tik=1;e.d.style.pointerEvents='auto';e.d.style.cursor='pointer';e.d.title='Şarj istasyonuna git';e.d.addEventListener('click',ev=>{ev.stopPropagation();evUc()})}}
+function evKare(dt){const n=performance.now()/1000;evAkis.offset.x-=dt*1.6;EV.tabela.visible=NIGHT<.5;
  for(const y of EV.yer){const sj=y.durum==='sarj',bos=y.durum==='bos';
-  const p=bos?.55+.45*Math.sin(n*2+y.w):sj?1:.35;y.zemin.material.opacity=(.55+.45*NIGHT)*p;
+  const p=bos?.55+.45*Math.sin(n*2+y.w):sj?1:.35;y.zemin.material.opacity=NIGHT>.5?p:Math.max(p,.85);y.dolgu.material.opacity=(1-NIGHT)*(bos?.45+.2*Math.sin(n*2+y.w):.6);y.dolgu.visible=NIGHT<.97;
   y.isr.emissiveIntensity=(sj?1.4+Math.sin(n*5)*.8:1)*(1+NIGHT*1.5);y.ekr.material.emissiveIntensity=sj?.9+NIGHT:.3+NIGHT*.5;
   y.hav.material.opacity=NIGHT*(sj?.55:.3);y.hav.visible=NIGHT>.03;
   if(y.pil){y.yuzde+=(y.hedef-y.yuzde)*Math.min(1,dt*.8);const f=Math.max(.04,y.yuzde/100),d=y.pil.userData.dol;d.scale.x=2.4*f;d.position.x=-1.2+1.2*f;
@@ -620,7 +630,7 @@ evUygula();
 window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
  olay,tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
  sarj:L=>{const k=JSON.stringify(L||null);if(k===EV.k)return;EV.k=k;EV.L=Array.isArray(L)?L:null;evUygula()},
- sarjBak:()=>{anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(EV.X,0,-210.6);camera.position.set(EV.X+10,21,-(210.6-30));controls.update()},
+ sarjBak:()=>evUc(),
  saha:(id,acik)=>{const S=SAHA[id];if(S&&S.on!==!!acik){S.on=!!acik;S.kirp=1}},
  sahaBak:(id,dx=-38,yuk=62,dw=-52)=>{const S=SAHA[id];if(!S)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(S.cx,0,-S.cw);camera.position.set(S.cx+dx,yuk,-(S.cw+dw));controls.update()},
  kapi:(i=0,uz=38,yuk=16,yan=-14)=>{const K=KAPILAR[i];if(!K)return;anim=null;if(fotoMode)leaveFoto();setMode('orbit');controls.target.set(K.gx,3,-K.gw);camera.position.set(K.gx-K.nx*uz+K.tx*yan,yuk,-(K.gw-K.nw*uz+K.tw*yan));controls.update()}};
