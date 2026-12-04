@@ -591,7 +591,7 @@ const KAM_VARS = [
 ];
 const KAM = { liste: null, durum: {}, kayitli: false, surukle: null };
 function kamVarsayilan(){ return KAM_VARS.map(k => { const bb = (typeof B !== "undefined" && B[k.b]) || null; const [cx, cy] = bb ? [bb.x+bb.w/2, bb.y+bb.h/2] : [530, 330];
-  return {no:k.no, ad:k.ad, nvr:"", x:Math.round(cx+k.dx), y:Math.round(cy+k.dy), yon:k.yon, tip:k.tip}; }); }
+  return {no:k.no, ad:k.ad, nvr:"A1_A2_A3_A4", x:Math.round(cx+k.dx), y:Math.round(cy+k.dy), yon:k.yon, tip:k.tip}; }); }
 function kamListe(){ if (!KAM.liste) KAM.liste = kamVarsayilan(); return KAM.liste; }
 const KAM_RENK = {aktif:"#38bdf8", yok:"#ef4444", alarm:"#ef4444", bilinmiyor:"#94a3b8"};
 function kamCiz(){
