@@ -409,6 +409,9 @@ html.tvb.harita-tam:has(#tvAkis) .mapwrap{height:calc(100dvh - 98px)}
 .tvbar span{position:absolute;right:14px;bottom:9px;font:700 13px var(--display);color:var(--muted);background:var(--panel);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
 .tvuyari{position:fixed;left:24px;bottom:112px;transform:translateY(24px);z-index:55;width:max-content;max-width:min(560px,calc(100vw - 48px));background:#c62f2b;color:#fff;border-radius:20px;padding:18px 24px;text-align:left;box-shadow:0 18px 60px rgba(0,0,0,.5),0 0 0 6px rgba(227,68,63,.25);opacity:0;transition:.35s;pointer-events:none}
 .tvuyari.on{opacity:1;transform:none;animation:tvnab 1.2s ease-in-out infinite}
+html.masa-kabuk:not(.tv) .tvuyari{left:284px;max-width:min(560px,calc(100vw - 308px))}
+html.gomulu .tvuyari{left:50%;top:12px;bottom:auto;transform:translate(-50%,-10px);z-index:90;max-width:calc(100% - 24px);padding:10px 16px;border-radius:14px}
+html.gomulu .tvuyari.on{transform:translate(-50%,0)}html.gomulu .tvuyari b{font-size:18px}html.gomulu .tvuyari em{font-size:13px}html.gomulu .tvuyari small{font-size:11px;margin-bottom:3px}
 .tvuyari.warn{background:#c77412;box-shadow:0 18px 60px rgba(0,0,0,.5),0 0 0 6px rgba(232,150,44,.25)}
 .tvuyari.ok{background:#1d8a52;box-shadow:0 18px 60px rgba(0,0,0,.5),0 0 0 6px rgba(34,168,97,.25)}
 .tvuyari.ilgi{background:#c77412;box-shadow:0 18px 60px rgba(0,0,0,.5),0 0 0 6px rgba(232,150,44,.25)}
@@ -2186,6 +2189,8 @@ function tvUyari(o){
   TV.durak = Date.now() + 60000; TV.durakYazi = "🔔 Uyarı gösteriliyor";
   if (o.mod && MODE !== o.mod) modAc(o.mod);
   tvAdim();
+  /* 3D açıksa: 3D'nin kendi üst yazısı + kırmızı ışık + kamera uçuşu aynı bilgiyi veriyor, kartı ayrıca gösterme (sadece 2D'de çıkar) */
+  if (typeof G3 !== "undefined" && G3.acik){ const e = $("#tvUyari"); if (e) e.classList.remove("on"); return; }
   let d = $("#tvUyari"); if (!d){ d = document.createElement("div"); d.id="tvUyari"; document.body.appendChild(d); }
   d.className = "tvuyari " + (o.ton||"") ;
   d.innerHTML = `<small>${esc(o.ust||"YENİ BİLDİRİM")}</small><b>${esc(o.baslik)}</b>${o.alt?`<em>${esc(o.alt)}</em>`:""}`;
