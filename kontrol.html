@@ -687,8 +687,28 @@ function kamSaglikHtml(){
   const ust = sessiz
     ? `<div class="row"><b style="color:var(--bad)">Köprü sessiz</b><em style="color:var(--bad)">${nb ? dk + " dk" : "hiç"}</em></div><p class="note">Güvenlik odası bilgisayarı kapalı ya da köprü durmuş olabilir. Aşağıdaki bilgiler eski.</p>`
     : `<div class="row"><div><b style="font-size:20px">${top} kameradan ${cal} çalışıyor</b><small style="display:block;color:var(--muted);font-size:12.5px">${NV.length} kayıt cihazı · ${dk <= 0 ? "az önce" : dk + " dk önce"} kontrol edildi</small></div>${yok.length ? `<button class="act" data-kamhepsi style="flex:none;width:auto;margin:0 0 0 10px;padding:8px 14px;font-size:14px;font-weight:800;background:${KAM.acik ? "var(--bad)" : "transparent"};color:${KAM.acik ? "#fff" : "var(--bad)"};border:1.5px solid var(--bad);white-space:nowrap">${yok.length} arızalı ${KAM.acik ? "▴" : "▾"}</button>` : `<em style="color:var(--ok);font-weight:800">hepsi çalışıyor</em>`}</div>`;
-  const liste = yok.length && KAM.acik ? `<div class="rows" style="margin-top:6px;max-height:320px;overflow:auto">${yok.map(([n, c]) => `<div class="row"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]}</small></div><em style="color:var(--bad)">Çalışmıyor</em></div>`).join("")}</div>` : "";
+  const liste = yok.length && KAM.acik ? `<div class="rows" style="margin-top:6px;max-height:320px;overflow:auto">${yok.map(([n, c]) => `<div class="row"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]} · <span style="color:var(--bad)">çalışmıyor</span></small></div>${kamBildirildi(n, c[0]) ? `<em style="color:var(--ok);white-space:nowrap">✓ Bildirildi</em>` : `<button class="act" data-kamariza="${esc(n)}|${c[0]}" style="flex:none;width:auto;padding:6px 10px;font-size:12.5px;white-space:nowrap">🔧 Arızaya bildir</button>`}</div>`).join("")}</div>` : "";
   return `${ust}<div style="margin-top:8px">${cip}</div>${liste}`;
+}
+const kamIz = (n, no) => `[kam:${n}:${no}]`;
+KAM.bildirilen = (() => { try { return JSON.parse(localStorage.getItem("bz1-kam-bildirim")) || {}; } catch(_){ return {}; } })();
+function kamBildirildi(n, no){ const iz = kamIz(n, no);
+  if (ARZ.list.some(a => a.s !== "bitti" && String(a.k || "").includes(iz))) return true;
+  const t = KAM.bildirilen[iz]; return !!(t && Date.now() - t < 3*864e5); }
+async function kamArizaBildir(n, no, btn){
+  const c = (((KAM.saglik||{}).durum||{}).nvr||[]).find(x => x.ad === n), k = c && c.k.find(x => x[0] === no); if (!k) return;
+  const ad = kamAdSade(k[1]) || ("Kanal " + no), bm = /^([A-D]\d{1,2})\b/.exec(ad), iz = kamIz(n, no);
+  if (!LIVE.on){ KAM.bildirilen[iz] = Date.now(); ticker(`🔧 Demo · ${ad} arızaya bildirildi`); kamSaglikUygula(); return; }
+  if (!window.KAM_ARIZA){ ticker("Arıza bildirmek için giriş yapın"); return; }
+  btn.disabled = true; btn.textContent = "Gönderiliyor…";
+  const o = {src: HS.kod ? "personel" : "kontrol", ...(HS.kod ? {kod: HS.kod} : {}), rol:"Kontrol Merkezi", cat:"p_diger", issues:["Kamera arızası"],
+    desc: `📹 Kamera çalışmıyor: ${ad} · ${n.replace(/_/g," ")} kayıt cihazı, kanal ${no} ${iz}`.slice(0, 480),
+    name: String(HS.ad || (window.TEKNIK ? "Teknisyen" : "Kontrol Merkezi")).slice(0, 60),
+    block: bm ? bm[1] : "", kat:"", alan: bm ? "" : "Kamera", flat:""};
+  try { await window.KAM_ARIZA(o); KAM.bildirilen[iz] = Date.now(); try { localStorage.setItem("bz1-kam-bildirim", JSON.stringify(KAM.bildirilen)); } catch(_){}
+    ticker(`🔧 ${ad} arızaya bildirildi`); }
+  catch (e) { ticker(`Arıza bildirilemedi: ${e && (e.code || e.message) || e}`); }
+  kamSaglikUygula();
 }
 function kamKart(){ const L = kamListe();
   return `<div class="card" id="kamKart"><h2>📹 Kamera sağlığı</h2>${kamSaglikHtml()}
@@ -699,6 +719,7 @@ function kamKartBagla(){ const p = document.getElementById("kamKart"); if (!p) r
   p.querySelectorAll("[data-kamgit]").forEach(r => r.onclick = () => kamGoster(+r.dataset.kamgit));
   const yen = () => { const q = document.getElementById("kamKart"); if (q){ q.outerHTML = kamKart(); kamKartBagla(); } };
   const h = p.querySelector("[data-kamhepsi]"); if (h) h.onclick = () => { KAM.acik = !KAM.acik; yen(); };
+  p.querySelectorAll("[data-kamariza]").forEach(b => b.onclick = () => { const i = b.dataset.kamariza.lastIndexOf("|"); kamArizaBildir(b.dataset.kamariza.slice(0, i), +b.dataset.kamariza.slice(i+1), b); });
   const m = p.querySelector("[data-kamharita]"); if (m) m.onclick = () => { KAM.haritaAcik = !KAM.haritaAcik; yen(); }; }
 function kamGoster(no){ const k = kamListe().find(x => x.no === no); if (!k) return;
   ripple(k.x, k.y, "#38bdf8"); setTimeout(() => ripple(k.x, k.y, "#38bdf8"), 350); setTimeout(() => ripple(k.x, k.y, "#38bdf8"), 700);
@@ -2115,6 +2136,14 @@ async function canliBaslat(){
   // 📹 kamera yerleri (ayar/kameralar: teknisyen/yönetim/tesis okur, teknisyen yazar)
   window.KAM_DB = { yaz: v => fs.setDoc(fs.doc(db,"ayar","kameralar"), v) };
   window.kamDinle = () => { if (window.kamDinleAcik) return; window.kamDinleAcik = true; fs.onSnapshot(fs.doc(db,"ayar","kameralar"), sn => window.kamVeri && window.kamVeri(sn.exists() ? sn.data() : null), e => console.warn("kameralar", e && e.code)); };
+  // 📹 Arızalı kamerayı arıza listesine bildir (Teknik servise düşer, postacı bildirim yollar)
+  window.KAM_ARIZA = async o => {
+    const ref = fs.doc(fs.collection(db,"appointments"));
+    const rec = {...o, uid: auth.currentUser.uid, status:"bekliyor", note:"", createdAt: Date.now(), phone:"", fotoSayi:0};
+    await fs.setDoc(ref, rec);
+    try { fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"ariza", id: ref.id}), keepalive:true}).catch(()=>{}); } catch(_){}
+    return ref.id;
+  };
   // Teknisyen: QR'ı okunamayan devriye noktasını elle 'okutuldu' sayar (kayıtta elle:true ve not)
   window.DEV_ELLE = async L => { for (const r of L) await fs.addDoc(fs.collection(db,"devriye"), {...r, uid: auth.currentUser.uid}); };
   const izinli = e => (window.FB_TEKNISYEN||[]).map(x=>x.toLowerCase()).includes((e||"").toLowerCase());
