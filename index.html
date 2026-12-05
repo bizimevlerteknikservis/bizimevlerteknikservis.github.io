@@ -948,6 +948,16 @@ body.yon-masa:not(.gunduz) .cz-b{background:rgba(22,163,74,.14);color:#bbf7d0}
 .ses-sonuc{margin-top:12px;padding:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e3e9f2)}.ses-sonuc p{font-weight:700;margin:4px 0 8px}
 .ses-cip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ses-cip span{padding:6px 12px;border-radius:999px;background:#e8f7ee;border:1px solid #2fa36b;font-size:14px;font-weight:700;color:#14532d}
 .ses-cip span.yok{background:#fff3e0;border-color:#e8952b;color:#7a4200}
+/* ✍️ Yazarak bildir: büyük mesaj kutusu, yazdıkça arıza türü / blok / kat kendiliğinden seçilir */
+.msj-k{border:2px solid #16a34a;background:linear-gradient(160deg,rgba(22,163,74,.08),transparent 70%)}
+.msj-ust{display:flex;gap:14px;align-items:center;margin-bottom:12px}.msj-ust b{display:block;font-size:19px}.msj-ust small{color:var(--muted);font-size:14px;line-height:1.35;display:block;margin-top:3px}
+.msj-ic{flex:none;width:58px;height:58px;border-radius:18px;display:grid;place-items:center;font-size:28px;background:linear-gradient(140deg,#16a34a,#34c77b);box-shadow:0 10px 24px rgba(22,163,74,.35)}
+.msj-k textarea{width:100%;min-height:118px;font:600 18px/1.45 var(--body,system-ui);padding:14px 16px;border-radius:16px;border:2px solid #bfe5cd;background:var(--card,#fff);color:var(--ink);resize:vertical}
+.msj-k textarea:focus{outline:0;border-color:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.15)}
+.msj-k textarea::placeholder{color:#94a3b8;font-weight:500}
+.msj-anla{margin-top:10px}.msj-anla small{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:6px}
+.msj-gonder{margin-top:12px;background:linear-gradient(140deg,#16a34a,#22c55e);box-shadow:0 12px 26px rgba(22,163,74,.35)}
+.msj-gonder:disabled{background:#cbd5e1;box-shadow:none}
 
 .tr-tum{display:block;width:100%;margin-top:8px;padding:11px;border:1px solid var(--line);border-radius:12px;background:var(--sunk,#f3f6fa);color:var(--accent,#1f6fe0);font:700 14px var(--body);cursor:pointer}
 /* ===== Panel arıza kartları (tam kart, işlemler üstünde) ===== */
@@ -1451,7 +1461,7 @@ const KISA_AD = {"Asansör çalışmıyor / servis dışı":"Çalışmıyor","As
   "Çöp kovası / kutusu (kırık)":"Çöp kovası","Deterjan / temizlik ilacı":"Deterjan","Çamaşır suyu / dezenfektan":"Çamaşır suyu","Tuvalet kağıdı / kağıt havlu":"Tuvalet kağıdı","Bez / cam sileceği":"Bez / silecek",
   "Nöbet defteri / kalem":"Defter / kalem","Kulübe ısıtıcı / fan":"Isıtıcı / fan","Reflektörlü yelek":"Yelek","Hortum / bağlantı parçası":"Hortum parçası","Budama makası / testere":"Makas / testere","Tırmık / kürek / el aleti":"El aletleri","Çim biçme yakıtı / yağ":"Yakıt / yağ"};
 const KISA_KAT = ["p_asansor","p_kabin"];   // not alanında asansöre özel örnek
-const NOT_IPUCU = `<p class="hint" style="margin:10px 0 0">Ayrıntıyı aşağıdaki <b>Not</b> alanına yazabilirsiniz. "Diğer" seçerseniz not zorunlu.</p>`;
+const NOT_IPUCU = `<p class="hint" style="margin:10px 0 0">Ayrıntıyı yukarıdaki <b>Yazarak bildirin</b> kutusuna yazabilirsiniz. "Diğer" seçerseniz mesaj zorunlu.</p>`;
 const pAriza = (cat, rol) => cat === "p_malzeme" && MALZEME_LISTE[rol] ? MALZEME_LISTE[rol] : PARIZA[cat];
 const PKAT = [
   {id:"p_tasinma", ad:"Taşınma / tadilat (güvenlik)", gizli:true, ic:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'},
@@ -2242,7 +2252,7 @@ const yenidenEskiye = arr => arr.slice().sort((x,y) => (y.createdAt||0) - (x.cre
 function personelHazir(){
   const p = S.p;
   const sesli = !!SES.sonuc;   // sesle bildirildiyse kat ve arıza maddesi zorunlu değil (söylenen cümle nota yazıldı)
-  const ariza = (p.issues.length && (!(p.issues.length===1 && /^Diğer/.test(p.issues[0])) || p.desc.trim())) || (sesli && p.desc.trim());
+  const ariza = (p.issues.length && (!(p.issues.length===1 && /^Diğer/.test(p.issues[0])) || p.desc.trim())) || ((sesli || p.desc.trim().length >= 6) && p.desc.trim());
   // blok/alan ve kat her zaman isteğe bağlı (sesli ya da yazılı)
   return !!(p.name.trim() && p.rol && p.cat && ariza);
 }
@@ -3676,7 +3686,7 @@ function sesUygula(metin){
   { const an = metin.match(/asans[öo]r\s*(1|2|bir|iki)\b|(1|2|bir|iki)\s*(?:numaral[ıi]|nolu|no'?lu)?\s*asans[öo]r/i); if (an){ const x = (an[1]||an[2]).toLowerCase(); p.asNo = x==="bir"||x==="1" ? "1" : "2"; }
     const yn = metin.match(/\b(sol|sağ|sag)(?:daki|dakı)?\s+asans[öo]r|asans[öo]r(?:ün)?\s+(sol|sağ|sag)\b/i); if (yn){ p.asNo = /^sol/i.test(yn[1]||yn[2]) ? "2" : "1"; } }
   const m = metin.trim(); p.desc = (m.charAt(0).toLocaleUpperCase("tr") + m.slice(1)).slice(0, 300);
-  SES.sonuc = o;
+  SES.sonuc = o; p._oto = o;
   // render önce formdaki eski değerleri okur; onları da güncelle ki seçim geri dönmesin
   [["p_block","block"],["p_kat","kat"],["p_alan","alan"],["p_desc","desc"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) el.value = p[k] || ""; });
 }
@@ -3737,11 +3747,81 @@ function sesKart(){
     ${SES.hata ? `<p class="err">${esc(SES.hata)}</p>` : ""}
     ${SES.klavye && SES.iosKlavye ? `<p class="hint" style="margin:8px 0 0">📱 iPhone'da: <b>klavyenin altındaki 🎤 tuşuna</b> basıp söyleyin, sonra <b>Anla ve doldur</b>'a dokunun.</p>` : ""}
     ${SES.klavye ? `<label class="f" style="margin-top:8px">Klavyedeki 🎤 tuşuna basıp söyleyin ya da yazın<textarea id="sesYazi" rows="2" placeholder="Örn. C1 blok merdiven lambası yanmıyor"></textarea></label><button class="cta ghost" data-act="sesYaziUygula" style="margin-top:6px">Anla ve doldur</button>` : ""}
-    ${o ? `<div class="ses-sonuc"><small>Anladığım:</small><p>“${esc(SES.metin)}”</p>
-      <div class="ses-cip">${o.cat ? `<span>${esc(catOf(o.cat).ad)}</span>` : `<span class="yok">Arıza türü anlaşılmadı</span>`}${(o.issues||[]).map(x=>`<span>${esc(x)}</span>`).join("")}
-        ${p.yerTip==="blok" && p.block ? `<span>📍 ${esc(p.block)} Blok${p.kat?" · "+esc(p.kat):""}</span>` : p.alan ? `<span>📍 ${esc(p.alan)}</span>` : `<span class="yok">Yer anlaşılmadı</span>`}</div>
-      <small>Aşağıdan kontrol edin, eksik olanı seçin, isterseniz fotoğraf ekleyip gönderin.</small></div>` : ""}
+    ${o ? `<p class="hint" style="margin:10px 0 0">✓ Söyledikleriniz aşağıdaki mesaj kutusuna yazıldı. Kontrol edip gönderin.</p>` : ""}
   </section>`;
+}
+function pAdimlar(){ const p = S.p;
+  return `  <section class="step"><h2><span>1</span>Ne oldu, ne lazım?</h2>
+    <div class="cats">${PKAT.filter(k => rolKat(p.rol, k)).map(k => `<button class="cat" data-act="pCat" data-v="${k.id}" aria-pressed="${p.cat===k.id}"><svg viewBox="0 0 24 24">${k.ic}</svg>${k.ad}</button>`).join("")}</div>
+    ${p.cat && PGRUP[p.cat] ? (() => { const L = pAriza(p.cat, p.rol), kisa = true, b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${kisa && KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(kisa && KISA_AD[x] || x)}</button>`;
+        return PGRUP[p.cat].map(([bas, f], i) => `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:${i ? 12 : 8}px 0 2px">${bas}</div><div class="issues${kisa ? " kisa" : ""}">${L.filter(f).map(b).join("")}</div>`).join("") + NOT_IPUCU; })()
+      : p.cat ? `<div class="issues kisa" style="margin-top:6px">${pAriza(p.cat, p.rol).map(x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(KISA_AD[x] || x)}</button>`).join("")}</div>` + (p.cat === "p_diger" ? "" : NOT_IPUCU) : ""}
+    ${acilUyari(p.issues, p.desc)}
+  </section>
+  <section class="step"><h2><span>2</span>${p.cat==="p_malzeme" ? "Nereye lazım?" : "Nerede?"}</h2>
+    ${p.rol===BAHCIVAN ? `<p class="hint">Ortak alanı seçin.</p>` : `<div class="prefs">
+      <button class="pref" data-act="pYer" data-v="blok" aria-pressed="${p.yerTip==="blok"}">Blok içinde</button>
+      <button class="pref" data-act="pYer" data-v="alan" aria-pressed="${p.yerTip==="alan"}">Ortak alanda</button>
+    </div>`}
+    ${p.yerTip==="blok" ? `<div class="grid2">
+        <label class="f">Blok (isteğe bağlı)<select id="p_block"><option value="">Seçin</option>${AYAR.bloklar.map(b => `<option ${p.block===b?"selected":""}>${esc(b)}</option>`).join("")}</select></label>
+        <label class="f">Kat (isteğe bağlı)<select id="p_kat"><option value="">Seçin</option>${KATLAR.map(k => `<option ${p.kat===k?"selected":""}>${k}</option>`).join("")}</select></label>
+      </div>`
+    : `<label class="f">Alan (isteğe bağlı)<select id="p_alan"><option value="">Seçin</option>${ALANLAR.map(x => `<option ${p.alan===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`}
+    ${p.cat==="p_asansor" && p.yerTip==="blok" ? `<div class="f" style="margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--muted)">Hangi asansör?</span><div class="prefs" style="margin-top:6px">${[["2","Sol asansör"],["1","Sağ asansör"],["","Bilmiyorum"]].map(([v2,a2])=>`<button class="pref" data-act="pAsNo" data-v="${v2}" aria-pressed="${(p.asNo||"")===v2}">${a2}</button>`).join("")}</div></div>` : ""}
+    <div class="foto-alan">
+      ${p.foto.map((f,i)=>`<div class="foto-k"><img src="${f}" alt="Fotoğraf ${i+1}"><button type="button" data-act="pFotoSil" data-v="${i}" aria-label="Fotoğrafı kaldır">✕</button></div>`).join("")}
+      ${p.foto.length < 3 ? `<div class="foto-btns">
+        <label class="foto-ekle"><input type="file" accept="image/*" capture="environment" id="p_foto" hidden>
+          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+          <span>${p.foto.length ? "Bir tane daha çek" : "Fotoğraf çek"}</span><small>${S.fotoIsleniyor ? "Hazırlanıyor…" : "kamera açılır"}</small></label>
+        <label class="foto-ekle ikincil"><input type="file" accept="image/*" id="p_foto2" hidden>
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+          <span>Galeriden seç</span><small>en fazla 3 fotoğraf</small></label>
+      </div>` : ""}
+    </div>
+  </section>`; }
+/* ✍️ Mesajla bildir: yazılan cümleden (sesli bildirimdeki çözücüyle) arıza türü, maddeler, blok, kat, asansör seçilir.
+   Elle seçilen tür/madde, yazmaya devam edilince bozulmaz. */
+function mesajCoz(){
+  const p = S.p, t = String(p.desc || "").trim(); if (t.length < 3) return false;
+  const o = sesCoz(sesNormal(t), p.rol), on = p._oto || {};
+  // yazıda yalnız madde sözcüğü geçiyorsa (ör. "giriş") tür tahmin etme: ana anahtar sözcük şart (asansör ve bahçe kuralı hariç)
+  { const tl = " " + t.toLocaleLowerCase("tr") + " "; if (o.cat && !/asans[öo]r|fıskiye|sulama|çim|budama|ağaç/.test(tl) && !SES_SOZ[o.cat].k.some(k => tl.includes(k))){ o.cat = null; o.issues = []; } }
+  // önceki cümleden kendiliğinden gelen yer artık yazıda yoksa temizle
+  if (!o.block && on.block && p.block === on.block){ p.block = ""; if (p.kat === on.kat) p.kat = ""; }
+  if (!o.alan && on.alan && p.alan === on.alan) p.alan = "";
+  if (!o.cat && on.cat && p.cat === on.cat && !p.elleKat){ p.cat = null; p.issues = []; }
+  const once = JSON.stringify([p.cat, p.issues, p.yerTip, p.block, p.kat, p.alan, p.asNo]);
+  if (o.cat && !p.elleKat && (o.cat !== on.cat || o.cat !== p.cat)){ p.cat = o.cat; p.issues = o.issues.length ? o.issues.slice() : []; }
+  else if (o.cat && !p.elleKat && !p.elleIss && o.cat === p.cat && JSON.stringify(o.issues) !== JSON.stringify(on.issues || [])) { if (o.issues.length) p.issues = o.issues.slice(); }
+  if (!p.cat && !p.elleKat && PKAT.some(k => k.id === "p_diger" && rolKat(p.rol, k))){ p.cat = "p_diger"; p.issues = ["Diğer"]; }
+  if (p.rol === BAHCIVAN){ p.yerTip = "alan"; if (o.alan && o.alan !== on.alan) p.alan = o.alan; }
+  else if (o.block && o.block !== on.block){ p.yerTip = "blok"; p.block = o.block; }
+  else if (!o.block && o.alan && o.alan !== on.alan){ p.yerTip = "alan"; p.alan = o.alan; }
+  if (o.kat && o.kat !== on.kat) p.kat = o.kat;
+  const an = t.match(/asans[öo]r\s*(1|2|bir|iki)\b|(1|2|bir|iki)\s*(?:numaral[ıi]|nolu|no'?lu)?\s*asans[öo]r/i); if (an){ const x = (an[1]||an[2]).toLowerCase(); p.asNo = x==="bir"||x==="1" ? "1" : "2"; }
+  const yn = t.match(/\b(sol|sağ|sag)(?:daki|dakı)?\s+asans[öo]r|asans[öo]r(?:ün)?\s+(sol|sağ|sag)\b/i); if (yn) p.asNo = /^sol/i.test(yn[1]||yn[2]) ? "2" : "1";
+  p._oto = o;
+  return once !== JSON.stringify([p.cat, p.issues, p.yerTip, p.block, p.kat, p.alan, p.asNo]);
+}
+function msjAnlaHtml(){
+  const p = S.p; if (!String(p.desc || "").trim()) return "";
+  const tur = p.cat && p.cat !== "p_diger" ? `<span>${esc(catOf(p.cat).ad)}</span>` : `<span class="yok">Arıza türü: aşağıdan seçebilirsiniz</span>`;
+  const mad = (p.issues || []).filter(x => !/^Diğer/.test(x)).map(x => `<span>${esc(KISA_AD[x] || x)}</span>`).join("");
+  const yer = p.yerTip === "blok" && p.block ? `<span>📍 ${esc(p.block)} Blok${p.kat ? " · " + esc(p.kat) : ""}</span>` : p.yerTip === "alan" && p.alan ? `<span>📍 ${esc(p.alan)}</span>` : `<span class="yok">📍 Yer: isterseniz yazın</span>`;
+  const as = (p.cat === "p_asansor" || p.cat === "p_kabin") && p.asNo ? `<span>🛗 ${p.asNo === "2" ? "Sol" : "Sağ"} asansör</span>` : "";
+  return `<div class="msj-anla"><small>Anladığım:</small><div class="ses-cip">${tur}${mad}${yer}${as}</div></div>`;
+}
+function mesajKart(){ const p = S.p;
+  return `<section class="step msj-k"><div class="msj-ust"><span class="msj-ic">✍️</span><div><b>Yazarak bildirin</b><small>Sorunu kendi cümlenizle yazın. Arıza türü, blok ve kat kendiliğinden seçilir.</small></div></div>
+    <textarea id="p_desc" maxlength="300" rows="4" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti lazım" : "Örn. A3 blok 5. kat sol asansörün kapısı kapanmıyor"}">${esc(p.desc)}</textarea>
+    <div id="msjAnla">${msjAnlaHtml()}</div>
+    <button class="cta msj-gonder" data-act="pGonder" ${personelHazir() && !S.sending ? "" : "disabled"}>${S.sending ? "Gönderiliyor…" : "📨 Teknik servise gönder"}</button>
+    <p class="hint" style="margin:10px 0 0;text-align:center">Fotoğraf eklemek ya da seçimi düzeltmek için aşağı kaydırın.</p></section>`; }
+function msjYenile(){
+  const a = document.getElementById("msjAnla"); if (a) a.innerHTML = msjAnlaHtml();
+  const d = document.getElementById("pAdimlar"); if (d) d.innerHTML = pAdimlar();
 }
 function vPersonelIc(){
   const p = S.p;
@@ -3767,38 +3847,8 @@ function vPersonelIc(){
       </section>`;
   return `${kurBanner(appAdi("B1 Personel"))}${kimlik}${p.kod ? mesaiKart() + bildirimKart() : ""}${p.kod || p.kayitli ? gorevKart({ad:p.name, rol:p.rol}) : ""}${(p.kod || p.kayitli) && appDosya()!=="devriye.html" && !store.isYetkili() && !store.isTech() ? `<a class="cta ghost" href="kontrol.html" style="display:block;text-align:center;text-decoration:none;margin-bottom:12px">🗺️ Canlı arıza ekranı · sesli uyarı</a>` : ""}${(p.kod || p.kayitli) && !["devriye.html","teknik.html"].includes(appDosya()) ? (p.rol==="Temizlik" ? izinKart() : "") + izinBenKart() : ""}
   ${p.kod || p.kayitli ? sesKart() : ""}
-  <section class="step"><h2><span>1</span>Ne oldu, ne lazım?</h2>
-    <div class="cats">${PKAT.filter(k => rolKat(p.rol, k)).map(k => `<button class="cat" data-act="pCat" data-v="${k.id}" aria-pressed="${p.cat===k.id}"><svg viewBox="0 0 24 24">${k.ic}</svg>${k.ad}</button>`).join("")}</div>
-    ${p.cat && PGRUP[p.cat] ? (() => { const L = pAriza(p.cat, p.rol), kisa = true, b = x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${kisa && KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(kisa && KISA_AD[x] || x)}</button>`;
-        return PGRUP[p.cat].map(([bas, f], i) => `<div style="font-size:12.5px;font-weight:700;color:var(--muted);margin:${i ? 12 : 8}px 0 2px">${bas}</div><div class="issues${kisa ? " kisa" : ""}">${L.filter(f).map(b).join("")}</div>`).join("") + NOT_IPUCU; })()
-      : p.cat ? `<div class="issues kisa" style="margin-top:6px">${pAriza(p.cat, p.rol).map(x => `<button class="iss" data-act="pIss" data-v="${esc(x)}" aria-pressed="${p.issues.includes(x)}"${KISA_AD[x] ? ` title="${esc(x)}"` : ""}>${esc(KISA_AD[x] || x)}</button>`).join("")}</div>` + (p.cat === "p_diger" ? "" : NOT_IPUCU) : ""}
-    ${acilUyari(p.issues, p.desc)}
-  </section>
-  <section class="step"><h2><span>2</span>${p.cat==="p_malzeme" ? "Nereye lazım?" : "Nerede?"}</h2>
-    ${p.rol===BAHCIVAN ? `<p class="hint">Ortak alanı seçin.</p>` : `<div class="prefs">
-      <button class="pref" data-act="pYer" data-v="blok" aria-pressed="${p.yerTip==="blok"}">Blok içinde</button>
-      <button class="pref" data-act="pYer" data-v="alan" aria-pressed="${p.yerTip==="alan"}">Ortak alanda</button>
-    </div>`}
-    ${p.yerTip==="blok" ? `<div class="grid2">
-        <label class="f">Blok (isteğe bağlı)<select id="p_block"><option value="">Seçin</option>${AYAR.bloklar.map(b => `<option ${p.block===b?"selected":""}>${esc(b)}</option>`).join("")}</select></label>
-        <label class="f">Kat (isteğe bağlı)<select id="p_kat"><option value="">Seçin</option>${KATLAR.map(k => `<option ${p.kat===k?"selected":""}>${k}</option>`).join("")}</select></label>
-      </div>`
-    : `<label class="f">Alan (isteğe bağlı)<select id="p_alan"><option value="">Seçin</option>${ALANLAR.map(x => `<option ${p.alan===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`}
-    ${p.cat==="p_asansor" && p.yerTip==="blok" ? `<div class="f" style="margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--muted)">Hangi asansör?</span><div class="prefs" style="margin-top:6px">${[["2","Sol asansör"],["1","Sağ asansör"],["","Bilmiyorum"]].map(([v2,a2])=>`<button class="pref" data-act="pAsNo" data-v="${v2}" aria-pressed="${(p.asNo||"")===v2}">${a2}</button>`).join("")}</div></div>` : ""}
-    <label class="f note-l" for="p_desc">Kısa not <span>${p.issues.length===1&&/^Diğer/.test(p.issues[0])?"(gerekli)":"(isteğe bağlı)"}</span></label>
-    <textarea id="p_desc" maxlength="300" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti, 1 adet çöp kovası" : KISA_KAT.includes(p.cat) ? "Örn. 5. katta kapı yarım açılıp kapanıyor" : "Örn. Merdiven tarafındaki lamba, iki gündür yanmıyor."}">${esc(p.desc)}</textarea>
-    <div class="foto-alan">
-      ${p.foto.map((f,i)=>`<div class="foto-k"><img src="${f}" alt="Fotoğraf ${i+1}"><button type="button" data-act="pFotoSil" data-v="${i}" aria-label="Fotoğrafı kaldır">✕</button></div>`).join("")}
-      ${p.foto.length < 3 ? `<div class="foto-btns">
-        <label class="foto-ekle"><input type="file" accept="image/*" capture="environment" id="p_foto" hidden>
-          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
-          <span>${p.foto.length ? "Bir tane daha çek" : "Fotoğraf çek"}</span><small>${S.fotoIsleniyor ? "Hazırlanıyor…" : "kamera açılır"}</small></label>
-        <label class="foto-ekle ikincil"><input type="file" accept="image/*" id="p_foto2" hidden>
-          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
-          <span>Galeriden seç</span><small>en fazla 3 fotoğraf</small></label>
-      </div>` : ""}
-    </div>
-  </section>
+  ${mesajKart()}
+  <div id="pAdimlar">${pAdimlar()}</div>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   ${dupKutu()}
   <button class="cta" data-act="pGonder" ${personelHazir() && !S.sending ? "" : "disabled"}>${S.sending ? "Gönderiliyor…" : p.cat==="p_malzeme" ? "Malzeme talebini gönder" : "Teknik servise bildir"}</button>
@@ -7517,7 +7567,10 @@ function syncForm(){
 
 /* ---------- olaylar ---------- */
 document.addEventListener("input", e => {
-  if (S.view === "personel"){ syncForm(); const pb = document.querySelector('[data-act="pGonder"]'); if (pb) pb.disabled = !personelHazir() || S.sending; return; }
+  if (S.view === "personel"){ syncForm();
+    if (e.target.id === "p_desc"){ const j = JSON.stringify([S.p.cat, S.p.issues, S.p.yerTip, S.p.block, S.p.kat, S.p.alan, S.p.asNo]); mesajCoz();
+      if (j !== JSON.stringify([S.p.cat, S.p.issues, S.p.yerTip, S.p.block, S.p.kat, S.p.alan, S.p.asNo])) msjYenile(); else { const a = document.getElementById("msjAnla"); if (a) a.innerHTML = msjAnlaHtml(); } }
+    document.querySelectorAll('[data-act="pGonder"]').forEach(pb => pb.disabled = !personelHazir() || S.sending); return; }
   if (S.view !== "randevu" || !e.target.id) return;
   syncForm();
   const btn = document.querySelector('[data-act="gonder"]');
@@ -7532,7 +7585,7 @@ document.addEventListener("change", async e => {
     S.fotoIsleniyor = false; render(); return;
   }
 });
-document.addEventListener("change", e => { if (S.view === "personel"){ syncForm(); const pb = document.querySelector('[data-act="pGonder"]'); if (pb) pb.disabled = !personelHazir() || S.sending; } });
+document.addEventListener("change", e => { if (S.view === "personel"){ syncForm(); const a = document.getElementById("msjAnla"); if (a) a.innerHTML = msjAnlaHtml(); document.querySelectorAll('[data-act="pGonder"]').forEach(pb => pb.disabled = !personelHazir() || S.sending); } });
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return;
   const act = b.dataset.act, v = b.dataset.v, id = b.dataset.id;
@@ -7614,11 +7667,11 @@ document.addEventListener("click", async e => {
     else if (act==="sesYenile"){ try { sessionStorage.setItem("bz1-ses-yenile", "1"); } catch(_){} location.reload(); return; }
     else if (act==="sesYaziUygula"){ const m = (document.getElementById("sesYazi")||{}).value || ""; if (!m.trim()) return; syncForm(); SES.metin = m.trim(); SES.hata = ""; SES.klavye = false; sesUygula(SES.metin); render(); return; }
     else if (act==="sesDur"){ const r = SES.r; try { r && r.stop(); } catch(e){} setTimeout(() => { if (SES.r === r && SES.dinliyor) sesBitir(r); }, 1200); return; }
-    else if (act==="pCat"){ syncForm(); if (S.p.cat !== v) S.p.issues = []; S.p.cat = v; render(); }
+    else if (act==="pCat"){ syncForm(); if (S.p.cat !== v) S.p.issues = []; S.p.cat = v; S.p.elleKat = true; render(); }
     else if (act==="pAsNo"){ syncForm(); S.p.asNo = v; render(); }
-    else if (act==="pIss"){ syncForm(); const L = S.p.issues; const i = L.indexOf(v); i < 0 ? L.push(v) : L.splice(i,1); render(); }
+    else if (act==="pIss"){ syncForm(); S.p.elleIss = true; const L = S.p.issues; const i = L.indexOf(v); i < 0 ? L.push(v) : L.splice(i,1); render(); }
     else if (act==="pYer"){ syncForm(); S.p.yerTip = v; render(); }
-    else if (act==="pYeni"){ S.pSent = null; SES.sonuc = null; SES.metin = ""; Object.assign(S.p, {cat:S.p.rol===BAHCIVAN?"p_bahce":null, issues:[], desc:"", foto:[]}); render(); scrollTo(0,0); }
+    else if (act==="pYeni"){ S.pSent = null; SES.sonuc = null; SES.metin = ""; Object.assign(S.p, {cat:S.p.rol===BAHCIVAN?"p_bahce":null, issues:[], desc:"", foto:[], elleKat:false, elleIss:false, _oto:null}); render(); scrollTo(0,0); }
     else if (act==="kur"){ if (KUR){ KUR.prompt(); const r = await KUR.userChoice; KUR = null; render(); } }
     else if (act==="kodGir"){
       syncForm(); const kod = String(S.kodTaslak||"").replace(/\D/g,"");
