@@ -1265,9 +1265,10 @@ function tasBugun(){ const g0 = new Date(); g0.setHours(0,0,0,0); const a = g0.g
   return TAS.kayit.filter(k=>!k.iptal && !k.bitti && k.bas < b && k.bit >= a).sort((x,y)=>x.bas-y.bas); }
 const hhmm = ts => { const d = new Date(ts); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 /* ============ 🚌 Otobüs kapıda: postacı → İBB İETT canlı konum (Firestore okuması yok) ============ */
+const OTB_ACIK = false;   // 🚌 otobüs kartı şimdilik gizli (İETT servisi hazır olunca true)
 const OTB = { veri: null, ts: 0, hata: "", yuk: false };
 const otbDk = d => d <= 0 ? "durakta" : d === 1 ? "~1 dk" : `~${d} dk`;
-function otbKart(){
+function otbKart(){ if (!OTB_ACIK) return "";
   const v = OTB.veri; let ic;
   if (!v && !OTB.hata) ic = `<div class="row"><b>Otobüs bilgisi yükleniyor…</b></div>`;
   else if (v && v.gece) ic = `<div class="row"><b>Gece sorgu yapılmıyor</b><em>06:00'da başlar</em></div>`;
@@ -1280,6 +1281,7 @@ function otbKart(){
   return `<div class="card" id="otbKart"><h2>🚌 Bizimevler 1 durağı</h2><div class="rows">${ic}</div><p class="note">İETT canlı konum${once != null ? ` · ${once ? once + " dk önce" : "az önce"}` : ""} · süreler yaklaşık</p></div>`;
 }
 async function otbTik(){
+  if (!OTB_ACIK) return;
   if (document.hidden || OTB.yuk) return; OTB.yuk = true;
   try { const r = await fetch(HS_SUNUCU + "/?otobus", {cache:"no-store"}); const j = await r.json(); if (j && (j.hatlar || j.gece)){ OTB.veri = j; OTB.hata = ""; } else OTB.hata = (j && j.hata) || ("HTTP " + r.status); OTB.ts = Date.now(); }
   catch (e) { OTB.hata = "postacıya ulaşılamadı"; }
@@ -1626,7 +1628,7 @@ function devriyePanel(){
     kpi1 = `<div class="kpi"><strong>${DEV.tur}/${DEV.turHedef}</strong><span>Tamamlanan tur</span></div>`;
     gorev = DEV.gorevli.map(g=>`<div class="row"><div><b>${g.ad}</b><small style="display:block;color:var(--muted);font-size:12.5px">${g.son?`Son: ${esc(g.son.n)}`:"Tura başladı"}</small></div><em>${g.son?saat(g.son.t):"--:--"}</em></div>`).join("");
   }
-  $("#panel").innerHTML = `${tesisKart()}${tasKart()}${otbKart()}
+  $("#panel").innerHTML = `${kamKart()}${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>${LIVE.on?"Devriye özeti":"Bu gece"}</h2>
       <div class="kpis">
         ${kpi1}
@@ -1636,7 +1638,6 @@ function devriyePanel(){
       <p class="note">${LIVE.on ? (AT ? `Devam eden tur: <b>${esc(kisaAd(AT.gorevli))}</b> · ${saat(new Date(AT.bas))}'den beri ${AT.sayi}/21 nokta.` : `${(()=>{ const sb = sonBitenTur(); return sb ? `Son tur tamamlandı: <b>${esc(kisaAd(sb.gorevli))}</b> · ${saat(new Date(sb.bas))}–${saat(new Date(sb.son))}. ` : ""; })()}Şu an devam eden tur yok, harita gri. Görevli ilk QR'ı okutunca tur başlar, 21 nokta bitince harita yine gri olur.`) : `21 noktanın %${yuzde}'i son ${TUR.kirmizi} dakikada okutuldu.`} Devriye ${TUR.bas}:00–0${TUR.bit}:00, ${TUR.dk} dk tur + ${TUR.ara} dk ara, gece ~${TUR.gece} tur.</p></div>
     ${ek}
     <div class="card"><h2>Görevdekiler</h2><div class="rows">${gorev}</div></div>
-    ${kamKart()}
     <div class="card"><h2>En uzun süredir uğranmayan</h2><div class="rows">${sirali.slice(0,5).map(n=>{const dk=n.son?dkOnce(n.son):null;return `<div class="row"><b>${n.no}. ${esc(n.ad)}</b><span class="pill" style="background:${cssv(nRenk(n))}">${dk===null?"okutulmadı":dk>=60?Math.floor(dk/60)+" sa "+(dk%60)+" dk":dk+" dk"}</span></div>`}).join("")}</div>
       ${LIVE.on?"":`<button class="act sos" id="sos" style="margin-top:12px">SOS testini başlat</button>`}</div>
     <div class="card"><h2>Devriye raporu</h2>
@@ -2483,7 +2484,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=20");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=21");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }

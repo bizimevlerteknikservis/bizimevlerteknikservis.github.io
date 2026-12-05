@@ -726,19 +726,20 @@ function kmrKare(){if(!KMR.L.length)return;const n=performance.now()/1000;
   if(o.kon)o.kon.material.opacity=(o.d==='alarm'?.25+.12*Math.sin(n*6):o.d==='aktif'?.14:.07)*(.55+.45*NIGHT)}}
 
 /* 🚌 Otobüs kapıda: Giriş 1'in dışındaki durak, yaklaşan otobüs (İETT canlı, Kontrol Merkezi'nden) */
+const OTB_ACIK=false; // 🚌 otobüs durağı şimdilik kapalı (İETT servisi hazır olunca true)
 const OTB={g:null,otb:null,t:0,gel:false,k:''};
 {const K=KAPILAR[0],ox=-K.nx,ow=-K.nw,dur=[K.gx+ox*13+K.tx*22,K.gw+ow*13+K.tw*22],g=new THREE.Group();g.position.set(dur[0],0,-dur[1]);g.rotation.y=Math.atan2(K.tw,K.tx);scene.add(g);
  const cam=new THREE.MeshStandardMaterial({color:'#bfe3ff',transparent:true,opacity:.35,roughness:.1,metalness:.1}),cer=M('#334155',{metalness:.6,roughness:.4});
  const b=(m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(cube,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;g.add(o);return o};
  b(cer,0,2.6,0,4.2,.12,1.6);b(cam,0,1.35,-.75,4,2.4,.06);b(cer,-2,1.3,-.6,.1,2.6,.1);b(cer,2,1.3,-.6,.1,2.6,.1);b(M('#64748b'),0,.45,-.35,3,.1,.5);
  const lev=b(new THREE.MeshBasicMaterial({color:'#e11d48'}),2.6,2.2,.2,.1,.9,.9);lev.material.color.set('#d97706');
- OTB.g=g;OTB.dur=dur;OTB.K=K;
+ OTB.g=g;OTB.dur=dur;OTB.K=K;g.visible=OTB_ACIK;
  const ob=new THREE.Group();const ana=M('#e5262b',{roughness:.5}),cm=M('#1e293b',{roughness:.2,metalness:.3});
  const bb=(m,x,y,z,sx,sy,sz)=>{const o=new THREE.Mesh(cube,m);o.scale.set(sx,sy,sz);o.position.set(x,y,z);o.castShadow=true;ob.add(o)};
  bb(ana,0,1.75,0,11.5,2.7,2.5);bb(cm,.4,2.25,0,10.6,.9,2.56);bb(M('#f1f5f9'),0,3.15,0,11.3,.12,2.4);for(const x of[-3.8,3.6])bb(m.tyre,x,.45,0,1,.9,2.6);
  const on=new THREE.Mesh(cube,new THREE.MeshBasicMaterial({color:'#fde68a'}));on.scale.set(.1,.3,2);on.position.set(5.8,1.1,0);ob.add(on);
  ob.visible=false;scene.add(ob);OTB.otb=ob;OTB.yol=[K.gx+ox*18.5,K.gw+ow*18.5];}
-function otobus(L){const k=JSON.stringify((L||[]).map(h=>[h.hat,(h.otobusler||[]).slice(0,1).map(o=>[o.kalanDurak,o.dk])]));if(k===OTB.k)return;OTB.k=k;
+function otobus(L){if(!OTB_ACIK)return;const k=JSON.stringify((L||[]).map(h=>[h.hat,(h.otobusler||[]).slice(0,1).map(o=>[o.kalanDurak,o.dk])]));if(k===OTB.k)return;OTB.k=k;
  const parca=(L||[]).map(h=>{const o=(h.otobusler||[])[0];return `${h.hat} <i>${o?(o.dk<=0?'durakta':o.dk+' dk'):'—'}</i>`});
  const yakin=(L||[]).some(h=>(h.otobusler||[]).some(o=>o.kalanDurak<=1));
  if(parca.length)etiket('otb_',`<b>🚌 ${parca.join(' · ')}</b>`,V(OTB.dur[0],6,OTB.dur[1]),'otb');else{etBasla('otb_');etBitir('otb_')}
