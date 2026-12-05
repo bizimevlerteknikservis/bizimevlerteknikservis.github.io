@@ -95,7 +95,7 @@ async function ilkKezMi(sa, anahtar) {
   if (r.status === 409) return false; if (!r.ok) throw new Error("log " + r.status); return true;
 }
 /* Basit sorgu: [[alan, "EQUAL"|"GREATER_THAN_OR_EQUAL", değer], ...] */
-function fsDeger(v) { return Array.isArray(v) ? { arrayValue: { values: v.map(fsDeger) } } : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: String(v) }; }
+function fsDeger(v) { return Array.isArray(v) ? { arrayValue: { values: v.map(fsDeger) } } : (v && typeof v === "object") ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fsDeger(x)])) } } : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: String(v) }; }
 async function fsSorgu(sa, koleksiyon, kosullar, alanlar_) {
   const filtre = kosullar.map(([f, op, v]) => ({ fieldFilter: { field: { fieldPath: f }, op, value: fsDeger(v) } }));
   const sorgu = { from: [{ collectionId: koleksiyon }], ...(filtre.length ? { where: filtre.length === 1 ? filtre[0] : { compositeFilter: { op: "AND", filters: filtre } } } : {}),
@@ -543,6 +543,7 @@ async function zamanli(env, sa) {
   try { sonuc.mesai = await mesaiKontrol(env, sa, simdi); } catch (e) { sonuc.mesai = { hata: String(e.message || e) }; }
   try { const y = await yedekCalis(env, sa, simdi); if (y) sonuc.yedek = y; } catch (e) { sonuc.yedek = { hata: String(e.message || e) }; }
   try { const k = await kesintiKontrol(env, sa, simdi); if (k) sonuc.kesinti = k; } catch (e) { sonuc.kesinti = { hata: String(e.message || e) }; }
+  try { const b = await buzKontrol(env, sa, simdi); if (b) sonuc.buzlanma = b; } catch (e) { sonuc.buzlanma = { hata: String(e.message || e) }; }
   if (s >= "03:00" && s < "03:15") { try { sonuc.yetkiYedek = await yetkiYedekle(env, sa); } catch (e) { sonuc.yetkiYedek = { hata: String(e.message || e) }; } }
   if (s >= "09:00" && s < "09:30") { try { sonuc.sabah = await sabahOzet(env, sa, simdi); } catch (e) { sonuc.sabah = { hata: String(e.message || e) }; } }
   return sonuc;
@@ -871,6 +872,69 @@ async function kamEskiTasi(sa) {
     if ((a.issues || []).includes("Kamera arızası")) await fetch(`${fsKok(sa)}/appointments/${a.id}?updateMask.fieldPaths=src`, { method: "PATCH", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields: { src: { stringValue: "personel" } } }) }); } catch (e) {}
 }
 
+/* ===== ❄️ 5.9.0: Buzlanma nöbetçisi =====
+   Her akşam 17:00'de (yetişmezse 21:00'de) bu gece + yarın sabah 09:00'a kadarki saatlik tahmine bakar (Open-Meteo).
+   Buzlanma riski varsa: ayar/buzlanma belgesini yazar, bahçe ekibine her nokta için ayrı "Tuzla" görevi açar
+   ve ekibe tek bir telefon bildirimi yollar. Personel her noktayı "Yaptım" diye işaretledikçe haritada o nokta yeşile döner.
+   Noktalar ayar/buzlanmaAyar.noktalar ile değiştirilebilir. Kontrol Merkezi'nden elle de başlatılabilir (tur: buzlanmaBaslat). */
+const BUZ_NOKTA = [
+  { id: "kapi1", ad: "Kapı 1 girişi", kapi: 0 }, { id: "kapi2", ad: "Kapı 2 girişi", kapi: 1 },
+  { id: "rampa", ad: "Otopark iniş rampaları" }, { id: "merdiven", ad: "Blok giriş merdivenleri" }, { id: "yokus", ad: "Eğimli yürüyüş yolları" }];
+async function buzTahmin() {
+  const r = await fetch("https://api.open-meteo.com/v1/forecast?latitude=41.062&longitude=28.7037&timezone=Europe%2FIstanbul&forecast_days=3&hourly=temperature_2m,precipitation,snowfall,relative_humidity_2m");
+  if (!r.ok) throw new Error("open-meteo " + r.status);
+  const j = await r.json(), H = j.hourly || {}, simdi = Date.now();
+  const yarin9 = Date.parse(trGun(simdi + 864e5) + "T09:00:00+03:00"), bas = simdi - 36e5;
+  let minT = 99, minSaat = "", yagis = 0, kar = 0, nem = 0;
+  (H.time || []).forEach((t, i) => { const ts = Date.parse(t + ":00+03:00"); if (ts < bas || ts > yarin9) return;
+    const T = H.temperature_2m[i]; if (T < minT) { minT = T; minSaat = t.slice(11, 16); }
+    yagis += H.precipitation[i] || 0; kar += H.snowfall[i] || 0; nem = Math.max(nem, H.relative_humidity_2m[i] || 0); });
+  minT = Math.round(minT * 10) / 10; yagis = Math.round(yagis * 10) / 10; kar = Math.round(kar * 10) / 10;
+  const islak = yagis >= 0.2 || kar > 0 || nem >= 92;
+  const risk = minT <= 0.5 || (minT <= 2.5 && islak);
+  const seviye = !risk ? "yok" : (minT <= 0 && islak) || kar >= 0.5 ? "yuksek" : "orta";
+  const sebep = !risk ? "Buzlanma beklenmiyor" : kar > 0 ? `Kar bekleniyor (${kar} cm), en düşük ${minT}°C` : islak ? `Islak zemin ve en düşük ${minT}°C` : `Don: en düşük ${minT}°C`;
+  return { risk, seviye, minT, minSaat, yagis, kar, sebep };
+}
+async function buzGorevVer(env, sa, t, simdi, kim) {
+  const gun = trGun(simdi), ayar = await fsOku(sa, "ayar/buzlanmaAyar").catch(() => null);
+  const N = (ayar && Array.isArray(ayar.noktalar) && ayar.noktalar.length ? ayar.noktalar : BUZ_NOKTA).slice(0, 12);
+  const once = await fsOku(sa, "ayar/buzlanma").catch(() => null);
+  if (once && once.gun === gun && Array.isArray(once.gorevIdler) && once.gorevIdler.length) return { atla: "bu gece görev zaten verildi", gun };
+  const idler = [];
+  for (const [i, n] of N.entries()) {
+    const veri = { kime: { tip: "grup", rol: BAHCIVAN }, yer: n.ad, metin: `❄️ Tuzla: ${n.ad}. Bu gece buzlanma riski (${t.sebep}). Sabah 06:30'a kadar tuzlanmış olsun. (${i + 1}/${N.length})`,
+      durum: "yeni", ts: simdi, byAd: "Buzlanma nöbetçisi", uid: "sistem", buz: gun, buzNokta: n.id };
+    const fields = Object.fromEntries(Object.entries(veri).map(([a, v]) => [a, fsDeger(v)]));
+    const r = await fetch(`${fsKok(sa)}/gorev`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields }) });
+    if (!r.ok) throw new Error("görev " + r.status);
+    idler.push(belgeId((await r.json()).name));
+  }
+  const belge = { gun, ts: simdi, risk: true, seviye: t.seviye, minT: t.minT, minSaat: t.minSaat, yagis: t.yagis, kar: t.kar, sebep: t.sebep, kim: kim || "otomatik",
+    noktalar: N.map(n => ({ id: n.id, ad: n.ad, ...(n.kapi != null ? { kapi: n.kapi } : {}) })), gorevIdler: idler };
+  await fetch(`${fsKok(sa)}/ayar/buzlanma`, { method: "PATCH", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" },
+    body: JSON.stringify({ fields: Object.fromEntries(Object.entries(belge).map(([a, v]) => [a, fsDeger(v)])) }) });
+  let gitti = 0;
+  try { const hedef = (await telefonlar(sa)).filter(x => x.rol === "personel" && x.grup === "bahce");
+    gitti = await gonder(env, sa, hedef, { title: "❄️ Buzlanma riski · tuzlama görevi", body: kisa(`${t.sebep}. Sabah 06:30'a kadar ${N.length} nokta tuzlanacak: ${N.map(n => n.ad).join(", ")}.`, 180), tag: "buz-" + gun, onemli: true }, "personel.html#personel"); } catch (e) {}
+  return { ok: true, gun, gorev: idler.length, bildirim: gitti };
+}
+async function buzKontrol(env, sa, simdi) {
+  const s = trSaat(simdi), gun = trGun(simdi);
+  const pencere = (s >= "17:00" && s < "17:15") ? "a" : (s >= "21:00" && s < "21:15") ? "b" : null;
+  if (!pencere || !(await ilkKezMi(sa, `buz_${gun}_${pencere}`))) return null;
+  const t = await buzTahmin();
+  if (!t.risk) return { risk: false, minT: t.minT };
+  return buzGorevVer(env, sa, t, simdi, "otomatik");
+}
+async function buzBaslat(env, sa, g) {
+  const kim = await hsKim(env, sa, g); if (!kim) return { hata: g._neden || "yetki", kod: 403 };
+  const t = await buzTahmin(), simdi = Date.now();
+  if (!t.risk && !g.zorla) return { risk: false, tahmin: t };
+  if (!t.risk) { t.risk = true; t.seviye = "orta"; t.sebep = `Elle başlatıldı (tahmin: en düşük ${t.minT}°C)`; }
+  return buzGorevVer(env, sa, t, simdi, kmTemiz(g.ad || kim.ad, 40) || "elle");
+}
+
 /* ===== 🚌 5.7.0: Otobüs kapıda (İBB açık İETT servisi) =====
    GET ?otobus → Bizimevler 1 durağına gelen 146T (Yenikapı), MR54 (Halkalı), E-56 (Taksim) otobüsleri.
    İBB canlı konum servisi saatte 100 sorgu sınırlı: her hat en çok 2 dakikada bir sorulur (3 hat ≈ 90/saat),
@@ -962,6 +1026,10 @@ export default {
     if (req.method === "GET" && new URL(req.url).searchParams.has("borsa")) {
       try { return await borsaYanit(req, new URL(req.url)); } catch (e) { return new Response(JSON.stringify([{ hata: String(e.message || e) }]), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
+    if (req.method === "GET" && new URL(req.url).searchParams.has("buzlanma")) {
+      try { return new Response(JSON.stringify(await buzTahmin()), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "max-age=600", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+    }
     if (req.method === "GET" && new URL(req.url).searchParams.has("otobus")) {
       try { return new Response(JSON.stringify(await otobusYanit(env)), { headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e), hatlar: [] }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
@@ -970,7 +1038,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.8.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.9.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -991,6 +1059,12 @@ export default {
       let sa4; try { sa4 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       const ip = req.headers.get("cf-connecting-ip") || "?";
       try { const s = tur === "halisaha" ? await halisaha(env, sa4, g, ip) : await cihazAnahtar(env, sa4, g, ip); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "buzlanmaBaslat") {
+      let sa6; try { sa6 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      if (!hsSinir("buz" + (req.headers.get("cf-connecting-ip") || "?"), 3)) return new Response(JSON.stringify({ hata: "çok sık" }), { status: 429, headers: { "content-type": "application/json", ...CORS } });
+      try { const r = await buzBaslat(env, sa6, g); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "kamera" || tur === "kameraOku" || tur === "kameraAriza") {

@@ -956,7 +956,7 @@ function arizaPanel(){
   const enCok = Object.entries(blokSay).sort((a,b)=>b[1]-a[1]).slice(0,3);
   $("#panel").innerHTML = `
     <div class="card"><h2>Açık işler</h2><div class="rows isler">${acik.slice(0,8).map(a=>`<div class="row"><div><b>${esc(yerOf(a))}</b> · ${esc(a.k)}${a.kim?`<small style="display:block;color:var(--muted);font-size:12.5px">👷 ${esc(a.kim)}</small>`:""}${a.not?`<small style="display:block;color:#2b7cd3;font-size:12.5px;font-weight:600">${a.notKim==="Teknisyen"?"🔧":"💬"} ${esc(a.notKim)}: ${esc(a.not.slice(0,140))}</small>`:""}${a.foto?`<button class="fotobtn" data-foto="${esc(a.id)}">📷 Fotoğraf${a.foto>1?` (${a.foto})`:""}</button>`:""}</div><span class="pill" style="background:${cssv(a.s==="yeni"?"--bad":"--warn")}">${a.s==="yeni"?"Yeni":"İlgileniliyor"} · ${zamanYaz(a.t)}</span></div>`).join("") || `<div class="row"><b>Açık iş yok</b><em>✓</em></div>`}</div></div>
-    ${tesisKart()}${tasKart()}${otbKart()}
+    ${buzKart()}${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>Bugün</h2>
       <div class="kpis">
         <div class="kpi"><strong>${ARZ.gelen}</strong><span>${LIVE.on?"Bugün gelen":"Gelen arıza"}</span></div>
@@ -1136,6 +1136,56 @@ const HS_ONCE = {};
 /* ============ 3D canlı katman: olay kamerası (yeni arıza), taşınma kamyonları, yürüyen devriye görevlisi ============ */
 const G3C = { ariza:null, bas:Date.now() };
 const DEMO_TAS = (() => { const t = Date.now(); return [{id:"demo-tas", tur:"tasinma", blok:"D1", daire:"12", bas:t - 36e5, bit:t + 3*36e5}]; })();
+/* ❄️ Buzlanma nöbetçisi: postacı akşam tahmine bakar, risk varsa bahçe ekibine nokta nokta "Tuzla" görevi açar.
+   Kart: risk, en düşük sıcaklık, kaç nokta tuzlandı. 3D: yollar buz mavisi, tuzlandıkça normale döner. */
+const BUZ = { belge:null, gorev:[], tahmin:null, tahTs:0, yuk:false, oncekiTamam:null };
+const buzBugun = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+function buzDemo(){ const t = Date.now();
+  return { belge:{gun:buzBugun(), ts:t-3*36e5, risk:true, seviye:"orta", minT:0.8, minSaat:"06:00", kar:0.2, sebep:"Kar bekleniyor (0.2 cm), en düşük 0.8°C",
+    noktalar:[{id:"kapi1",ad:"Kapı 1 girişi",kapi:0},{id:"kapi2",ad:"Kapı 2 girişi",kapi:1},{id:"rampa",ad:"Otopark iniş rampaları"},{id:"merdiven",ad:"Blok giriş merdivenleri"},{id:"yokus",ad:"Eğimli yürüyüş yolları"}]},
+    gorev:[{buzNokta:"kapi1", durum:"yapildi", yapildiAd:"Bahçe ekibi", yapildiTs:t-40*6e4},{buzNokta:"kapi2", durum:"yapildi", yapildiAd:"Bahçe ekibi", yapildiTs:t-25*6e4},{buzNokta:"rampa", durum:"goruldu"},{buzNokta:"merdiven", durum:"yeni"},{buzNokta:"yokus", durum:"yeni"}] }; }
+function buzAktif(){ const b = BUZ.belge; return !!(b && b.risk && Date.now() - (b.ts || 0) < 20*36e5); }
+function buzNoktalar(){ const b = BUZ.belge; if (!b) return [];
+  return (b.noktalar || []).map(n => { const g = BUZ.gorev.find(x => x.buzNokta === n.id); return {...n, g, tamam: !!(g && g.durum === "yapildi")}; }); }
+function buzHarita(){ return buzAktif() ? {aktif:true, noktalar: buzNoktalar().map(n => ({ad:n.ad, kapi:n.kapi, tamam:n.tamam}))} : {aktif:false}; }
+async function buzTahminAl(){ if (Date.now() - BUZ.tahTs < 30*6e4) return; BUZ.tahTs = Date.now();
+  try { const r = await fetch(HS_SUNUCU + "/?buzlanma"); const j = await r.json(); if (!j.hata) { BUZ.tahmin = j; buzYenile(); } } catch(_){} }
+setTimeout(buzTahminAl, 4000); setInterval(buzTahminAl, 30*6e4);
+function buzYenile(){
+  const L = buzNoktalar(), tam = new Set(L.filter(n => n.tamam).map(n => n.id));
+  if (BUZ.oncekiTamam && buzAktif()) L.forEach(n => { if (n.tamam && !BUZ.oncekiTamam.has(n.id)) ticker(`✅ ${n.ad} tuzlandı${n.g && n.g.yapildiAd ? " · " + n.g.yapildiAd : ""}`); });
+  BUZ.oncekiTamam = tam;
+  const k = document.getElementById("buzKart"); if (k){ k.outerHTML = buzKart(); buzKartBagla(); } else if ((buzAktif() || (BUZ.tahmin && BUZ.tahmin.minT <= 4)) && document.getElementById("panel")) { try { if (MODE==="gece") devriyePanel(); else if (MODE==="gunduz") arizaPanel(); else if (MODE==="tesis") tesisPanel(); } catch(_){} }
+  g3Canli();
+}
+window.buzVeri = v => { BUZ.belge = v; buzYenile(); };
+window.buzGorev = L => { BUZ.gorev = L || []; buzYenile(); };
+function buzKart(){
+  if (!LIVE.on && !BUZ.belge){ const d = buzDemo(); BUZ.belge = d.belge; BUZ.gorev = d.gorev; }
+  const t = BUZ.tahmin, aktif = buzAktif();
+  if (!aktif && !(t && (t.risk || t.minT <= 4))) return "";
+  const yetki = !LIVE.on || !!window.BUZ_BASLAT;
+  if (!aktif) return `<div class="card" id="buzKart"><h2>❄️ Buzlanma nöbetçisi</h2>
+    <div class="row"><div><b>${t.risk ? "Bu gece buzlanma riski" : "Bu gece soğuk"}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(t.sebep)} · en düşük ${t.minT}°C${t.minSaat ? " (" + esc(t.minSaat) + ")" : ""}</small></div><em style="color:${t.risk ? "#7dd3fc" : "var(--muted)"}">${t.risk ? "risk var" : "risk düşük"}</em></div>
+    <p class="note">Risk varsa saat 17:00'de bahçe ekibine tuzlama görevi kendiliğinden gider.</p>
+    ${yetki ? `<button class="act" data-buzbaslat style="margin-top:8px;padding:8px 12px;font-size:13.5px;width:100%">❄️ Tuzlama görevini şimdi ver</button>` : ""}</div>`;
+  const b = BUZ.belge, L = buzNoktalar(), tam = L.filter(n => n.tamam).length, oran = L.length ? tam / L.length : 0;
+  const saat = ts => ts ? new Date(ts).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"}) : "";
+  return `<div class="card" id="buzKart" style="border-color:rgba(125,211,252,.55)"><h2>❄️ Buzlanma nöbetçisi</h2>
+    <div class="row"><div><b style="font-size:18px">${tam === L.length ? "Tüm noktalar tuzlandı" : `${L.length} noktadan ${tam} tuzlandı`}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(b.sebep || "")}${b.minSaat ? " · en soğuk " + esc(b.minSaat) : ""}</small></div><em style="color:${tam === L.length ? "var(--ok)" : "#7dd3fc"};font-weight:800">${b.seviye === "yuksek" ? "Yüksek risk" : "Risk"}</em></div>
+    <div style="height:8px;border-radius:99px;background:rgba(125,211,252,.18);margin:10px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(oran*100)}%;background:${tam === L.length ? "var(--ok)" : "#38bdf8"};border-radius:99px"></i></div>
+    <div class="rows">${L.map(n => `<div class="row"><div><b>${n.tamam ? "✅" : "❄️"} ${esc(n.ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${n.tamam ? `${esc(n.g.yapildiAd || "Bahçe ekibi")} · ${saat(n.g.yapildiTs)}` : n.g && n.g.durum === "goruldu" ? "Görev görüldü, bekleniyor" : "Bahçe ekibine görev gitti"}</small></div><em style="color:${n.tamam ? "var(--ok)" : "#7dd3fc"}">${n.tamam ? "Tuzlandı" : "Bekliyor"}</em></div>`).join("")}</div>
+    <p class="note">Görevler ${saat(b.ts)}'de ${esc(b.kim === "otomatik" ? "otomatik" : b.kim || "")} verildi · Personel "Yaptım" dedikçe haritada yeşile döner.${LIVE.on ? "" : " Demo verisi."}</p></div>`;
+}
+function buzKartBagla(){}
+document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-buzbaslat]"); if (!b || b.disabled) return;
+    if (!LIVE.on){ const d = buzDemo(); BUZ.belge = {...d.belge, ts: Date.now()}; BUZ.gorev = []; ticker("❄️ Demo · tuzlama görevi verildi"); buzYenile(); return; }
+    if (!window.BUZ_BASLAT){ ticker("Görev vermek için giriş yapın"); return; }
+    if (!confirm("Bahçe ekibine tuzlama görevleri gönderilsin mi?")) return;
+    b.disabled = true; b.textContent = "Gönderiliyor…";
+    try { const j = await window.BUZ_BASLAT(true); ticker(j.atla ? "❄️ Bu gece görev zaten verilmiş" : `❄️ ${j.gorev || 0} tuzlama görevi bahçe ekibine gitti`); }
+    catch (err) { ticker("Görev verilemedi: " + (err && err.message || err)); b.disabled = false; b.textContent = "❄️ Tuzlama görevini şimdi ver"; }
+});
 function g3Canli(){
   const f = document.getElementById("g3model"), M = f && f.contentWindow && f.contentWindow.M3h; if (!M || !M.devriye) return;
   try {
@@ -1148,6 +1198,7 @@ function g3Canli(){
       M.devriye({kisiler, iz});
     } else M.devriye(null);
     M.tasinma(LIVE.on ? TAS.kayit : DEMO_TAS);
+    if (M.buzlanma) M.buzlanma(buzHarita());
     if (M.kameralar) M.kameralar(MODE === "gece" ? kamListe().map(k => ({no:k.no, x:k.x, y:k.y, yon:k.yon, tip:k.tip, d:KAM.durum[k.no] || "bilinmiyor"})) : []);
     if (M.sarj){ if (LIVE.on) M.sarj(null); else { const d = (Date.now()/6e4) % 90, y = o => Math.round(15 + ((d + o) % 90) / 90 * 80);
       M.sarj([{durum:"sarj", kw:7.4, yuzde:y(0)}, {durum:"bos"}, {durum:"sarj", kw:11, yuzde:y(40)}, {durum:"dolu"}, {durum:"sarj", kw:48, yuzde:y(65)}]); } }
@@ -1269,6 +1320,9 @@ async function hsCanli(auth){
   window.KAM_ARIZA = async kayitlar => { const idToken = await auth.currentUser.getIdToken();
     const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"kameraAriza", idToken, kod: HS.kod || "", ad: HS.ad || (window.TEKNIK ? "Teknisyen" : ""), kayitlar})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
+  window.BUZ_BASLAT = async zorla => { const idToken = await auth.currentUser.getIdToken();
+    const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"buzlanmaBaslat", idToken, kod: HS.kod || "", ad: HS.ad || (window.TEKNIK ? "Teknisyen" : ""), zorla: !!zorla})});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
   setTimeout(kamTik, 800);
   HS.yaz = (yol, v) => yol === "istek" ? istek(v.acik ? "ac" : "kapat", {sure: v.bitis ? Math.round((v.bitis - Date.now())/36e5) : 0}).then(() => [1500,4000].forEach(ms => setTimeout(oku, ms)))
                                        : istek("program", {program: v});
@@ -1283,7 +1337,7 @@ function tesisPanel(){
   const say = r => tum.filter(id=>asDurum(id,D)===r).length;
   const ay0 = new Date(); ay0.setDate(1); ay0.setHours(0,0,0,0);
   const buAy = D.kesintiler.filter(k=>k.bas>=ay0.getTime());
-  $("#panel").innerHTML = `${hsKart()}${tesisKart()}${tasKart()}${otbKart()}
+  $("#panel").innerHTML = `${buzKart()}${hsKart()}${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>Asansörler</h2><div class="kpis">
       <div class="kpi"><strong style="color:var(--ok)">${say("--ok")}</strong><span>Çalışıyor, bakımı güncel</span></div>
       <div class="kpi"><strong style="color:var(--bad)">${new Set(D.ariza.map(k=>k.ekipman)).size}</strong><span>Arızalı</span></div>
@@ -1677,7 +1731,7 @@ function devriyePanel(){
     kpi1 = `<div class="kpi"><strong>${DEV.tur}/${DEV.turHedef}</strong><span>Tamamlanan tur</span></div>`;
     gorev = DEV.gorevli.map(g=>`<div class="row"><div><b>${g.ad}</b><small style="display:block;color:var(--muted);font-size:12.5px">${g.son?`Son: ${esc(g.son.n)}`:"Tura başladı"}</small></div><em>${g.son?saat(g.son.t):"--:--"}</em></div>`).join("");
   }
-  $("#panel").innerHTML = `${kamKart()}${tesisKart()}${tasKart()}${otbKart()}
+  $("#panel").innerHTML = `${buzKart()}${kamKart()}${tesisKart()}${tasKart()}${otbKart()}
     <div class="card"><h2>${LIVE.on?"Devriye özeti":"Bu gece"}</h2>
       <div class="kpis">
         ${kpi1}
@@ -1696,7 +1750,7 @@ function devriyePanel(){
     <div class="card"><h2>Canlı akış</h2><ul class="feed" id="feed">${feedHTML()}</ul></div>`;
   const sb = $("#sos"); if (sb) sb.onclick = sosTest;
   $("#panel").querySelectorAll("[data-tamsay]").forEach(bt => bt.onclick = () => tamSay(bt));
-  kamKartBagla();
+  kamKartBagla(); buzKartBagla();
   $("#raporBtn").onclick = raporIndir;
   $("#raporDonem").onchange = e => { RAPOR_SEC = e.target.value; };
 }
@@ -2162,6 +2216,10 @@ async function canliBaslat(){
   };
   // 📹 kamera yerleri (ayar/kameralar: teknisyen/yönetim/tesis okur, teknisyen yazar)
   window.KAM_DB = { yaz: v => fs.setDoc(fs.doc(db,"ayar","kameralar"), v) };
+  window.buzDinle = () => { if (window.buzDinleAcik) return; window.buzDinleAcik = true; let un = null, gun = "";
+    fs.onSnapshot(fs.doc(db,"ayar","buzlanma"), sn => { const v = sn.exists() ? sn.data() : null; window.buzVeri && window.buzVeri(v);
+      if (v && v.gun && v.gun !== gun){ gun = v.gun; if (un) un(); un = fs.onSnapshot(fs.query(fs.collection(db,"gorev"), fs.where("buz","==",gun)), q => window.buzGorev && window.buzGorev(q.docs.map(d => ({id:d.id, ...d.data()}))), e => console.warn("buz gorev", e && e.code)); } },
+      e => console.warn("buzlanma", e && e.code)); };
   window.kamDinle = () => { if (window.kamDinleAcik) return; window.kamDinleAcik = true; fs.onSnapshot(fs.doc(db,"ayar","kameralar"), sn => window.kamVeri && window.kamVeri(sn.exists() ? sn.data() : null), e => console.warn("kameralar", e && e.code)); };
   // Teknisyen: QR'ı okunamayan devriye noktasını elle 'okutuldu' sayar (kayıtta elle:true ve not)
   window.DEV_ELLE = async L => { for (const r of L) await fs.addDoc(fs.collection(db,"devriye"), {...r, uid: auth.currentUser.uid}); };
@@ -2213,6 +2271,7 @@ async function canliBaslat(){
     tesisSerit();
     fs.onSnapshot(fs.doc(db,"duyuru","devriye"), s => { DUYK = s.exists() ? s.data() : null; tesisSerit(); }, e => console.warn("duyuru", e && e.code));
     try { window.kamDinle && window.kamDinle(); } catch(_){}
+    try { window.buzDinle && window.buzDinle(); } catch(_){}
     fs.onSnapshot(fs.doc(db,"duyuru","konum"), s => { SITE_K = s.exists() ? s.data() : null; if (MODE==="gece") devriyePanel(); }, e => console.warn("konum", e && e.code));
     fs.onSnapshot(fs.query(fs.collection(db,"tasinma"), fs.where("bit",">=",Date.now()-2*864e5)), snap => {
       const once = new Set(TAS.kayit.map(k=>k.id)), ilk = !TAS.yuklendi; TAS.yuklendi = true;
@@ -2533,7 +2592,7 @@ async function g3Yukle(){
   G3.yukleniyor = (async () => {
     if (!window.THREE) await g3Script("lib/three-r128.min.js");
     if (!THREE.OrbitControls) await g3Script("lib/OrbitControls-r128.js");
-    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=21");
+    if (!window.g3Kur) await g3Script("lib/harita3d.js?v=22");
     await g3Kur(); G3.yuklu = true;
   })();
   try { await G3.yukleniyor; } finally { G3.yukleniyor = null; }

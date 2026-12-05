@@ -748,7 +748,22 @@ function otbKare(dt){if(!OTB.otb)return;const K=OTB.K;
  if(OTB.gel)OTB.t=Math.min(1,OTB.t+dt/9);else if(OTB.otb.visible){OTB.t+=dt/9;if(OTB.t>2){OTB.otb.visible=false;OTB.t=0}}
  if(!OTB.otb.visible)return;const e=OTB.t<=1?1-Math.pow(1-OTB.t,3):1+(OTB.t-1)*(OTB.t-1)*1.5,d=-90+e*112;
  OTB.otb.position.set(OTB.yol[0]+K.tx*d,0,-(OTB.yol[1]+K.tw*d));OTB.otb.rotation.y=Math.atan2(K.tw,K.tx)}
-window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
+
+/* ❄️ Buzlanma: yollar buz mavisine döner (tuzlandıkça normale), kapılarda ve sitenin ortasında durum etiketi */
+const BUZ={k:'',a:0,hedef:0,orj:null,renk:new THREE.Color('#9fd4ff')};
+function buzlanma(o){const k=JSON.stringify(o||null);if(k===BUZ.k)return;BUZ.k=k;
+ const L=(o&&o.aktif&&Array.isArray(o.noktalar))?o.noktalar:[],tam=L.filter(n=>n.tamam).length;
+ BUZ.hedef=o&&o.aktif?.8*(L.length?1-tam/L.length:1):0;
+ etBasla('buz_');
+ if(o&&o.aktif){
+  L.forEach((n,i)=>{if(n.kapi==null||!KAPILAR[n.kapi])return;const K=KAPILAR[n.kapi];
+   etiket('buz_'+i,`<b>${n.tamam?'✅':'❄️'} ${n.ad}</b>`,V(K.gx+K.nx*10,4,K.gw+K.nw*10),'buz'+(n.tamam?' ok':''))});
+  etiket('buz_s',`<b>❄️ Buzlanma riski · ${tam}/${L.length} tuzlandı</b>`,V(-85,34,285),'buz ust'+(L.length&&tam===L.length?' ok':''))}
+ etBitir('buz_')}
+function buzKare(dt){if(!BUZ.orj)BUZ.orj=[m.road,m.path,m.asph].map(x=>x.color.clone());
+ const y=BUZ.a+(BUZ.hedef-BUZ.a)*Math.min(1,dt*1.5);if(Math.abs(y-BUZ.a)<.0005&&BUZ.a===BUZ.hedef)return;BUZ.a=Math.abs(y-BUZ.hedef)<.001?BUZ.hedef:y;
+ [m.road,m.path,m.asph].forEach((x,i)=>x.color.copy(BUZ.orj[i]).lerp(BUZ.renk,BUZ.a))}
+window.M3h={buzlanma,ayarla:t=>{HV.manuel=t||null;havaUygula()},
  olay,tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
  sarj:L=>{const k=JSON.stringify(L||null);if(k===EV.k)return;EV.k=k;EV.L=Array.isArray(L)?L:null;evUygula()},
  sarjBak:()=>evUc(),
@@ -761,7 +776,7 @@ window.M3h={ayarla:t=>{HV.manuel=t||null;havaUygula()},
 renderer.setAnimationLoop(()=>{
  if(window.frameElement&&frameElement.offsetParent===null){clock.getDelta();return}
  const dt=Math.min(.25,clock.getDelta());
- havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);kmrKare();otbKare(dt);for(const id in SAHA)SAHA[id].kirp=0;
+ havaKare(dt);sahaKare(dt);sutunKare();devriyeKare(dt);evKare(dt);rgKare(dt);kmrKare();otbKare(dt);buzKare(dt);for(const id in SAHA)SAHA[id].kirp=0;
  if(anim){anim.t=Math.min(1,anim.t+dt/(anim.sure||1.6));const k=anim.t*anim.t*(3-2*anim.t);camera.position.lerpVectors(anim.p0,anim.p1,k);controls.target.lerpVectors(anim.t0,anim.t1,k);camera.lookAt(controls.target);if(anim.t>=1){const f=anim.son;anim=null;if(f)f()}}
  else if(mode=='tur'){tourA+=dt*.09;const r=270;camera.position.lerp(tmp.set(-85+Math.cos(tourA)*r,95+45*Math.sin(tourA*1.7),-285+Math.sin(tourA)*r),Math.min(1,dt*1.5));camera.lookAt(controls.target)}
  else if(mode=='yuru'){const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0),v=(keys.ShiftLeft?14:6)*dt;
