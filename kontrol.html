@@ -686,19 +686,20 @@ function kamSaglikHtml(){
     return `<span title="${esc(n.ad)}${n.ok ? "" : " · " + esc(n.hata)}" style="display:inline-flex;gap:5px;align-items:center;padding:3px 9px;border-radius:999px;border:1px solid ${r};font-size:12px;margin:0 5px 5px 0"><i style="width:7px;height:7px;border-radius:50%;background:${r}"></i>${esc(n.ad.split("_").slice(0,3).join(" "))}${n.ok ? ` · ${a}/${t}` : " · bağlanamadı"}</span>`; }).join("");
   const ust = sessiz
     ? `<div class="row"><b style="color:var(--bad)">Köprü sessiz</b><em style="color:var(--bad)">${nb ? dk + " dk" : "hiç"}</em></div><p class="note">Güvenlik odası bilgisayarı kapalı ya da köprü durmuş olabilir. Aşağıdaki bilgiler eski.</p>`
-    : `<div class="row"><div><b style="font-size:20px">${top} kameradan ${cal} çalışıyor</b><small style="display:block;color:var(--muted);font-size:12.5px">${NV.length} kayıt cihazı · ${dk <= 0 ? "az önce" : dk + " dk önce"} kontrol edildi</small></div><em style="color:${yok.length ? "var(--bad)" : "var(--ok)"};font-weight:800">${yok.length ? yok.length + " arızalı" : "hepsi çalışıyor"}</em></div>`;
-  const ac = KAM.acik || yok.length <= 6;
-  const liste = yok.length ? `<div class="rows" style="margin-top:6px">${(ac ? yok : yok.slice(0,6)).map(([n, c]) => `<div class="row"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]}</small></div><em style="color:var(--bad)">Çalışmıyor</em></div>`).join("")}</div>${ac ? "" : `<button class="act" data-kamhepsi style="margin-top:8px;padding:6px 12px;font-size:13px">Hepsini göster (${yok.length})</button>`}` : "";
+    : `<div class="row"><div><b style="font-size:20px">${top} kameradan ${cal} çalışıyor</b><small style="display:block;color:var(--muted);font-size:12.5px">${NV.length} kayıt cihazı · ${dk <= 0 ? "az önce" : dk + " dk önce"} kontrol edildi</small></div>${yok.length ? `<button class="act" data-kamhepsi style="flex:none;width:auto;margin:0 0 0 10px;padding:8px 14px;font-size:14px;font-weight:800;background:${KAM.acik ? "var(--bad)" : "transparent"};color:${KAM.acik ? "#fff" : "var(--bad)"};border:1.5px solid var(--bad);white-space:nowrap">${yok.length} arızalı ${KAM.acik ? "▴" : "▾"}</button>` : `<em style="color:var(--ok);font-weight:800">hepsi çalışıyor</em>`}</div>`;
+  const liste = yok.length && KAM.acik ? `<div class="rows" style="margin-top:6px;max-height:320px;overflow:auto">${yok.map(([n, c]) => `<div class="row"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]}</small></div><em style="color:var(--bad)">Çalışmıyor</em></div>`).join("")}</div>` : "";
   return `${ust}<div style="margin-top:8px">${cip}</div>${liste}`;
 }
 function kamKart(){ const L = kamListe();
   return `<div class="card" id="kamKart"><h2>📹 Kamera sağlığı</h2>${kamSaglikHtml()}
-    <h2 style="margin-top:14px;font-size:15px">Haritadaki kameralar · ${L.length}</h2><div class="rows">${L.map(k => { const [t,c] = KAM_DURUM_AD[KAM.durum[k.no]] || KAM_DURUM_AD.bilinmiyor;
+    <button class="act" data-kamharita style="margin-top:12px;padding:7px 12px;font-size:13px;width:100%;text-align:left">📍 Haritadaki kameralar · ${L.length} ${KAM.haritaAcik ? "▴" : "▾"}</button>${!KAM.haritaAcik ? "" : `<div class="rows" style="margin-top:6px">${L.map(k => { const [t,c] = KAM_DURUM_AD[KAM.durum[k.no]] || KAM_DURUM_AD.bilinmiyor;
     return `<div class="row" data-kamgit="${k.no}" style="cursor:pointer"><div><b>📹 ${k.no} · ${esc(k.ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${k.tip==="park"?"Yalnız çalışıyor mu takibi":k.tip==="izle"?"Takip · alarm yok":"Çevre · dışarıdan giriş"}</small></div><em style="color:${c}">${t}</em></div>`; }).join("")}</div>
-    <p class="note">Satıra dokununca haritada gösterilir; yerini "Yerleri düzenle" ile taşıyın.${LIVE.on ? "" : " Demo verisi."}</p></div>`; }
+    <p class="note">Satıra dokununca haritada gösterilir; yerini "Yerleri düzenle" ile taşıyın.</p>`}${LIVE.on ? "" : `<p class="note">Demo verisi.</p>`}</div>`; }
 function kamKartBagla(){ const p = document.getElementById("kamKart"); if (!p) return;
   p.querySelectorAll("[data-kamgit]").forEach(r => r.onclick = () => kamGoster(+r.dataset.kamgit));
-  const h = p.querySelector("[data-kamhepsi]"); if (h) h.onclick = () => { KAM.acik = true; p.outerHTML = kamKart(); kamKartBagla(); }; }
+  const yen = () => { const q = document.getElementById("kamKart"); if (q){ q.outerHTML = kamKart(); kamKartBagla(); } };
+  const h = p.querySelector("[data-kamhepsi]"); if (h) h.onclick = () => { KAM.acik = !KAM.acik; yen(); };
+  const m = p.querySelector("[data-kamharita]"); if (m) m.onclick = () => { KAM.haritaAcik = !KAM.haritaAcik; yen(); }; }
 function kamGoster(no){ const k = kamListe().find(x => x.no === no); if (!k) return;
   ripple(k.x, k.y, "#38bdf8"); setTimeout(() => ripple(k.x, k.y, "#38bdf8"), 350); setTimeout(() => ripple(k.x, k.y, "#38bdf8"), 700);
   const g = L.kam && L.kam.querySelector(`[data-no="${no}"]`); if (g){ L.kam.appendChild(g); }
