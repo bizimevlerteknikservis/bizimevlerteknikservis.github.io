@@ -802,6 +802,35 @@ async function cihazAnahtar(env, sa, g, ip) {
 }
 
 
+/* ===== 📹 5.8.0: Kamera sağlığı (güvenlik odası bilgisayarındaki köprü → RTDB "kamera/") =====
+   Köprü (araclar/kamera-kopru) 5 dakikada bir kayıt cihazlarına (NVR) sorar, sonucu buraya gönderir.
+   POST {tur:"kamera", anahtar, nabiz?, nvr?:[{ad, ok, hata, k:[[kanal, ad, 1|0], ...]}]}  · anahtar = gizli değişken CIHAZ_KAMERA
+   POST {tur:"kameraOku", idToken, kod}  · yalnız amir / müdür / yönetim / teknik (saha ışıklarıyla aynı yetki)
+   Değişiklik yoksa köprü yalnız "nabız" yollar; tam liste değişince ya da saatte bir yazılır. Firestore'a dokunmaz. */
+const KAM_BELLEK = { durum: null, nabiz: null, ts: 0 };
+const kmTemiz = (x, n) => String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
+async function kameraYaz(env, sa, g, ip) {
+  if (!hsSinir("kamera" + ip, 6)) return { hata: "çok sık", kod: 429 };
+  if (!env.CIHAZ_KAMERA || !(await esitMi(g.anahtar || "", env.CIHAZ_KAMERA))) return { hata: "anahtar", kod: 401 };
+  const simdi = Date.now(), nabiz = { ts: simdi, surum: kmTemiz(g.surum, 12), sure: Math.max(0, Math.min(600, +g.sure || 0)) };
+  if (Array.isArray(g.nvr)) {
+    const nvr = g.nvr.slice(0, 12).map(n => ({ ad: kmTemiz(n.ad, 40), ok: n.ok === true, hata: kmTemiz(n.hata, 120),
+      k: (Array.isArray(n.k) ? n.k : []).slice(0, 128).map(c => [Math.max(0, Math.min(999, parseInt(c[0]) || 0)), kmTemiz(c[1], 48), c[2] ? 1 : 0]) }));
+    const durum = { ts: simdi, nvr };
+    await rt(env, sa, "PUT", "kamera/durum", durum); KAM_BELLEK.durum = durum;
+  }
+  await rt(env, sa, "PUT", "kamera/nabiz", nabiz); KAM_BELLEK.nabiz = nabiz; KAM_BELLEK.ts = simdi;
+  return { ok: true };
+}
+async function kameraOku(env, sa, g) {
+  const kim = await hsKim(env, sa, g); if (!kim) return { hata: g._neden || "yetki", kod: 403 };
+  if (!KAM_BELLEK.ts || Date.now() - KAM_BELLEK.ts > 60e3) {
+    const [d, n] = await Promise.all([rt(env, sa, "GET", "kamera/durum").catch(() => null), rt(env, sa, "GET", "kamera/nabiz").catch(() => null)]);
+    KAM_BELLEK.durum = d; KAM_BELLEK.nabiz = n; KAM_BELLEK.ts = Date.now();
+  }
+  return { durum: KAM_BELLEK.durum, nabiz: KAM_BELLEK.nabiz, simdi: Date.now() };
+}
+
 /* ===== 🚌 5.7.0: Otobüs kapıda (İBB açık İETT servisi) =====
    GET ?otobus → Bizimevler 1 durağına gelen 146T (Yenikapı), MR54 (Halkalı), E-56 (Taksim) otobüsleri.
    İBB canlı konum servisi saatte 100 sorgu sınırlı: her hat en çok 2 dakikada bir sorulur (3 hat ≈ 90/saat),
@@ -901,7 +930,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.7.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.8.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -922,6 +951,12 @@ export default {
       let sa4; try { sa4 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       const ip = req.headers.get("cf-connecting-ip") || "?";
       try { const s = tur === "halisaha" ? await halisaha(env, sa4, g, ip) : await cihazAnahtar(env, sa4, g, ip); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "kamera" || tur === "kameraOku") {
+      let sa5; try { sa5 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      const ip = req.headers.get("cf-connecting-ip") || "?";
+      try { const s = tur === "kamera" ? await kameraYaz(env, sa5, g, ip) : await kameraOku(env, sa5, g); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "tg" || tur === "tgFoto") {
