@@ -809,13 +809,21 @@ async function cihazAnahtar(env, sa, g, ip) {
    Değişiklik yoksa köprü yalnız "nabız" yollar; tam liste değişince ya da saatte bir yazılır. Firestore'a dokunmaz. */
 const KAM_BELLEK = { durum: null, nabiz: null, ts: 0 };
 const kmTemiz = (x, n) => String(x == null ? "" : x).replace(/[\u0000-\u001f<>]/g, "").trim().slice(0, n);
+// Windows PowerShell 5.1 diziyi bazen {"value":[...],"Count":3} diye yollar; {n,a,o} biçimi de kabul edilir
+function kmKanal(c) {
+  if (c && !Array.isArray(c) && Array.isArray(c.value)) c = c.value;
+  if (c && !Array.isArray(c) && typeof c === "object") c = [c.n, c.a, c.o];
+  if (!Array.isArray(c)) return null;
+  const no = parseInt(c[0]); if (!(no > 0)) return null;
+  return [Math.min(999, no), kmTemiz(c[1], 48), c[2] === true || c[2] === 1 || c[2] === "1" ? 1 : 0];
+}
 async function kameraYaz(env, sa, g, ip) {
   if (!hsSinir("kamera" + ip, 6)) return { hata: "çok sık", kod: 429 };
   if (!env.CIHAZ_KAMERA || !(await esitMi(g.anahtar || "", env.CIHAZ_KAMERA))) return { hata: "anahtar", kod: 401 };
   const simdi = Date.now(), nabiz = { ts: simdi, surum: kmTemiz(g.surum, 12), sure: Math.max(0, Math.min(600, +g.sure || 0)) };
   if (Array.isArray(g.nvr)) {
     const nvr = g.nvr.slice(0, 12).map(n => ({ ad: kmTemiz(n.ad, 40), ok: n.ok === true, hata: kmTemiz(n.hata, 120),
-      k: (Array.isArray(n.k) ? n.k : []).slice(0, 128).map(c => [Math.max(0, Math.min(999, parseInt(c[0]) || 0)), kmTemiz(c[1], 48), c[2] ? 1 : 0]) }));
+      k: (Array.isArray(n.k) ? n.k : []).slice(0, 128).map(kmKanal).filter(Boolean) }));
     const durum = { ts: simdi, nvr };
     await rt(env, sa, "PUT", "kamera/durum", durum); KAM_BELLEK.durum = durum;
   }
@@ -930,7 +938,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.8.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.8.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
