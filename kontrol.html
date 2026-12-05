@@ -692,8 +692,6 @@ function kamSaglikHtml(){
   const liste = toplu + (yok.length && KAM.acik ? `<div class="rows" style="margin-top:6px;max-height:320px;overflow:auto">${yok.map(([n, c]) => `<div class="row"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]} · <span style="color:var(--bad)">çalışmıyor</span></small></div>${kamBildirildi(n, c[0]) ? `<em style="color:var(--ok);white-space:nowrap">✓ Bildirildi</em>` : `<button class="act" data-kamariza="${esc(n)}|${c[0]}" style="flex:none;width:auto;padding:6px 10px;font-size:12.5px;white-space:nowrap">🔧 Arızaya bildir</button>`}</div>`).join("")}</div>` : "");
   return `${ust}<div style="margin-top:8px">${cip}</div>${liste}`;
 }
-// Arıza bölümü yalnız src:"personel" kayıtlarını gösterir: teknisyen (kural izin verir) ve kodlu amir "personel" yazar
-const kamKaynak = () => HS.kod ? {src:"personel", kod: HS.kod} : window.TEKNIK ? {src:"personel"} : {src:"kontrol"};
 const kamIz = (n, no) => `[kam:${n}:${no}]`;
 KAM.bildirilen = (() => { try { return JSON.parse(localStorage.getItem("bz1-kam-bildirim")) || {}; } catch(_){ return {}; } })();
 function kamBildirildi(n, no){ const iz = kamIz(n, no), on = `[kam:${n}:`;
@@ -706,11 +704,8 @@ async function kamArizaBildir(n, no, btn){
   if (!LIVE.on){ KAM.bildirilen[iz] = Date.now(); ticker(`🔧 Demo · ${ad} arızaya bildirildi`); kamSaglikUygula(); return; }
   if (!window.KAM_ARIZA){ ticker("Arıza bildirmek için giriş yapın"); return; }
   btn.disabled = true; btn.textContent = "Gönderiliyor…";
-  const o = {...kamKaynak(), rol:"Kontrol Merkezi", cat:"p_diger", issues:["Kamera arızası"],
-    desc: `📹 Kamera çalışmıyor: ${ad} · ${n.replace(/_/g," ")} kayıt cihazı, kanal ${no} ${iz}`.slice(0, 480),
-    name: String(HS.ad || (window.TEKNIK ? "Teknisyen" : "Kontrol Merkezi")).slice(0, 60),
-    block: bm ? bm[1] : "", kat:"", alan: bm ? "" : "Kamera", flat:""};
-  try { await window.KAM_ARIZA(o); KAM.bildirilen[iz] = Date.now(); try { localStorage.setItem("bz1-kam-bildirim", JSON.stringify(KAM.bildirilen)); } catch(_){}
+  const o = {desc: `📹 Kamera çalışmıyor: ${ad} · ${n.replace(/_/g," ")} kayıt cihazı, kanal ${no} ${iz}`.slice(0, 480), block: bm ? bm[1] : ""};
+  try { await window.KAM_ARIZA([o]); KAM.bildirilen[iz] = Date.now(); try { localStorage.setItem("bz1-kam-bildirim", JSON.stringify(KAM.bildirilen)); } catch(_){}
     ticker(`🔧 ${ad} arızaya bildirildi`); }
   catch (e) { ticker(`Arıza bildirilemedi: ${e && (e.code || e.message) || e}`); }
   kamSaglikUygula();
@@ -722,18 +717,17 @@ async function kamTopluBildir(btn){
   if (!gruplar.length){ ticker("Bildirilmemiş arızalı kamera yok"); return; }
   const say = gruplar.reduce((t, g) => t + g[1].length, 0);
   if (!confirm(`${say} arızalı kamera, ${gruplar.length} arıza kaydı olarak bildirilecek. Devam edilsin mi?`)) return;
-  btn.disabled = true; btn.textContent = "Gönderiliyor…"; let ok = 0;
+  btn.disabled = true; btn.textContent = "Gönderiliyor…"; let ok = 0; const kayit = [], kim = [];
   for (const [n, L] of gruplar){
     const iz = `[kam:${n}:${L.map(c => c[0]).join(",")}]`, bas = `📹 Çalışmayan kameralar (${n.replace(/_/g," ")}, ${L.length} adet): `;
     let liste = L.map(c => `${kamAdSade(c[1]) || "Kanal " + c[0]} (k${c[0]})`).join(", ");
     const yer = 490 - bas.length - iz.length - 2; if (liste.length > yer) liste = liste.slice(0, yer - 1) + "…";
     const bl = [...new Set(L.map(c => (/^([A-D]\d{1,2})\b/.exec(kamAdSade(c[1])) || [])[1] || ""))], blok = bl.length === 1 ? bl[0] : "";
-    const o = {...kamKaynak(), rol:"Kontrol Merkezi", cat:"p_diger", issues:["Kamera arızası"],
-      desc: `${bas}${liste} ${iz}`, name: String(HS.ad || (window.TEKNIK ? "Teknisyen" : "Kontrol Merkezi")).slice(0, 60), block: blok, kat:"", alan: blok ? "" : "Kamera", flat:""};
-    try { if (LIVE.on){ if (!window.KAM_ARIZA) throw new Error("giriş yok"); await window.KAM_ARIZA(o); }
-      L.forEach(c => KAM.bildirilen[kamIz(n, c[0])] = Date.now()); ok++; }
-    catch (e) { ticker(`Arıza bildirilemedi: ${e && (e.code || e.message) || e}`); }
+    kayit.push({desc: `${bas}${liste} ${iz}`, block: blok}); kim.push([n, L]);
   }
+  try { if (LIVE.on){ if (!window.KAM_ARIZA) throw new Error("giriş yok"); await window.KAM_ARIZA(kayit); }
+    kim.forEach(([n, L]) => L.forEach(c => KAM.bildirilen[kamIz(n, c[0])] = Date.now())); ok = kayit.length; }
+  catch (e) { ticker(`Arıza bildirilemedi: ${e && (e.code || e.message) || e}`); }
   try { localStorage.setItem("bz1-kam-bildirim", JSON.stringify(KAM.bildirilen)); } catch(_){}
   if (ok) ticker(`🔧 ${say} kamera, ${ok} arıza kaydıyla bildirildi${LIVE.on ? "" : " (demo)"}`);
   kamSaglikUygula();
@@ -1270,6 +1264,10 @@ async function hsCanli(auth){
   };
   window.KAM_ISTEK = async () => { const idToken = await auth.currentUser.getIdToken();
     const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"kameraOku", idToken, kod: HS.kod || ""})});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
+  // 📹 Arızalı kamerayı arıza listesine yaz: postacı yetkiyi doğrular, kaydı açar, teknisyene bildirim yollar
+  window.KAM_ARIZA = async kayitlar => { const idToken = await auth.currentUser.getIdToken();
+    const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"kameraAriza", idToken, kod: HS.kod || "", ad: HS.ad || (window.TEKNIK ? "Teknisyen" : ""), kayitlar})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
   setTimeout(kamTik, 800);
   HS.yaz = (yol, v) => yol === "istek" ? istek(v.acik ? "ac" : "kapat", {sure: v.bitis ? Math.round((v.bitis - Date.now())/36e5) : 0}).then(() => [1500,4000].forEach(ms => setTimeout(oku, ms)))
@@ -2165,18 +2163,6 @@ async function canliBaslat(){
   // 📹 kamera yerleri (ayar/kameralar: teknisyen/yönetim/tesis okur, teknisyen yazar)
   window.KAM_DB = { yaz: v => fs.setDoc(fs.doc(db,"ayar","kameralar"), v) };
   window.kamDinle = () => { if (window.kamDinleAcik) return; window.kamDinleAcik = true; fs.onSnapshot(fs.doc(db,"ayar","kameralar"), sn => window.kamVeri && window.kamVeri(sn.exists() ? sn.data() : null), e => console.warn("kameralar", e && e.code)); };
-  // 📹 Arızalı kamerayı arıza listesine bildir (Teknik servise düşer, postacı bildirim yollar)
-  window.KAM_ARIZA = async o => {
-    const ref = fs.doc(fs.collection(db,"appointments"));
-    const rec = {...o, uid: auth.currentUser.uid, status:"bekliyor", note:"", createdAt: Date.now(), phone:"", fotoSayi:0};
-    await fs.setDoc(ref, rec);
-    try { fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"ariza", id: ref.id}), keepalive:true}).catch(()=>{}); } catch(_){}
-    return ref.id;
-  };
-  // İlk sürümde teknisyenin bildirdiği kamera arızaları src:"kontrol" yazılmıştı: Arıza bölümünde görünsün diye düzelt
-  window.KAM_DUZELT = async () => { if (!window.TEKNIK || window.KAM_DUZELTILDI) return; window.KAM_DUZELTILDI = true;
-    try { const q = await fs.getDocs(fs.query(fs.collection(db,"appointments"), fs.where("src","==","kontrol")));
-      for (const d of q.docs) if ((d.data().issues||[]).includes("Kamera arızası")) await fs.updateDoc(d.ref, {src:"personel"}); } catch(e){ console.warn("kamera düzelt", e && e.code); } };
   // Teknisyen: QR'ı okunamayan devriye noktasını elle 'okutuldu' sayar (kayıtta elle:true ve not)
   window.DEV_ELLE = async L => { for (const r of L) await fs.addDoc(fs.collection(db,"devriye"), {...r, uid: auth.currentUser.uid}); };
   const izinli = e => (window.FB_TEKNISYEN||[]).map(x=>x.toLowerCase()).includes((e||"").toLowerCase());
@@ -2190,7 +2176,6 @@ async function canliBaslat(){
   au.onAuthStateChanged(auth, async u => {
     if (unsub){ unsub(); unsub = null; } if (unsubD){ unsubD(); unsubD = null; }
     window.TEKNIK = !!(u && !u.isAnonymous && izinli(u.email));
-    if (window.TEKNIK) setTimeout(() => window.KAM_DUZELT && window.KAM_DUZELT(), 3000);
     // Personel (temizlik, bahçe, güvenlik): bu telefonda personel kodu kayıtlıysa sadece Arıza ekranı açılır (kodla anonim giriş)
     const pkod = (() => { try { return JSON.parse(localStorage.getItem("bz1-kod-personel") || localStorage.getItem("bz1-kod-guvenlik") || localStorage.getItem("bz1-gorevli") || "null"); } catch(e){ return null; } })();
     if ((!u || u.isAnonymous) && pkod && pkod.ad){
