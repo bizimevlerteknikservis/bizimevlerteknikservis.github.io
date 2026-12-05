@@ -405,6 +405,9 @@ html.tvb .tvakis{height:74px;bottom:14px}html.tvb .tvakis .serit{font-size:29px;
 html.tvb .tvakis .son{font-size:19px}html.tvb .tvakis .sesac{font-size:18px}html.tvb .app{padding-bottom:104px}html.tvb .tvbar{bottom:92px}
 html.tvb .mapwrap svg.map,html.tvb .mapwrap .map3d{max-height:calc(100vh - 345px)}html.tvb .legend{font-size:15px}html.tvb .maphead b{font-size:1.15em}
 html.tvb.harita-tam:has(#tvAkis) .mapwrap{height:calc(100dvh - 98px)}
+/* tam ekranda harita kalan bütün yüksekliği doldurur (tvb'nin küçük ekran sınırı burada geçmez), masaüstü yan menüsü gizlenir */
+html.harita-tam .mapwrap svg.map,html.harita-tam .mapwrap .map3d,html.tvb.harita-tam .mapwrap svg.map,html.tvb.harita-tam .mapwrap .map3d{max-height:none}
+html.harita-tam .yan-menu{display:none!important}html.harita-tam.masa-kabuk body{padding-left:0}
 .tvbar{position:fixed;left:0;right:0;bottom:0;height:5px;z-index:30;background:rgba(127,127,127,.18)}
 .tvbar i{display:block;height:100%;width:0;background:var(--accent)}
 .tvbar span{position:absolute;right:14px;bottom:9px;font:700 13px var(--display);color:var(--muted);background:var(--panel);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
