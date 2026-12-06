@@ -950,8 +950,12 @@ body.yon-masa:not(.gunduz) .cz-b{background:rgba(22,163,74,.14);color:#bbf7d0}
 .ses-cip span.yok{background:#fff3e0;border-color:#e8952b;color:#7a4200}
 
 /* 💬 Yazışma: arıza ve malzeme talebinin altında */
-.yzs-btn{display:inline-flex;align-items:center;gap:6px;font-weight:700}
-.yzs-btn i{font-style:normal;font-size:11px;font-weight:800;background:#d92d20;color:#fff;border-radius:999px;padding:2px 7px}
+.yzs-btn.yzs-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:800;background:linear-gradient(140deg,#2b7cd3,#3b9be0);color:#fff;border:1px solid #2b7cd3;box-shadow:0 6px 16px rgba(43,124,211,.32)}
+.yzs-btn.yzs-btn:hover{background:linear-gradient(140deg,#2470c2,#2f8fd6);color:#fff}
+.yzs-btn i{font-style:normal;font-size:11px;font-weight:800;background:#fff;color:#d92d20;border-radius:999px;padding:2px 7px}
+.yzs-btn.yzs-btn.yeni{background:linear-gradient(140deg,#e8590c,#f08c00);border-color:#e8590c;box-shadow:0 0 0 0 rgba(232,89,12,.55);animation:yzsNabiz 1.8s ease-out infinite}
+@keyframes yzsNabiz{0%{box-shadow:0 0 0 0 rgba(232,89,12,.55)}70%{box-shadow:0 0 0 12px rgba(232,89,12,0)}100%{box-shadow:0 0 0 0 rgba(232,89,12,0)}}
+@media (prefers-reduced-motion:reduce){.yzs-btn.yzs-btn.yeni{animation:none}}
 .yzs-on{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#eef5fd;border:1px solid #cfe0f3;color:#14283b;font-size:14px}
 .yzs-kat{position:fixed;inset:0;z-index:4000;background:rgba(10,20,35,.45);display:flex;align-items:flex-end;justify-content:center}
 .yzs{width:100%;max-width:560px;height:min(92dvh,860px);background:#eef4fa;color:#14283b;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 40px rgba(0,0,0,.25);font-family:var(--body)}
@@ -7546,7 +7550,7 @@ function yzsYeni(a){ const son = (a.mesajlar || []).slice(-1)[0]; return !!(son 
 function yzsBtn(a, cls){
   if (!a || a.status === "iptal" || a.sample || !(yzsEkip() || yzsSahip(a))) return "";
   const n = (a.mesajlar || []).length, yeni = yzsYeni(a);
-  return `<button class="${cls || "pill-btn"} yzs-btn" data-act="yzsAc" data-id="${a.id}">💬 Yazışma${n ? " · " + n : ""}${yeni ? "<i>yeni</i>" : ""}</button>`;
+  return `<button class="${cls || "pill-btn"} yzs-btn${yeni ? " yeni" : ""}" data-act="yzsAc" data-id="${a.id}">💬 Yazışma${n ? " · " + n : ""}${yeni ? "<i>yeni</i>" : ""}</button>`;
 }
 function yzsOnizle(a){ const son = (a.mesajlar || []).slice(-1)[0]; if (!son) return "";
   return `<p class="yzs-on" data-act="yzsAc" data-id="${a.id}" style="cursor:pointer">💬 <span><b>${esc(son.a)}:</b> ${esc(String(son.m || "").slice(0, 120))}</span></p>`; }
