@@ -197,6 +197,22 @@ textarea.inp{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monosp
 .ob-k .m{font-size:13px;color:var(--muted)}.ob-k .uy{margin-top:6px;font-size:12.5px;font-weight:700;color:var(--warn)}
 .ob-k .bt{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 @media (max-width:520px){.ob-k{grid-template-columns:72px 1fr}.ob-k .dk{width:72px;height:92px}}
+.pj-bas{display:flex;gap:18px;align-items:flex-end;flex-wrap:wrap;justify-content:space-between}
+.pj-ayar{display:grid;grid-template-columns:repeat(4,minmax(110px,1fr));gap:10px}
+.pj-ayar label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:700;color:var(--muted)}.pj-ayar .inp,.pj-ayar .sel{color:var(--ink)}
+@media (max-width:700px){.pj-ayar{grid-template-columns:repeat(2,minmax(0,1fr));width:100%}}
+.pj-t td{padding:6px 8px}.pj-t .inp{width:100%;padding:7px 10px}.pj-t .pj-tut{width:110px;text-align:right;font-variant-numeric:tabular-nums}
+.pj-t small{display:block;font-size:11.5px;font-weight:700;margin-top:2px}.pj-t tr.pj-top td{border-top:2px solid var(--line)}
+.pj-dag{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pj-dag button{border:1.5px solid var(--line);background:var(--panel2);border-radius:14px;padding:10px 12px;text-align:left;cursor:pointer;display:grid;gap:2px}
+.pj-dag button b{font-size:14px}.pj-dag button span{font-size:12px;color:var(--muted)}
+.pj-dag button[aria-pressed="true"]{border-color:var(--accent);background:var(--accbg);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.pj-dag button:disabled{opacity:.6;cursor:default}
+.pj-onay{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:14px;border-radius:14px;background:var(--okbg);border:1px solid color-mix(in srgb,var(--ok) 35%,var(--line));margin-top:6px}
+.pj-onay div{flex:1;min-width:220px}.pj-onay b{display:block}.pj-onay span{font-size:13px;color:var(--muted)}
+@media print{ .yazdir .pj-teb{page-break-inside:avoid;break-inside:avoid;border:1px solid #999;padding:12px 14px;margin:0 0 10mm;font-size:11.5px}
+  .yazdir .pj-teb h1{font-size:15px}.yazdir .pj-teb{height:128mm;box-sizing:border-box;overflow:hidden}
+  .yazdir .pj-imza td{width:50%;height:60px;vertical-align:top;border:1px solid #bbb}.yazdir .pj-liste td,.yazdir .pj-liste th{padding:2px 6px;font-size:11px} }
 /* ---------- Genel kurul sunumu ---------- */
 .sunum{position:fixed;inset:0;z-index:100;background:#050b16;color:#eaf2ff;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif}
 .sn-sahne{flex:1;display:grid;place-items:center;padding:2vmin;min-height:0}
@@ -246,9 +262,10 @@ textarea.inp{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monosp
   body.sn-baski .yazdir{display:block}
   body.sn-baski .sunum{display:none!important}
   .sn-yaz{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .sn-sayfa{page-break-after:always;break-after:page;width:100%}
+  .sn-sayfa{page-break-after:always;break-after:page;width:100%;page:sunum}
+  @page sunum{size:A4 landscape;margin:8mm}
   .sn-sayfa .sn-slayt{width:100%;border-radius:0;box-shadow:none}
-  @page{size:A4 landscape;margin:8mm}
+
 }
 .gizle-mob{}
 @media (max-width:640px){.gizle-mob{display:none}.card{padding:14px}.kpi b{font-size:24px}.brand h1{font-size:19px}}
@@ -377,7 +394,7 @@ function aylikGelirGider(n=6){
 }
 
 /* ================= sekmeler ================= */
-const SEKME = [["kasa","📊 Özet"],["daire","🏠 Daireler"],["banka","🏦 Banka"],["gider","🧾 Giderler"],["rapor","📄 Raporlar"],["ayar","⚙️ Ayarlar"]];
+const SEKME = [["kasa","📊 Özet"],["daire","🏠 Daireler"],["banka","🏦 Banka"],["gider","🧾 Giderler"],["rapor","📄 Raporlar"],["proje","📑 İşletme Projesi"],["ayar","⚙️ Ayarlar"]];
 let AKTIF = "kasa";
 function sekmeler(){ $("#tabs").innerHTML = SEKME.map(([k,ad])=>`<button role="tab" aria-selected="${k===AKTIF}" data-tab="${k}">${ad}</button>`).join(""); }
 function git(k){ AKTIF = k; sekmeler(); ciz(); scrollTo({top:0}); try { history.replaceState(null,"","#"+k); } catch(e){} }
@@ -385,7 +402,7 @@ $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) git
 let cizT = 0;
 function ciz(){ if (!$("#modal").hidden && MODAL_YENILE){ MODAL_YENILE(); }
   if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $("#main").contains(document.activeElement) && AKTIF!=="kasa") return;   // yazarken sayfayı yenileme
-  ({kasa:vKasa, daire:vDaire, banka:vBanka, gider:vGider, rapor:vRapor, ayar:vAyar})[AKTIF](); }
+  ({kasa:vKasa, daire:vDaire, banka:vBanka, gider:vGider, rapor:vRapor, proje:vProje, ayar:vAyar})[AKTIF](); }
 const cizGec = () => { clearTimeout(cizT); cizT = setTimeout(ciz, 60); };
 
 /* ---------- ÖZET (kasa paneli) ----------
@@ -636,6 +653,180 @@ function hesapIptal(id){
   $("#xiForm").onsubmit = async e => { e.preventDefault(); try { await DB.hesapGuncelle(id, {iptal:true, iptalNot:$("#xiNot").value.trim(), iptalTs:NOW(), iptalBy:ST.kim}); toast("Kayıt iptal edildi"); hareketlerModal(); } catch(err){ hata(err); } };
 }
 
+/* ---------- YENİ DÖNEM İŞLETME PROJESİ (KMK md. 37) ----------
+   Gider kalemleri geçen dönemin gerçek giderinden + fiyat artışıyla doldurulur, elle düzenlenir.
+   Aylık ihtiyaç = giderler × (1 + yedek akçe) − aidat dışı gelirler; dairelere seçilen esasa göre dağıtılır.
+   Kayıt: muhasebe/ayar.proje · Onaylanınca daire.aidatYeni + proje.yururluk (o aydan itibaren aidat yeni tutarla oluşturulur). */
+const PJ_DAGIT = {aidat:["Mevcut aidat oranında","Daireler arasındaki bugünkü fark korunur"], esit:["Eşit","Her daire aynı tutarı öder"], m2:["Metrekareye göre","Daire kartındaki m² oranında"], arsa:["Arsa payına göre","KMK md. 20'deki yasal esas (yönetim planı aksini söylemiyorsa)"]};
+const pjVarsayilan = () => { const d = new Date(), y = d.getMonth() >= 6 ? d.getFullYear() + 1 : d.getFullYear() + (d.getMonth() >= 9 ? 1 : 0);
+  return {bas:`${y}-01`, ay:12, artis:30, yedek:5, yuvarla:10, dagitim:"aidat", kalem:[], gelir:[], durum:"taslak", not:""}; };
+let PJ = null, PJ_KAYIT = 0;
+function pj(){ if (PJ) return PJ; const v = JSON.parse(JSON.stringify({...pjVarsayilan(), ...(ST.ayar.proje || {})})); if (ST.yuklendi.a || !window.FB_CONFIG) PJ = v; return v; }
+function pjKaydet(hemen){ clearTimeout(PJ_KAYIT); const f = async () => { try { await DB.ayarYaz({proje: JSON.parse(JSON.stringify(PJ))}); } catch(err){ hata(err); } }; if (hemen) return f(); PJ_KAYIT = setTimeout(f, 900); }
+const pjAyAd = (k, n = 0) => { const [y, m] = k.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return `${AY[d.getMonth()]} ${d.getFullYear()}`; };
+const pjAyKey = (k, n) => { const [y, m] = k.split("-").map(Number), d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+/* geçen dönem: son 12 ay (devir tarihinden sonrası) kategori başına aylık ortalama */
+function pjGecmis(){
+  const son = new Date(); son.setDate(1); son.setHours(0,0,0,0);
+  const b = son.getTime(), a0 = new Date(son.getFullYear(), son.getMonth() - 12, 1).getTime(), a = Math.max(a0, ST.ayar.devirT ? new Date(new Date(ST.ayar.devirT).getFullYear(), new Date(ST.ayar.devirT).getMonth() + 1, 1).getTime() : a0);
+  const ay = Math.max(1, Math.round((b - a) / (30.44 * GUN)));
+  const kat = {}; ST.gider.filter(g => !g.iptal && g.t >= a && g.t < b).forEach(g => kat[g.kat] = (kat[g.kat] || 0) + g.tutar);
+  const gel = {}; (ST.hesapH || []).filter(x => !x.iptal && x.tip === "gelir" && x.t >= a && x.t < b).forEach(x => gel[x.kat] = (gel[x.kat] || 0) + x.tutar);
+  return {a, b, ay, kat: Object.fromEntries(Object.entries(kat).map(([k, v]) => [k, v / ay])), gel: Object.fromEntries(Object.entries(gel).map(([k, v]) => [k, v / ay]))};
+}
+function pjDoldur(){
+  const P = pj(), G = pjGecmis(), f = 1 + (P.artis || 0) / 100, bt = ST.ayar.butce || {};
+  const katlar = Object.keys(GKAT).filter(k => G.kat[k] || bt[k]);
+  P.kalem = katlar.map(k => ({id:yeniId(), kat:k, ad:GKAT[k].ad, aylik: Math.round(((G.kat[k] || bt[k] || 0) * f) / 10) * 10}));
+  P.gelir = Object.entries(G.gel).map(([k, v]) => ({id:yeniId(), ad:(GELKAT[k] || GELKAT.diger).ad, aylik: Math.round(v / 10) * 10}));
+  pjKaydet(); vProje(); toast(`✓ Son ${G.ay} ayın gerçek giderleri %${P.artis} artışla dolduruldu`);
+}
+function pjHesap(){
+  const P = pj(), gider = P.kalem.reduce((s, k) => s + (Number(k.aylik) || 0), 0), yedek = gider * (P.yedek || 0) / 100, gelir = P.gelir.reduce((s, k) => s + (Number(k.aylik) || 0), 0);
+  const ihtiyac = Math.max(0, gider + yedek - gelir), D = [...ST.daire].sort(sirala), y = Math.max(1, Number(P.yuvarla) || 1);
+  const alan = {aidat:"aidat", m2:"m2", arsa:"arsa"}[P.dagitim];
+  const dolu = alan ? D.filter(d => Number(d[alan]) > 0) : D, ort = dolu.length ? dolu.reduce((s, d) => s + Number(d[alan] || 1), 0) / dolu.length : 1;
+  const eksik = alan ? D.length - dolu.length : 0;
+  const w = D.map(d => alan ? (Number(d[alan]) > 0 ? Number(d[alan]) : ort) : 1), W = w.reduce((s, x) => s + x, 0) || 1;
+  const L = D.map((d, i) => { const pay = w[i] / W, ham = ihtiyac * pay, yeni = Math.ceil(ham / y) * y; return {d, pay, ham, yeni, eski: d.aidat || 0}; });
+  const top = L.reduce((s, x) => s + x.yeni, 0), eskiTop = L.reduce((s, x) => s + x.eski, 0);
+  return {gider, yedek, gelir, ihtiyac, L, top, eskiTop, eksik, alan, yillik: top * (P.ay || 12), ort: L.length ? top / L.length : 0};
+}
+function vProje(){
+  const P = pj(), H = pjHesap(), G = pjGecmis(), bt = ST.ayar.butce || {};
+  if (!ST.daire.length){ $("#main").innerHTML = `<div class="card bos"><b>Önce daireleri yükleyin</b>İşletme projesi dairelere dağıtılarak hazırlanır.<br><br><button class="btn" data-act="iceAktar">Daire listesini yükle</button></div>`; return; }
+  const onay = P.durum === "onaylandi", dis = onay ? "disabled" : "";
+  const art = H.eskiTop ? (H.top / H.eskiTop - 1) : null;
+  const blokOz = {}; H.L.forEach(x => { const b = (blokOz[x.d.blok] ||= {n:0, eski:0, yeni:0}); b.n++; b.eski += x.eski; b.yeni += x.yeni; });
+  const ara = (PJF.ara || "").toLocaleLowerCase("tr");
+  const LL = H.L.filter(x => !ara || `${x.d.blok} ${x.d.no} ${x.d.blok}/${x.d.no} ${x.d.ad || ""}`.toLocaleLowerCase("tr").includes(ara));
+  $("#main").innerHTML = `
+  <div class="card pj-bas">
+    <div><span class="pill ${onay ? "p-ok" : "p-warn"}">${onay ? `✓ Onaylandı · ${P.onayT ? kTarih(P.onayT) : ""}` : "Taslak"}</span>
+      <h2 style="margin:8px 0 2px;font-size:22px;letter-spacing:-.01em;text-transform:none;color:var(--ink)">İşletme projesi · ${pjAyAd(P.bas)} – ${pjAyAd(P.bas, (P.ay || 12) - 1)}</h2>
+      <p class="mut" style="margin:0;font-size:13.5px">KMK md. 37 · genel kurulda onaylanır, her maliğe tebliğ edilir, 7 gün içinde itiraz edilmezse kesinleşir.</p></div>
+    <div class="pj-ayar">
+      <label>Başlangıç ayı<input class="inp" type="month" data-pj="bas" value="${esc(P.bas)}" ${dis}></label>
+      <label>Süre<select class="sel" data-pj="ay" ${dis}>${[12, 6, 18, 24].map(n => `<option value="${n}" ${+P.ay === n ? "selected" : ""}>${n} ay</option>`).join("")}</select></label>
+      <label>Fiyat artışı %<input class="inp" data-pj="artis" inputmode="decimal" value="${P.artis}" ${dis}></label>
+      <label>Yedek akçe %<input class="inp" data-pj="yedek" inputmode="decimal" value="${P.yedek}" ${dis}></label>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:14px">
+    <div class="card kpi"><span>Aylık gider (tahmini)</span><b class="bad">${tl(H.gider)}</b><em class="p-mut">Yıllık ${tl(H.gider * (P.ay || 12))}</em></div>
+    <div class="card kpi"><span>Aylık ihtiyaç</span><b>${tl(H.ihtiyac)}</b><em class="p-acc">+ yedek ${tl(H.yedek)} − gelir ${tl(H.gelir)}</em></div>
+    <div class="card kpi"><span>Yeni aylık aidat toplamı</span><b class="ok">${tl(H.top)}</b><em class="p-ok">Ortalama ${tl(H.ort)} / daire</em></div>
+    <div class="card kpi"><span>Bugünkü aidata göre</span><b class="${art === null ? "mut" : art > 0 ? "warn" : "ok"}">${art === null ? "—" : `${art >= 0 ? "+" : "−"}%${Math.abs(Math.round(art * 100))}`}</b><em class="p-mut">Şu an ${tl(H.eskiTop)} / ay</em></div>
+  </div>
+  <div class="grid g32" style="margin-top:14px">
+    <div class="card"><h2>Gider kalemleri (aylık) <span class="r">${onay ? "" : `<button class="btn ikincil kucuk" data-act="pjDoldur">↻ Gerçek giderlerden doldur</button> <button class="btn ikincil kucuk" data-act="pjKalemEkle">＋ Kalem</button>`}</span></h2>
+      ${P.kalem.length ? `<div class="tblwrap"><table class="tbl pj-t"><thead><tr><th>Kalem</th><th class="num gizle-mob">Son ${G.ay} ay ort.</th><th class="num gizle-mob">Bütçe</th><th class="num">Yeni aylık</th><th class="num gizle-mob">Yıllık</th><th></th></tr></thead><tbody>
+        ${P.kalem.map(k => { const g = G.kat[k.kat] || 0, fark = g ? (k.aylik / g - 1) : null;
+          return `<tr><td><input class="inp pj-ad" data-pjk="${k.id}" data-f="ad" value="${esc(k.ad)}" maxlength="60" ${dis}></td>
+            <td class="num gizle-mob mut">${g ? tl(g) : "—"}</td><td class="num gizle-mob mut">${bt[k.kat] ? tl(bt[k.kat]) : "—"}</td>
+            <td class="num"><input class="inp pj-tut" data-pjk="${k.id}" data-f="aylik" inputmode="decimal" value="${k.aylik || ""}" ${dis}>${fark !== null && Math.abs(fark) >= .005 ? `<small class="${fark > 0 ? "warn" : "ok"}">${fark > 0 ? "+" : "−"}%${Math.abs(Math.round(fark * 100))}</small>` : ""}</td>
+            <td class="num gizle-mob">${tl((k.aylik || 0) * (P.ay || 12))}</td><td>${onay ? "" : `<button class="ibtn" data-pjsil="${k.id}" aria-label="Sil">✕</button>`}</td></tr>`; }).join("")}
+        <tr class="pj-top"><td><b>Toplam gider</b></td><td class="num gizle-mob mut">${tl(Object.values(G.kat).reduce((s, v) => s + v, 0))}</td><td class="gizle-mob"></td><td class="num"><b>${tl(H.gider)}</b></td><td class="num gizle-mob"><b>${tl(H.gider * (P.ay || 12))}</b></td><td></td></tr>
+        <tr><td>Yedek akçe (%${P.yedek})</td><td class="gizle-mob"></td><td class="gizle-mob"></td><td class="num">${tl(H.yedek)}</td><td class="num gizle-mob">${tl(H.yedek * (P.ay || 12))}</td><td></td></tr>
+      </tbody></table></div>` : `<div class="bos"><b>Kalem yok</b>Geçen dönemin gerçek giderlerinden otomatik doldurun ya da elle ekleyin.<br><br><button class="btn" data-act="pjDoldur">↻ Gerçek giderlerden doldur</button></div>`}
+      <h2 style="margin-top:18px">Aidat dışı gelirler (aylık) <span class="r">${onay ? "" : `<button class="btn ikincil kucuk" data-act="pjGelirEkle">＋ Gelir</button>`}</span></h2>
+      ${P.gelir.length ? `<table class="tbl pj-t"><tbody>${P.gelir.map(k => `<tr><td><input class="inp pj-ad" data-pjg="${k.id}" data-f="ad" value="${esc(k.ad)}" maxlength="60" ${dis}></td><td class="num"><input class="inp pj-tut" data-pjg="${k.id}" data-f="aylik" inputmode="decimal" value="${k.aylik || ""}" ${dis}></td><td>${onay ? "" : `<button class="ibtn" data-pjgsil="${k.id}" aria-label="Sil">✕</button>`}</td></tr>`).join("")}</tbody></table>`
+        : `<p class="note" style="margin:0">Kira, reklam, faiz gibi gelirler aidat ihtiyacını azaltır. Yoksa boş bırakın.</p>`}
+    </div>
+    <div class="card"><h2>Dairelere dağıtım</h2>
+      <div class="pj-dag">${Object.entries(PJ_DAGIT).map(([k, [a, b]]) => `<button data-pjdag="${k}" aria-pressed="${P.dagitim === k}" ${dis}><b>${a}</b><span>${b}</span></button>`).join("")}</div>
+      ${H.eksik ? `<p class="bad" style="font-size:13px;margin:10px 0 0">⚠️ ${H.eksik} dairede ${H.alan === "m2" ? "m²" : H.alan === "arsa" ? "arsa payı" : "aidat"} girilmemiş; bunlara ortalama yazıldı. Daire kartlarından tamamlayın.</p>` : ""}
+      <label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-size:13.5px;font-weight:600">Yukarı yuvarla
+        <select class="sel" data-pj="yuvarla" ${dis}>${[1, 5, 10, 25, 50, 100].map(n => `<option value="${n}" ${+P.yuvarla === n ? "selected" : ""}>${n} ₺</option>`).join("")}</select></label>
+      <h2 style="margin-top:16px">Blok blok</h2>
+      <table class="tbl"><thead><tr><th>Blok</th><th class="num">Daire</th><th class="num">Bugün</th><th class="num">Yeni</th></tr></thead><tbody>
+        ${Object.entries(blokOz).map(([b, x]) => `<tr><td><b>${esc(b)}</b></td><td class="num">${x.n}</td><td class="num mut">${tl(x.eski / x.n)}</td><td class="num"><b>${tl(x.yeni / x.n)}</b></td></tr>`).join("")}</tbody></table>
+      <p class="note">Ortalama aylık aidat. Yuvarlama yüzünden toplam, ihtiyaçtan ${tl(H.top - H.ihtiyac)} fazla.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h2>Daire daire aylık avans · ${H.L.length} daire <span class="r"><input class="inp" id="pjAra" placeholder="Ara: B3, 12, isim" value="${esc(PJF.ara || "")}" style="width:180px;padding:6px 10px"></span></h2>
+    <div class="tblwrap" style="max-height:420px;overflow:auto"><table class="tbl"><thead><tr><th>Daire</th><th class="gizle-mob">Malik</th><th class="num">Pay</th><th class="num">Bugün</th><th class="num">Yeni aylık</th><th class="num">Fark</th><th class="num gizle-mob">Dönem toplamı</th></tr></thead><tbody>
+      ${LL.map(x => `<tr class="tik" data-daire="${x.d.id}"><td><b>${esc(daireAd(x.d))}</b></td><td class="gizle-mob">${esc(x.d.ad || "")}</td><td class="num mut">%${(x.pay * 100).toLocaleString("tr-TR", {maximumFractionDigits:2})}</td>
+        <td class="num mut">${x.eski ? tl(x.eski) : "—"}</td><td class="num"><b>${tl(x.yeni)}</b></td><td class="num ${x.yeni > x.eski ? "warn" : "ok"}">${x.eski ? `${x.yeni >= x.eski ? "+" : "−"}${tl(Math.abs(x.yeni - x.eski))}` : ""}</td><td class="num gizle-mob">${tl(x.yeni * (P.ay || 12))}</td></tr>`).join("")}
+    </tbody></table></div></div>
+  <div class="card" style="margin-top:14px"><h2>Belgeler ve onay</h2>
+    <div class="arac"><button class="btn" data-act="pjYazdir">🖨️ İşletme projesi (PDF)</button><button class="btn ikincil" data-act="pjTeblig">✉️ Maliklere tebliğ formları (${H.L.length})</button><button class="btn ikincil" data-act="pjCsv">⬇ Excel</button></div>
+    ${onay ? `<p style="margin:6px 0 0">Yeni aidatlar <b>${pjAyAd(P.yururluk || P.bas)}</b> ayından itibaren aidat oluştururken kullanılacak. <button class="btn kirmizi kucuk" data-act="pjGeriAl">Onayı geri al</button></p>`
+      : `<div class="pj-onay"><div><b>Genel kurulda onaylandıktan sonra</b><span>Yeni tutarlar dairelere yazılır; ${pjAyAd(P.bas)} ve sonraki aylarda “Aidatları oluştur” yeni tutarla çalışır. Önceki aylar değişmez.</span></div><button class="btn yesil" data-act="pjOnay">✓ Onaylandı, yeni aidatları uygula</button></div>`}
+    <p class="note">Bu belge bir taslaktır; genel kuruldan önce yönetim planınızdaki paylaşım esasını ve tutarları mali müşavirinizle kontrol edin.</p></div>`;
+}
+let PJF = {ara:""};
+function pjBelge(){
+  const P = pj(), H = pjHesap(), A = ST.ayar, n = P.ay || 12, son = pjAyAd(P.bas, n - 1);
+  return `<h1>${esc(A.siteAd || "Site")} · İşletme Projesi</h1>
+    <div>Dönem: <b>${pjAyAd(P.bas)} – ${son}</b> (${n} ay) · Hazırlanma: ${tarih(NOW())}${P.durum === "onaylandi" && P.onayT ? ` · Kat malikleri kurulunca kabul: ${tarih(P.onayT)}` : ""}</div>
+    <h2>1. Tahmini giderler</h2><table><tr><th>Kalem</th><th class="num">Aylık</th><th class="num">Dönem toplamı</th></tr>
+      ${P.kalem.map(k => `<tr><td>${esc(k.ad)}</td><td class="num">${tl(k.aylik)}</td><td class="num">${tl(k.aylik * n)}</td></tr>`).join("")}
+      <tr><td><b>Toplam gider</b></td><td class="num"><b>${tl(H.gider)}</b></td><td class="num"><b>${tl(H.gider * n)}</b></td></tr>
+      <tr><td>Yedek akçe (%${P.yedek})</td><td class="num">${tl(H.yedek)}</td><td class="num">${tl(H.yedek * n)}</td></tr></table>
+    ${P.gelir.length ? `<h2>2. Aidat dışı gelirler</h2><table>${P.gelir.map(k => `<tr><td>${esc(k.ad)}</td><td class="num">${tl(k.aylik)}</td><td class="num">${tl(k.aylik * n)}</td></tr>`).join("")}<tr><td><b>Toplam</b></td><td class="num"><b>${tl(H.gelir)}</b></td><td class="num"><b>${tl(H.gelir * n)}</b></td></tr></table>` : ""}
+    <h2>${P.gelir.length ? 3 : 2}. Kat maliklerince karşılanacak tutar</h2>
+    <table><tr><td>Aylık ihtiyaç (gider + yedek akçe − diğer gelirler)</td><td class="num"><b>${tl(H.ihtiyac)}</b></td></tr>
+      <tr><td>Dağıtım esası</td><td class="num">${PJ_DAGIT[P.dagitim][0]}</td></tr>
+      <tr><td>Aylık avans toplamı (${P.yuvarla} ₺'ye yuvarlanmış, ${H.L.length} bağımsız bölüm)</td><td class="num"><b>${tl(H.top)}</b></td></tr>
+      <tr><td>Dönem avans toplamı</td><td class="num"><b>${tl(H.yillik)}</b></td></tr></table>
+    <h2>${P.gelir.length ? 4 : 3}. Bağımsız bölümlere düşen aylık avans</h2>
+    <table class="pj-liste"><tr><th>Bağımsız bölüm</th><th class="num">Pay</th><th class="num">Aylık avans</th><th class="num">Dönem toplamı</th></tr>
+      ${H.L.map(x => `<tr><td>${esc(x.d.blok)} Blok · No ${esc(x.d.no)}</td><td class="num">%${(x.pay * 100).toLocaleString("tr-TR", {maximumFractionDigits:3})}</td><td class="num">${tl(x.yeni)}</td><td class="num">${tl(x.yeni * n)}</td></tr>`).join("")}</table>
+    <h2>Ödeme ve yasal açıklama</h2>
+    <p>Aylık avanslar her ayın ${A.vadeGun || 10}. gününe kadar ${A.iban ? `<b>${esc(A.iban)}</b> numaralı site hesabına (${esc(A.banka || "")})` : "site yönetiminin banka hesabına"} daire numarası açıklamaya yazılarak ödenir. Süresinde ödenmeyen avanslar için 634 sayılı Kat Mülkiyeti Kanunu md. 20 uyarınca aylık %${A.gecikme ?? 5} gecikme tazminatı uygulanır.</p>
+    <p>Bu işletme projesi KMK md. 37 uyarınca kat maliklerine tebliğ edilir. Tebliğden itibaren 7 gün içinde itiraz edilmeyen ya da kat malikleri kurulunca kabul edilen proje kesinleşir ve İcra ve İflas Kanunu md. 68'de yazılı belgelerden sayılır.</p>
+    ${P.not ? `<p>${esc(P.not)}</p>` : ""}
+    <p style="margin-top:34px">Yönetici / Yönetim Kurulu &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; İmza</p>`;
+}
+function pjTeblig(){
+  const P = pj(), H = pjHesap(), A = ST.ayar, n = P.ay || 12;
+  yazdirHtml(H.L.map(x => `<div class="pj-teb"><h1>İşletme Projesi Tebliğ Belgesi</h1>
+    <div>${esc(A.siteAd || "Site")} Yönetimi · ${tarih(NOW())}</div>
+    <p>Sayın <b>${esc(x.d.ad || "Kat Maliki")}</b>,<br><b>${esc(x.d.blok)} Blok · No ${esc(x.d.no)}</b> bağımsız bölümü için ${pjAyAd(P.bas)} – ${pjAyAd(P.bas, n - 1)} dönemi işletme projesi hazırlanmıştır.</p>
+    <table><tr><td>Sitenin aylık tahmini gideri</td><td class="num">${tl(H.gider)}</td></tr><tr><td>Dağıtım esası</td><td class="num">${PJ_DAGIT[P.dagitim][0]}</td></tr>
+      <tr><td>Bağımsız bölümünüzün payı</td><td class="num">%${(x.pay * 100).toLocaleString("tr-TR", {maximumFractionDigits:3})}</td></tr>
+      <tr><td><b>Aylık avans (aidat)</b></td><td class="num"><b>${tl(x.yeni)}</b></td></tr><tr><td>Dönem toplamı</td><td class="num">${tl(x.yeni * n)}</td></tr></table>
+    <p style="font-size:11px">Projenin tamamı yönetimde ve genel kurul tutanağı ekindedir. KMK md. 37 uyarınca tebliğden itibaren 7 gün içinde yönetime yazılı itirazda bulunabilirsiniz; itiraz edilmeyen proje kesinleşir. Ödemeler her ayın ${A.vadeGun || 10}. gününe kadar${A.iban ? ` ${esc(A.iban)} IBAN'a` : ""} yapılır.</p>
+    <table class="pj-imza"><tr><td>Tebliğ eden (yönetim)<br><br>Ad soyad / imza</td><td>Tebellüğ eden (kat maliki)<br><br>Ad soyad / imza / tarih</td></tr></table></div>`).join(""));
+}
+async function pjOnay(){
+  const P = pj(), H = pjHesap();
+  if (!P.kalem.length){ toast("Önce gider kalemlerini girin"); return; }
+  if (!confirm(`${H.L.length} dairenin aylık aidatı ${pjAyAd(P.bas)} ayından itibaren yeni tutara geçsin mi?\n\nToplam: ${tl(H.eskiTop)} → ${tl(H.top)} / ay`)) return;
+  try { await DB.daireYaz(H.L.map(x => ({id:x.d.id, aidatYeni:x.yeni, aidatYeniAy:P.bas})));
+    P.durum = "onaylandi"; P.onayT = NOW(); P.yururluk = P.bas; P.onayBy = ST.kim; await pjKaydet(true); toast("✓ İşletme projesi onaylandı, yeni aidatlar kaydedildi"); vProje(); } catch(err){ hata(err); }
+}
+async function pjGeriAl(){
+  if (!confirm("Onay geri alınsın mı? Dairelere yazılan yeni aidat tutarları silinir, proje yeniden taslak olur.")) return;
+  const P = pj(); try { await DB.daireYaz(ST.daire.filter(d => d.aidatYeni).map(d => ({id:d.id, aidatYeni:0, aidatYeniAy:""}))); P.durum = "taslak"; delete P.onayT; delete P.yururluk; await pjKaydet(true); vProje(); } catch(err){ hata(err); }
+}
+/* aidat oluştururken: onaylı projenin yürürlük ayı ve sonrası için yeni tutar */
+const aidatAy = (d, k) => d.aidatYeni > 0 && d.aidatYeniAy && k >= d.aidatYeniAy ? d.aidatYeni : (d.aidat || 0);
+document.addEventListener("change", e => {
+  const t = e.target; if (AKTIF !== "proje") return; const P = pj();
+  if (t.dataset.pj){ const k = t.dataset.pj; P[k] = k === "bas" ? t.value : (sayi(t.value) || 0); if (k === "artis" && P.kalem.length && confirm("Kalemler yeni artış oranıyla yeniden doldurulsun mu? (Elle yaptığınız değişiklikler gider)")) { pjDoldur(); return; } pjKaydet(); vProje(); }
+  else if (t.dataset.pjk || t.dataset.pjg){ const L = t.dataset.pjk ? P.kalem : P.gelir, x = L.find(k => k.id === (t.dataset.pjk || t.dataset.pjg)); if (!x) return;
+    x[t.dataset.f] = t.dataset.f === "aylik" ? (sayi(t.value) || 0) : t.value.trim(); pjKaydet(); vProje(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "pjAra"){ PJF.ara = e.target.value; const p = e.target.selectionStart; vProje(); const i = $("#pjAra"); if (i){ i.focus(); i.setSelectionRange(p, p); } } });
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-pjsil],[data-pjgsil],[data-pjdag],[data-act^='pj']"); if (!t || AKTIF !== "proje") return; const P = pj();
+  if (t.dataset.pjsil){ P.kalem = P.kalem.filter(k => k.id !== t.dataset.pjsil); pjKaydet(); vProje(); }
+  else if (t.dataset.pjgsil){ P.gelir = P.gelir.filter(k => k.id !== t.dataset.pjgsil); pjKaydet(); vProje(); }
+  else if (t.dataset.pjdag){ P.dagitim = t.dataset.pjdag; pjKaydet(); vProje(); }
+  else { const a = t.dataset.act;
+    if (a === "pjDoldur"){ if (P.kalem.length && !confirm("Kalemler son dönemin gerçek giderleriyle yeniden doldurulsun mu?")) return; pjDoldur(); }
+    else if (a === "pjKalemEkle"){ P.kalem.push({id:yeniId(), kat:"diger", ad:"Yeni kalem", aylik:0}); pjKaydet(); vProje(); setTimeout(() => { const L = document.querySelectorAll(".pj-ad[data-pjk]"); const i = L[L.length - 1]; if (i){ i.focus(); i.select(); } }, 30); }
+    else if (a === "pjGelirEkle"){ P.gelir.push({id:yeniId(), ad:"Kira geliri", aylik:0}); pjKaydet(); vProje(); }
+    else if (a === "pjYazdir") yazdirHtml(pjBelge());
+    else if (a === "pjTeblig") pjTeblig();
+    else if (a === "pjCsv"){ const H = pjHesap(); csvIndir(`isletme-projesi-${P.bas}.csv`, [["Blok","Daire","Malik","Pay %","Bugünkü aidat","Yeni aylık avans","Dönem toplamı"], ...H.L.map(x => [x.d.blok, x.d.no, x.d.ad || "", sayiTr(x.pay * 100), sayiTr(x.eski), sayiTr(x.yeni), sayiTr(x.yeni * (P.ay || 12))])]); }
+    else if (a === "pjOnay") pjOnay();
+    else if (a === "pjGeriAl") pjGeriAl();
+  }
+});
+
 /* ---------- UYGULAMADAN ÖDEME BİLDİRİMLERİ ---------- */
 const obBekleyen = () => (ST.ob || []).filter(b => b.durum === "bekliyor").sort((a, b) => (a.ts || 0) - (b.ts || 0));
 function obCift(b){ const d = ST.daire.find(x => x.id === b.daire); if (!d) return null;
@@ -739,7 +930,13 @@ function sunumSlaytlar(D){
     <div class="sn-kpi">${[["Gelen bildirim", F.toplam, "acc"], ["Çözülen", F.cozulen, "ok"], ["Ort. çözüm", F.ortSaat ? `${F.ortSaat} saat` : "—", "warn"], ["Bakım ve kontrol", F.bakim, "acc"]].map(([a, v, c]) => `<div class="${c}"><span>${a}</span><b>${typeof v === "number" ? v.toLocaleString("tr-TR") : v}</b></div>`).join("")}</div>
     <div class="sn-etk">${(F.kat || []).slice(0, 6).map(([a, n]) => `<span>${esc(a)} <b>${n}</b></span>`).join("")}</div>${ayak}`);
   const artis = RP.artis || 30, yillik = gider/aySay*12*(1 + artis/100), aidatTop = ST.daire.reduce((s, d) => s + (d.aidat || 0), 0);
-  S.push(`${bas(`0${S.length} · Gelecek dönem`, "İşletme projesi taslağı", `Beklenen fiyat artışı %${artis}`)}
+  const PP = ST.ayar.proje && (ST.ayar.proje.kalem || []).length ? pj() : null;
+  if (PP){ const PH = pjHesap(), deg = PH.eskiTop ? Math.round((PH.top / PH.eskiTop - 1) * 100) : null;
+    S.push(`${bas(`0${S.length} · Gelecek dönem`, "İşletme projesi", `${pjAyAd(PP.bas)} – ${pjAyAd(PP.bas, (PP.ay || 12) - 1)} · ${PJ_DAGIT[PP.dagitim][0].toLocaleLowerCase("tr")} dağıtım`)}
+    <div class="sn-kpi">${[["Aylık tahmini gider", PH.gider, "bad"], ["Aylık ihtiyaç", PH.ihtiyac, "warn"], ["Yeni ortalama aidat", PH.ort, "acc"], ["Dönem toplamı", PH.yillik, "ok"]].map(([a, v, c]) => `<div class="${c}"><span>${a}</span><b>${tl(v)}</b></div>`).join("")}</div>
+    <div class="sn-etk">${PP.kalem.slice().sort((x, y) => y.aylik - x.aylik).slice(0, 6).map(k => `<span>${esc(k.ad)} <b>${tl(k.aylik)}</b></span>`).join("")}</div>
+    <p class="sn-not">${deg === null ? "" : `Bugünkü aidatlara göre ortalama ${deg >= 0 ? "%" + deg + " artış" : "%" + (-deg) + " azalış"}. `}Yedek akçe %${PP.yedek}. Proje genel kurulun onayına sunulur.</p>${ayak}`);
+  } else S.push(`${bas(`0${S.length} · Gelecek dönem`, "İşletme projesi taslağı", `Beklenen fiyat artışı %${artis}`)}
     <div class="sn-kpi">${[["Tahmini yıllık gider", yillik, "bad"], ["Aylık ihtiyaç", yillik/12, "warn"], ["Şu anki aylık aidat toplamı", aidatTop, "acc"]].map(([a, v, c]) => `<div class="${c}"><span>${a}</span><b>${tl(v)}</b></div>`).join("")}</div>
     <p class="sn-not">${aidatTop ? `Giderleri karşılamak için aidatlarda yaklaşık %${Math.max(0, Math.round(((yillik/12)/aidatTop - 1)*100))} artış gerekir.` : "Daire aidat tutarları girilince hesaplanır."} Kesin oran genel kurulda oylanır.</p>${ayak}`);
   S.push(`<div class="sn-kapak"><span class="sn-u">${esc(site)}</span><h1>Teşekkür<br>ederiz</h1><p>Çünkü iyi yönetim, şeffaflıkla başlar.</p>
@@ -794,9 +991,9 @@ function vDaire(){
   tahOnizle();
 }
 function tahOnizle(){ const e = $("#tahOn"), s = $("#tahAy"); if (!e || !s) return; const k = s.value;
-  const yaz = ST.daire.filter(d=>d.aidat>0 && !(d.har||[]).some(h=>!h.iptal && h.tip==="tah" && h.ay===k));
-  const yok = ST.daire.filter(d=>!(d.aidat>0)).length;
-  e.innerHTML = yaz.length ? `${yaz.length} daireye toplam <b>${tl(yaz.reduce((s,d)=>s+d.aidat,0))}</b> yazılacak${yok?` · ${yok} dairenin aidat tutarı boş`:""}` : `${ayAd(k)} aidatları zaten oluşturulmuş${yok?` · ${yok} dairenin aidat tutarı boş`:""}`; }
+  const yaz = ST.daire.filter(d=>aidatAy(d,k)>0 && !(d.har||[]).some(h=>!h.iptal && h.tip==="tah" && h.ay===k));
+  const yok = ST.daire.filter(d=>!(aidatAy(d,k)>0)).length, yeniV = yaz.filter(d=>aidatAy(d,k)!==(d.aidat||0)).length;
+  e.innerHTML = yaz.length ? `${yaz.length} daireye toplam <b>${tl(yaz.reduce((s,d)=>s+aidatAy(d,k),0))}</b> yazılacak${yeniV?` · <span class="acc">${yeniV} dairede yeni işletme projesi tutarı</span>`:""}${yok?` · ${yok} dairenin aidat tutarı boş`:""}` : `${ayAd(k)} aidatları zaten oluşturulmuş${yok?` · ${yok} dairenin aidat tutarı boş`:""}`; }
 
 let MODAL_YENILE = null;
 function modal(html, yenile){ $("#mic").innerHTML = html; $("#modal").hidden = false; MODAL_YENILE = yenile || null; }
@@ -820,7 +1017,7 @@ function daireModal(id){
       <td class="num">${x.tip!=="ode"&&!(x.tutar<0)?tl(Math.abs(x.tutar)):""}</td><td class="num ok">${x.tip==="ode"||x.tutar<0?tl(Math.abs(x.tutar)):""}</td><td class="num">${x.iptal?"":tl(bak)}</td>
       <td style="white-space:nowrap">${!x.iptal&&x.tip==="ode"?`<a href="#" data-makbuz="${d.id}|${x.id}" style="color:var(--accent);font-size:12.5px;font-weight:700">Makbuz</a> `:""}${!x.iptal?`<a href="#" data-iptal="${d.id}|${x.id}" style="color:var(--bad);font-size:12.5px;font-weight:700">İptal</a>`:""}</td></tr>`; }).join("");
   modal(`<div class="bas"><h3>${esc(d.blok)} Blok · Daire ${esc(d.no)}</h3><button class="ibtn" data-act="kapat">✕</button></div>
-    <p style="margin:0 0 12px;color:var(--muted)">${esc(d.ad||"İsim girilmedi")}${d.kiraci?" · kiracı oturuyor":""}${d.tel?` · ${esc(d.tel)}`:""} · aylık ${d.aidat?tl(d.aidat):"—"} <a href="#" data-duzenle="${d.id}" style="color:var(--accent);font-weight:700">Düzenle</a></p>
+    <p style="margin:0 0 12px;color:var(--muted)">${esc(d.ad||"İsim girilmedi")}${d.kiraci?" · kiracı oturuyor":""}${d.tel?` · ${esc(d.tel)}`:""} · aylık ${d.aidat?tl(d.aidat):"—"}${d.aidatYeni>0 && d.aidatYeniAy?` → <b>${tl(d.aidatYeni)}</b> (${ayAd(d.aidatYeniAy)}'dan itibaren)`:""} <a href="#" data-duzenle="${d.id}" style="color:var(--accent);font-weight:700">Düzenle</a></p>
     <div class="grid g2" style="margin-bottom:12px">
       <div class="card kpi" style="box-shadow:none"><span>Güncel bakiye</span><b class="${h.toplam>0.5?"bad":"ok"}">${tl(h.toplam)}</b><em class="${durumEt(h)[1]}">${durumEt(h)[0]}</em></div>
       <div class="card kpi" style="box-shadow:none"><span>İçindeki gecikme tazminatı</span><b class="warn">${tl(h.gec)}</b><em class="p-warn">${ST.ayar.gecikme?`aylık %${ST.ayar.gecikme} · gün hesabıyla`:"kapalı"}</em></div>
@@ -871,6 +1068,7 @@ function daireDuzenle(id){
       <label>Telefon<input class="inp" id="dTel" value="${esc(d.tel||"")}" inputmode="tel" maxlength="20" placeholder="05xx xxx xx xx"></label>
       <label>Aylık aidat (₺)<input class="inp" id="dAidat" value="${esc(d.aidat||"")}" inputmode="decimal"></label>
       <label>m² (isteğe bağlı)<input class="inp" id="dM2" value="${esc(d.m2||"")}" inputmode="decimal"></label>
+      <label>Arsa payı (isteğe bağlı)<input class="inp" id="dArsa" value="${esc(d.arsa||"")}" inputmode="decimal" placeholder="Örn. 24 (24/2880 ise)"></label>
       <label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" id="dKiraci" ${d.kiraci?"checked":""}> Kiracı oturuyor</label>
       <label class="tam">Not<input class="inp" id="dNot" value="${esc(d.not||"")}" maxlength="200"></label>
       <div class="tam" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" type="submit">Kaydet</button>
@@ -879,7 +1077,7 @@ function daireDuzenle(id){
   $("#dForm").onsubmit = async e => { e.preventDefault();
     const blok = (id ? d.blok : $("#dBlok").value).trim().toLocaleUpperCase("tr"), no = String(id ? d.no : $("#dNo").value).trim().toLocaleUpperCase("tr");
     if (!blok || !no){ toast("Blok ve daire no gerekli"); return; }
-    const yeni = {blok, no, ad:$("#dAd").value.trim(), tel:$("#dTel").value.trim(), aidat:sayi($("#dAidat").value)||0, m2:sayi($("#dM2").value)||0, kiraci:$("#dKiraci").checked, not:$("#dNot").value.trim()};
+    const yeni = {blok, no, ad:$("#dAd").value.trim(), tel:$("#dTel").value.trim(), aidat:sayi($("#dAidat").value)||0, m2:sayi($("#dM2").value)||0, arsa:arsaCoz($("#dArsa").value), kiraci:$("#dKiraci").checked, not:$("#dNot").value.trim()};
     const did = id || daireId(blok, no);
     if (!id && ST.daire.some(x=>x.id===did)){ toast("Bu daire zaten var"); return; }
     try { await DB.daireYaz([{id:did, ...yeni}]); toast("✓ Kaydedildi"); daireModal(did); } catch(err){ hata(err); } };
@@ -887,7 +1085,8 @@ function daireDuzenle(id){
 const daireId = (blok, no) => `${blok}-${no}`.replace(/[\/\s#?.]+/g,"").toLocaleUpperCase("tr");
 
 /* İçe aktarma: Excel'den yapıştır ya da CSV */
-const BASLIK = { blok:/^blok|^bina/i, no:/daire|^no$|kap[ıi] ?no|^d\.? ?no/i, ad:/ad|isim|malik|sakin|unvan/i, tel:/tel|gsm|cep/i, m2:/m2|m²|metrekare|brüt|net/i, aidat:/aidat|tutar/i, devir:/devir|bakiye|borç|borc/i };
+const BASLIK = { blok:/^blok|^bina/i, no:/daire|^no$|kap[ıi] ?no|^d\.? ?no/i, ad:/ad|isim|malik|sakin|unvan/i, tel:/tel|gsm|cep/i, m2:/m2|m²|metrekare|brüt|net/i, aidat:/aidat|tutar/i, devir:/devir|bakiye|borç|borc/i, arsa:/arsa/i };
+const arsaCoz = v => { const t = String(v ?? "").trim(); if (!t) return 0; const m = t.match(/^(\d+(?:[.,]\d+)?)\s*\/\s*\d+/); return m ? sayi(m[1]) || 0 : sayi(t) || 0; };
 function tabloOku(metin){
   const satirlar = metin.replace(/\r/g,"").split("\n").filter(s=>s.trim());
   if (!satirlar.length) return [];
@@ -908,7 +1107,7 @@ function daireCoz(metin){
     if (kolon.blok===undefined || (!no && blok)){ const m = String(blok||no).match(/^([A-ZÇĞİÖŞÜa-zçğıöşü]+\s*\d*)\s*[-\/ ]\s*(\w+)$/); if (m){ blok = m[1]; no = m[2]; } }
     blok = String(blok).trim().toLocaleUpperCase("tr").replace(/\s*BLOK$/,""); no = String(no).trim().toLocaleUpperCase("tr");
     if (!blok || !no){ hatali.push(i+1); return; }
-    L.push({id:daireId(blok,no), blok, no, ad:(r[kolon.ad]||"").trim(), tel:(r[kolon.tel]||"").trim(), m2:sayi(r[kolon.m2])||0, aidat:sayi(r[kolon.aidat])||0, devir: kolon.devir!==undefined ? sayi(r[kolon.devir]) : NaN});
+    L.push({id:daireId(blok,no), blok, no, ad:(r[kolon.ad]||"").trim(), tel:(r[kolon.tel]||"").trim(), m2:sayi(r[kolon.m2])||0, aidat:sayi(r[kolon.aidat])||0, arsa: kolon.arsa!==undefined ? arsaCoz(r[kolon.arsa]) : 0, devir: kolon.devir!==undefined ? sayi(r[kolon.devir]) : NaN});
   });
   return {L, kolon, hatali};
 }
@@ -958,7 +1157,7 @@ async function iceKaydet(){
   const yaz = [], har = [];
   ICE.L.forEach(x=>{ const var_ = ST.daire.find(d=>d.id===x.id);
     const o = {id:x.id, blok:x.blok, no:x.no};
-    if (x.ad || !var_) o.ad = x.ad; if (x.tel || !var_) o.tel = x.tel; if (x.m2 || !var_) o.m2 = x.m2; if (x.aidat || !var_) o.aidat = x.aidat;
+    if (x.ad || !var_) o.ad = x.ad; if (x.tel || !var_) o.tel = x.tel; if (x.m2 || !var_) o.m2 = x.m2; if (x.aidat || !var_) o.aidat = x.aidat; if (x.arsa) o.arsa = x.arsa;
     if (!var_){ o.kiraci = false; o.not = ""; }
     yaz.push(o);
     if (!isNaN(x.devir) && x.devir !== 0 && !(var_ && (var_.har||[]).some(h=>!h.iptal && h.tip==="devir")))
@@ -1155,6 +1354,7 @@ function vRapor(){
       <label style="font-weight:600;font-size:13.5px">Beklenen fiyat artışı: <b>%${RP.artis}</b>
         <input type="range" id="artis" min="0" max="80" value="${RP.artis}" style="width:100%;accent-color:var(--accent)"></label>
       <div class="adim" style="margin-top:12px"><div><b>${tl(yillik)}</b><span>Gelecek yıl tahmini gider</span></div><div><b class="acc">${carpan?`%${Math.round((carpan-1)*100)}`:"—"}</b><span>Gereken aidat değişimi</span></div></div>
+      <button class="btn ikincil kucuk" data-git="proje" style="margin-top:10px">📑 Ayrıntılı işletme projesini hazırla →</button>
       <p class="note">${carpan?`Şu an aylık toplam aidat ${tl(aidatTop)}. Giderleri karşılamak için aylık ${tl(yillik/12)} gerekir.`:"Daire aidat tutarları girilince hesaplanır."} Tahmin, seçili dönemin gerçek giderlerinden yapılır. İşletme projesi genel kurulda onaylanır.</p></div>
   </div>
   <div class="card" style="margin-top:14px"><h2>Bütçe ile gerçekleşen · ${ad} <span class="r"><a href="#" data-git="ayar" style="color:var(--accent);font-size:13px">Aylık bütçeyi düzenle →</a></span></h2>
@@ -1271,11 +1471,11 @@ document.addEventListener("click", async e => {
   else if (a==="bankaIsle") bankaIsle();
   else if (a==="tahakkuk"){
     const k = $("#tahAy").value, [y,m] = k.split("-").map(Number), vade = new Date(y, m-1, ST.ayar.vadeGun||10, 12).getTime();
-    const L = ST.daire.filter(d=>d.aidat>0 && !(d.har||[]).some(h=>!h.iptal && h.tip==="tah" && h.ay===k));
+    const L = ST.daire.filter(d=>aidatAy(d,k)>0 && !(d.har||[]).some(h=>!h.iptal && h.tip==="tah" && h.ay===k));
     if (!L.length){ toast("Yazılacak aidat yok"); return; }
-    if (!confirm(`${ayAd(k)} için ${L.length} daireye toplam ${tl(L.reduce((s,d)=>s+d.aidat,0))} aidat yazılsın mı?`)) return;
+    if (!confirm(`${ayAd(k)} için ${L.length} daireye toplam ${tl(L.reduce((s,d)=>s+aidatAy(d,k),0))} aidat yazılsın mı?`)) return;
     t.disabled = true; t.textContent = "Yazılıyor…";
-    try { await DB.topluHareket(L.map(d=>[d.id, {id:yeniId(), tip:"tah", ay:k, tutar:d.aidat, t:new Date(y,m-1,1,12).getTime(), vade, acik:`${ayAd(k)} aidatı`, ts:NOW(), by:ST.kim}])); toast(`✓ ${L.length} daireye ${ayAd(k)} aidatı yazıldı`); }
+    try { await DB.topluHareket(L.map(d=>[d.id, {id:yeniId(), tip:"tah", ay:k, tutar:aidatAy(d,k), t:new Date(y,m-1,1,12).getTime(), vade, acik:`${ayAd(k)} aidatı`, ts:NOW(), by:ST.kim}])); toast(`✓ ${L.length} daireye ${ayAd(k)} aidatı yazıldı`); }
     catch(err){ hata(err); } t.disabled = false; t.textContent = "Aidatları oluştur"; tahOnizle();
   }
   else if (a==="topluHatir"){
