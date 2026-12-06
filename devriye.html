@@ -4919,8 +4919,8 @@ function vIK(){
   </section>`;
 }
 /* =================== YEDEK (teknisyen) =================== */
-const YEDEK_KOLEKSIYON = ["appointments","tesis","gorev","tasinma","vardiya","mesai","devriye","puantaj","kod","ayar","duyuru","muhasebe","muhasebe/veri/daireler","muhasebe/veri/giderler"];
-const YEDEK_AD = {appointments:"Arızalar (daire + personel)", tesis:"Tesis kayıtları", gorev:"Görev ve talimatlar", tasinma:"Taşınma / tadilat", vardiya:"Vardiya değişimleri", mesai:"Mesai giriş-çıkış", devriye:"Devriye okutmaları", puantaj:"Puantaj", kod:"Personel kodları", ayar:"Ayarlar", duyuru:"Duyuru, izinler, listeler", muhasebe:"Muhasebe ayarları", "muhasebe/veri/daireler":"Muhasebe · daireler", "muhasebe/veri/giderler":"Muhasebe · giderler"};
+const YEDEK_KOLEKSIYON = ["appointments","tesis","gorev","tasinma","vardiya","mesai","devriye","puantaj","kod","ayar","duyuru","muhasebe","muhasebe/veri/daireler","muhasebe/veri/giderler","muhasebe/veri/hesap"];
+const YEDEK_AD = {appointments:"Arızalar (daire + personel)", tesis:"Tesis kayıtları", gorev:"Görev ve talimatlar", tasinma:"Taşınma / tadilat", vardiya:"Vardiya değişimleri", mesai:"Mesai giriş-çıkış", devriye:"Devriye okutmaları", puantaj:"Puantaj", kod:"Personel kodları", ayar:"Ayarlar", duyuru:"Duyuru, izinler, listeler", muhasebe:"Muhasebe ayarları", "muhasebe/veri/daireler":"Muhasebe · daireler", "muhasebe/veri/giderler":"Muhasebe · giderler", "muhasebe/veri/hesap":"Muhasebe · transfer ve diğer gelir"};
 const YD = {durum:null, yuk:false, is:"", plan:null, sec:{}, onay:false};
 function yedekDurumYukle(zorla){ if ((YD.durum && !zorla) || YD.yuk || !store.yedekDurum) return; YD.yuk = true; store.yedekDurum().then(d => { YD.durum = d || {}; YD.yuk = false; render(); }); }
 /* Yedek dosyasını oku: uygulamanın indirdiği (bz1-yedek-1) ya da Telegram'a gelen (bz1-yedek-rest-1) biçim */
