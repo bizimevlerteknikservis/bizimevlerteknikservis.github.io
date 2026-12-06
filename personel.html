@@ -948,6 +948,48 @@ body.yon-masa:not(.gunduz) .cz-b{background:rgba(22,163,74,.14);color:#bbf7d0}
 .ses-sonuc{margin-top:12px;padding:12px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#e3e9f2)}.ses-sonuc p{font-weight:700;margin:4px 0 8px}
 .ses-cip{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.ses-cip span{padding:6px 12px;border-radius:999px;background:#e8f7ee;border:1px solid #2fa36b;font-size:14px;font-weight:700;color:#14532d}
 .ses-cip span.yok{background:#fff3e0;border-color:#e8952b;color:#7a4200}
+
+/* 💬 Yazışma: arıza ve malzeme talebinin altında */
+.yzs-btn{display:inline-flex;align-items:center;gap:6px;font-weight:700}
+.yzs-btn i{font-style:normal;font-size:11px;font-weight:800;background:#d92d20;color:#fff;border-radius:999px;padding:2px 7px}
+.yzs-on{display:flex;gap:8px;align-items:flex-start;margin:8px 0 0;padding:9px 12px;border-radius:12px;background:#eef5fd;border:1px solid #cfe0f3;color:#14283b;font-size:14px}
+.yzs-kat{position:fixed;inset:0;z-index:4000;background:rgba(10,20,35,.45);display:flex;align-items:flex-end;justify-content:center}
+.yzs{width:100%;max-width:560px;height:min(92dvh,860px);background:#eef4fa;color:#14283b;border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 40px rgba(0,0,0,.25);font-family:var(--body)}
+@media (min-width:700px){.yzs-kat{align-items:center}.yzs{border-radius:22px}}
+.yzs-bas{display:flex;align-items:center;gap:10px;padding:14px 14px 12px;background:#fff;border-bottom:1px solid #dfe8f1}
+.yzs-bas button{width:44px;height:44px;flex:none;border-radius:14px;border:1px solid #dfe8f1;background:#f1f6fb;font-size:20px;cursor:pointer;color:#14283b}
+.yzs-bas b{display:block;font:800 18px/1.15 var(--head,inherit)}.yzs-bas small{display:block;color:#5f7387;font-size:13px;margin-top:2px}
+.yzs-d{flex:none;font-size:13px;font-weight:700;padding:6px 10px;border-radius:999px;border:1px solid}
+.yzs-d.b{background:#eaf2fb;color:#1f5f9e;border-color:#bcd3ea}.yzs-d.o{background:#fff4e0;color:#8a4b00;border-color:#f3c27a}.yzs-d.t{background:#e6f6ec;color:#15803d;border-color:#a7dcb9}.yzs-d.i{background:#f1f5f9;color:#475569;border-color:#cbd5e1}
+.yzs-adim{display:flex;align-items:center;gap:6px;padding:10px 16px;background:#fff;border-bottom:1px solid #dfe8f1;font-size:12px;color:#5f7387}
+.yzs-adim span{display:flex;align-items:center;gap:5px;white-space:nowrap}.yzs-adim span i{width:8px;height:8px;border-radius:50%;background:#c7d4e2}
+.yzs-adim span.ok{color:#15803d;font-weight:700}.yzs-adim span.ok i{background:#16a34a}.yzs-adim span.su{color:#8a4b00;font-weight:700}.yzs-adim span.su i{background:#e8952b;box-shadow:0 0 0 4px #fde7c4}
+.yzs-adim em{flex:1;height:2px;background:#dfe8f1}.yzs-adim em.ok{background:#16a34a}
+.yzs-akis{flex:1;overflow:auto;padding:14px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.yzs-ilk{background:#fff;border:1px solid #dfe8f1;border-radius:18px;padding:12px 14px}
+.yzs-ilk small{font-size:12px;color:#5f7387;font-weight:700}.yzs-ilk p{margin:3px 0 0;font-size:15px;line-height:1.35}
+.yzs-olay{align-self:center;font-size:12px;color:#5f7387;background:#e3ecf5;padding:5px 12px;border-radius:999px;text-align:center}
+.yzs-m{display:flex;gap:8px;align-items:flex-end;max-width:86%}
+.yzs-m .av{width:32px;height:32px;border-radius:50%;flex:none;background:#2b7cd3;color:#fff;display:grid;place-items:center;font-size:12px;font-weight:700}
+.yzs-m .av.mud{background:#6d4bc4}.yzs-m .av.sah{background:#0e9f9a}
+.yzs-m .bal{background:#fff;border:1px solid #dfe8f1;border-radius:16px 16px 16px 4px;padding:9px 12px}
+.yzs-m .bal b{display:block;font-size:12px;color:#1f6fbf}.yzs-m .bal.mud b{color:#6d4bc4}.yzs-m .bal.sah b{color:#0b7f7b}
+.yzs-m p{margin:2px 0 0;font-size:15px;line-height:1.35;white-space:pre-wrap;word-break:break-word}
+.yzs-m time{display:block;font-size:11px;color:#5f7387;text-align:right;margin-top:3px}
+.yzs-m.ben{align-self:flex-end}.yzs-m.ben .bal{background:#2b7cd3;border-color:#2b7cd3;color:#fff;border-radius:16px 16px 4px 16px}.yzs-m.ben .bal b{display:none}.yzs-m.ben time{color:#dbeafe}
+.yzs-hz{display:flex;gap:8px;padding:8px 14px;overflow-x:auto;scrollbar-width:none}
+.yzs-hz button{flex:none;min-height:40px;padding:8px 14px;border-radius:999px;border:1.5px solid #bcd3ea;background:#fff;color:#14283b;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit}
+.yzs-hz button.y{border-color:#a7dcb9;color:#15803d}
+.yzs-dur{display:flex;align-items:center;gap:8px;margin:0 14px 6px;padding:8px 10px;border-radius:12px;background:#fff8ec;border:1px solid #f3d7a6;font-size:14px}
+.yzs-dur select{flex:1;min-height:38px;border-radius:10px;border:1px solid #f3d7a6;background:#fff;font:inherit;padding:0 8px}
+.yzs-alt{background:#fff;border-top:1px solid #dfe8f1;padding:10px 12px calc(14px + env(safe-area-inset-bottom));display:flex;align-items:flex-end;gap:8px}
+.yzs-alt textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;border-radius:16px;border:2px solid #bcd3ea;background:#f8fbfe;padding:12px 14px;font:400 16px/1.3 var(--body);color:#14283b}
+.yzs-alt textarea:focus{outline:0;border-color:#2b7cd3}
+.yzs-alt button{width:48px;height:48px;flex:none;border-radius:16px;border:1px solid #dfe8f1;background:#f1f6fb;display:grid;place-items:center;cursor:pointer;font-size:20px}
+.yzs-alt button.gnd{background:#2b7cd3;border-color:#2b7cd3;color:#fff;box-shadow:0 8px 18px rgba(43,124,211,.35)}
+.yzs-alt button.dinliyor{background:#d92d20;border-color:#d92d20;color:#fff}
+.yzs-alt button:disabled{opacity:.5}
+.yzs-kilit{padding:14px;text-align:center;color:#5f7387;font-size:14px;background:#fff;border-top:1px solid #dfe8f1}
 /* ✍️ Yazarak bildir: büyük mesaj kutusu, yazdıkça arıza türü / blok / kat kendiliğinden seçilir */
 .msj-k{border:2px solid #16a34a;background:linear-gradient(160deg,rgba(22,163,74,.08),transparent 70%)}
 .msj-ust{display:flex;gap:14px;align-items:center;margin-bottom:12px}.msj-ust b{display:block;font-size:19px}.msj-ust small{color:var(--muted);font-size:14px;line-height:1.35;display:block;margin-top:3px}
@@ -2029,6 +2071,7 @@ function FirebaseStore(cfg){
     },
     async updateTasinma(id, p){ await fs.updateDoc(fs.doc(db,"tasinma",id), p); },
     idToken: () => auth && auth.currentUser ? auth.currentUser.getIdToken() : Promise.resolve(null),
+    uid: () => (auth && auth.currentUser && auth.currentUser.uid) || "",
     kim: () => tech ? "Teknisyen" : ((auth && auth.currentUser && auth.currentUser.email) || "").split("@")[0],
     rolAd: () => tech ? "teknisyen" : tesisRol ? "tesis" : yonRol ? "yonetim" : null,
     async bildirimToken(vapid, reg){ await ready; const m = await import(B+"firebase-messaging.js"); if (!(await m.isSupported())) throw {code:"desteklenmiyor"}; return m.getToken(m.getMessaging(apRef), {vapidKey:vapid, serviceWorkerRegistration:reg}); },
@@ -2229,6 +2272,7 @@ function fis(a, panel){
       </div>`:""}
     ${!panel && a.note?`<p class="t-note"><b>${esc(a.karan || "Teknisyen")} notu:</b> ${esc(a.note)}</p>`:""}
     ${panel && a.note && a.karan && a.karan !== "Teknisyen"?`<p class="t-note">💬 <b>${esc(a.karan)}:</b> ${esc(a.note)}</p>`:""}
+    ${yzsOnizle(a)}${yzsBtn(a, "act") ? `<div class="actions">${yzsBtn(a, "act")}</div>` : ""}
     ${cozumBilgi(a, panel)}${!panel ? sakinGeriBildirim(a) : ""}
     ${panel?`
       <label class="f" style="font-weight:400">Teknisyen notu<input type="text" id="note-${a.id}" data-note="${a.id}" value="${esc(S.notes[a.id] ?? a.note ?? "")}" placeholder="Sakinin göreceği not (ör. Yarın öğleden sonra geliyorum)"></label>
@@ -4608,7 +4652,7 @@ function bahceIsKart(){
   return `<section class="d-kart bi-kart"><div class="d-bas"><h2>🌿 Bahçe işlerim${ac ? ` · ${ac}` : ""}</h2></div>
     ${L.map(a => `<div class="bi${acik(a) ? "" : " bitti"}">
       <div class="bi-m"><b>${esc((a.issues || []).filter(x => x !== "Diğer").join(", ") || "Bahçe işi")}</b><small>📍 ${esc(yer(a))} · 👤 ${esc(a.name || "Personel")} · ${new Date(a.createdAt).toLocaleString("tr-TR",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small>
-        ${a.desc ? `<p>${esc(String(a.desc).slice(0, 140))}</p>` : ""}${a.note ? `<p class="pb-not">💬 <b>${esc(a.karan || "Not")}:</b> ${esc(String(a.note).slice(0, 140))}</p>` : ""}</div>
+        ${a.desc ? `<p>${esc(String(a.desc).slice(0, 140))}</p>` : ""}${a.note ? `<p class="pb-not">💬 <b>${esc(a.karan || "Not")}:</b> ${esc(String(a.note).slice(0, 140))}</p>` : ""}${yzsBtn(a, "pill-btn")}</div>
       ${acik(a) ? (BI.not === a.id
         ? `<div class="bi-not"><input id="biNot" maxlength="120" placeholder="Neden yapılamadı? (örn. makine arızalı, yağmur)"><div class="bi-b"><button class="pill-btn" data-act="biGonder" data-id="${a.id}">Gönder</button><button class="pill-btn" data-act="biVazgec">Vazgeç</button></div></div>`
         : `<div class="bi-b"><button class="pill-btn bi-ok" data-act="biYaptim" data-id="${a.id}" ${BI.mesgul ? "disabled" : ""}>✓ Yaptım</button><button class="pill-btn bi-no" data-act="biYapamadim" data-id="${a.id}" ${BI.mesgul ? "disabled" : ""}>✗ Yapamadım</button></div>`)
@@ -4637,7 +4681,7 @@ function pBildirimlerKart(){
   const goster = S.pbTum ? L : L.slice(0, 2);
   return `<section class="d-kart pb-kart"><div class="d-bas"><h2>📋 Bildirimler</h2><span class="pb-say">Son 2 gün · ${L.length}</span></div>
     <div class="pb-liste">${goster.map(a => `<div class="pb${a.cat==="p_asansor" ? " as" : ""}"><span class="pb-ic" style="--c:${({p_isik:"#f08c00",p_kapi:"#7c3aed",p_asansor:"#0e9f9a",p_kabin:"#0b7f7b",p_su:"#1d6ff2",p_hasar:"#e11d48",p_bahce:"#15a34a",p_malzeme:"#c2620c",p_temiz:"#d1338c"})[a.cat] || "#475569"}"><svg viewBox="0 0 24 24">${(PKAT.find(k => k.id === a.cat) || {ic:""}).ic}</svg></span>
-      <div class="pb-m"><b>${esc(catOf(a.cat).ad)} · ${esc(yer(a))}</b><small>${esc(metin(a).slice(0, 90))}</small><div class="pb-alt"><span class="pb-kim">👤 ${esc(a.name || "Personel")} · ${bolum(a.rol)}</span>${durum(a)}<time>${gun(a.createdAt)}</time></div>${asWaBtn(a, "pill-btn pb-wa")}${String(a.note||"").trim() ? `<p class="pb-not">${a.karan && a.karan !== "Teknisyen" ? "💬" : "🔧"} <b>${esc(a.karan || "Teknisyen")}:</b> ${esc(String(a.note).trim().slice(0, 160))}</p>` : ""}</div></div>`).join("")}</div>
+      <div class="pb-m"><b>${esc(catOf(a.cat).ad)} · ${esc(yer(a))}</b><small>${esc(metin(a).slice(0, 90))}</small><div class="pb-alt"><span class="pb-kim">👤 ${esc(a.name || "Personel")} · ${bolum(a.rol)}</span>${durum(a)}<time>${gun(a.createdAt)}</time></div>${asWaBtn(a, "pill-btn pb-wa")}${String(a.note||"").trim() ? `<p class="pb-not">${a.karan && a.karan !== "Teknisyen" ? "💬" : "🔧"} <b>${esc(a.karan || "Teknisyen")}:</b> ${esc(String(a.note).trim().slice(0, 160))}</p>` : ""}${yzsBtn(a, "pill-btn pb-wa")}</div></div>`).join("")}</div>
     ${L.length > 2 ? `<button class="pill-btn" data-act="pbTum" style="margin-top:10px;width:100%">${S.pbTum ? "Daha az göster" : `+${L.length - 2} bildirim daha · tümünü göster`}</button>` : ""}</section>`;
 }
 /* Müdür (tesis): malzeme talepleri + temizlik ve bahçe arızalarını "İlgileniyorum / Karşılandı-Çözüldü / Not" ile yönetir; talebi açana bildirim gider */
@@ -4657,7 +4701,7 @@ function malzemeKart(){
     ${L.map(a => `<div class="mz">
       <div class="mz-m"><span class="mz-t">${turAd(a)}</span><b>${esc(bildirimMetni(a) || (a.cat === "p_malzeme" ? "Malzeme" : catOf(a.cat).ad))}</b><small>👤 ${esc(a.name||"Personel")}${a.rol ? ` (${esc(a.rol)})` : ""} · ${esc(a.alan || (a.block ? a.block + " Blok" : ""))} · ${new Date(a.createdAt).toDateString() === new Date().toDateString() ? saatYaz(a.createdAt) : new Date(a.createdAt).toLocaleDateString("tr-TR",{day:"numeric",month:"short"}) + " " + saatYaz(a.createdAt)}</small>${durum(a)}
         ${String(a.note||"").trim() ? `<p class="pb-not">💬 <b>${esc(a.karan || "Not")}:</b> ${esc(String(a.note).slice(0,160))}</p>` : ""}
-        <div class="foto-sat">${fotoBtn(a.id, a.fotoSayi, "appt")}${asWaBtn(a, "pill-btn")}</div>${asAkis(a)}</div>
+        <div class="foto-sat">${fotoBtn(a.id, a.fotoSayi, "appt")}${asWaBtn(a, "pill-btn")}${yzsBtn(a, "pill-btn")}</div>${asAkis(a)}</div>
       ${acik(a) && !mud(a) ? `<div class="mz-b"><span class="mz-tk">Teknisyen ilgilenecek</span><button class="pill-btn" data-act="mzNotAc" data-id="${a.id}">💬 Not</button></div>` : ""}
       ${acik(a) && mud(a) ? `<div class="mz-b">${a.status === "bekliyor" ? `<button class="pill-btn" data-act="mzDurum" data-v="onaylandi" data-id="${a.id}">🔧 İlgileniyorum</button>` : ""}<button class="pill-btn vd-ok" data-act="mzDurum" data-v="tamamlandi" data-id="${a.id}">✅ ${bitti(a)}</button><button class="pill-btn" data-act="mzNotAc" data-id="${a.id}">💬 Not</button></div>` : ""}
       ${MZ.not === a.id ? `<div class="mz-f"><input id="mz_not" maxlength="160" placeholder="Örn. Yarın sabah depodan alınacak" value="${esc(a.note||"")}"><button class="pill-btn" data-act="mzNotKaydet" data-id="${a.id}">Kaydet</button></div>` : ""}
@@ -5957,14 +6001,14 @@ function amDetay(a){
     <div class="am-blok"><h4>${amIc("not")}Arıza açıklaması</h4><p>${esc(a.desc || "Açıklama yok")}</p></div>
     ${a.fotoSayi ? `<button class="am-foto" data-act="foto" data-id="${a.id}">${amIc("foto")}Fotoğrafı gör${a.fotoSayi>1 ? ` (${a.fotoSayi})` : ""}<span>Büyüt</span></button>` : ""}
     ${a.zaman ? `<div class="am-blok"><h4>${amIc("saat")}Sakinin uygun zamanı</h4><p>${esc(zamanAd(a.zaman))}</p></div>` : ""}
-    ${cozumBilgi(a, true)}
-    ${a.note && a.karan && a.karan !== "Teknisyen" ? `<div class="am-blok"><h4>${amIc("kisi")}${esc(a.karan)} notu</h4><p>${esc(a.note)}</p></div>` : ""}
+    ${cozumBilgi(a, true)}${yzsOnizle(a)}
+    ${a.note && a.karan && a.karan !== "Teknisyen" && !(a.mesajlar || []).length ? `<div class="am-blok"><h4>${amIc("kisi")}${esc(a.karan)} notu</h4><p>${esc(a.note)}</p></div>` : ""}
     ${tk ? `<div class="am-blok"><h4>${amIc("tel")}Asansör firması</h4>${asAkis(a)}</div>` : ""}
     <label class="am-blok am-not"><h4>${amIc("not")}Teknisyen notu</h4><input type="text" id="note-${a.id}" data-note="${a.id}" value="${esc(S.notes[a.id] ?? a.note ?? "")}" placeholder="Sakinin göreceği not (ör. Yarın öğleden sonra geliyorum)"></label>
     <div class="am-eylem">
       ${a.status==="bekliyor" ? `<button class="am-b ana" data-act="durum" data-id="${a.id}" data-v="onaylandi">${amIc("isl")}İlgileniyorum</button>` : ""}
       ${a.status==="onaylandi" ? `<button class="am-b ana" data-act="durum" data-id="${a.id}" data-v="tamamlandi">${amIc("ok")}Tamamlandı</button>` : ""}
-      ${asWaBtn(a, "am-b wa")}
+      ${asWaBtn(a, "am-b wa")}${yzsBtn(a, "am-b")}
       <button class="am-b" data-act="not" data-id="${a.id}">${amIc("not")}Notu kaydet</button>
       ${acik(a) ? `<button class="am-b sil ${armed ? "armed" : ""}" data-act="iptal" data-id="${a.id}">${amIc("x")}${armed ? "Eminim, iptal et" : "İptal et"}</button>` : `<button class="am-b" data-act="durum" data-id="${a.id}" data-v="bekliyor">Yeniden aç</button>`}
     </div></div></div>`;
@@ -5989,7 +6033,7 @@ function fisPanel(a){
     <div class="pn-eylem">
       ${a.status==="bekliyor" ? `<button class="pn-b ana" data-act="durum" data-id="${a.id}" data-v="onaylandi">${amIc("isl")}İlgileniyorum</button>` : ""}
       ${a.status==="onaylandi" ? `<button class="pn-b ana yesil" data-act="durum" data-id="${a.id}" data-v="tamamlandi">${amIc("ok")}Tamamlandı</button>` : ""}
-      ${asWaBtn(a, "pn-b wa")}
+      ${asWaBtn(a, "pn-b wa")}${yzsBtn(a, "pn-b")}
       ${!acik(a) ? `<button class="pn-b" data-act="durum" data-id="${a.id}" data-v="bekliyor">Yeniden aç</button>` : ""}
       ${acik(a) ? `<button class="pn-iptal${armed ? " armed" : ""}" data-act="iptal" data-id="${a.id}">${amIc("x")}${armed ? "Eminim, iptal et" : "İptal et"}</button>` : ""}
     </div>
@@ -7481,11 +7525,122 @@ function kodBaslat(){
   KOD.un = store.listenKod(L => { KOD.liste = L.filter(k=>/^\d{6}$/.test(k.id)); KOD.yuklendi = true; gorevBaslat(); setTimeout(dizinYayinla, 1500); const z = L.find(k=>k.id==="zorunlu"); S.kodZorunlu = !!(z && z.aktif); if (S.view==="panel") setTimeout(render,0); });
 }
 
+/* ===================== 💬 YAZIŞMA (arıza ve malzeme talebinin altında) =====================
+   Mesajlar arıza belgesinin "mesajlar" dizisinde (postacı yazar, yetkiyi o doğrular). Arızayı açan kişi ve ekip
+   (teknisyen, müdür, yönetim) yazar; her mesajda karşı tarafa telefon bildirimi gider. Ekip durumu da değiştirebilir. */
+const Y = {ac:null, taslak:{}, gonder:false, durum:{}, gor:{}, ses:null};
+try { Y.gor = JSON.parse(localStorage.getItem("bz1-yzs-gor")) || {}; } catch(e){}
+try { const q = new URLSearchParams(location.search).get("yzs"); if (q && /^[A-Za-z0-9_-]{4,64}$/.test(q)) Y.bekleyen = q; } catch(e){}
+const yzsUid = () => (store.uid && store.uid()) || "";
+const yzsBul = id => [...(S.all||[]), ...(IK.pers||[]), ...(S.mine||[])].find(x => x.id === id) || null;
+const yzsEkip = () => !!(store.isTech() || (store.isTesis && store.isTesis()) || (store.isYetkili && store.isYetkili()));
+const yzsSahip = a => !!(a && ((a.uid && a.uid === yzsUid()) || (S.p && S.p.kod && a.kod === S.p.kod)));
+const yzsMudurKat = ["p_malzeme","p_temiz","p_bahce","p_asansor"];
+const yzsDurumYetki = a => store.isTech() || (!!(store.isTesis && store.isTesis()) && a.src === "personel" && yzsMudurKat.includes(a.cat));
+function yzsListe(a){
+  const L = (a.mesajlar || []).slice().sort((x, y) => x.t - y.t);
+  if (!L.length && String(a.note || "").trim()) L.push({i:"not", t:a.guncelTs || a.createdAt, m:String(a.note), a:a.karan || "Teknisyen", r:a.karan || "Teknisyen", s:"ekip"});
+  return L;
+}
+function yzsYeni(a){ const son = (a.mesajlar || []).slice(-1)[0]; return !!(son && son.u !== yzsUid() && son.t > (Y.gor[a.id] || 0) && Date.now() - son.t < 7*864e5); }
+function yzsBtn(a, cls){
+  if (!a || a.status === "iptal" || a.sample || !(yzsEkip() || yzsSahip(a))) return "";
+  const n = (a.mesajlar || []).length, yeni = yzsYeni(a);
+  return `<button class="${cls || "pill-btn"} yzs-btn" data-act="yzsAc" data-id="${a.id}">💬 Yazışma${n ? " · " + n : ""}${yeni ? "<i>yeni</i>" : ""}</button>`;
+}
+function yzsOnizle(a){ const son = (a.mesajlar || []).slice(-1)[0]; if (!son) return "";
+  return `<p class="yzs-on" data-act="yzsAc" data-id="${a.id}" style="cursor:pointer">💬 <span><b>${esc(son.a)}:</b> ${esc(String(son.m || "").slice(0, 120))}</span></p>`; }
+function yzsSheet(a){
+  const ek = yzsEkip(), sah = yzsSahip(a), mlz = a.cat === "p_malzeme", uid = yzsUid() || "demo-ben";
+  const yer = a.alan || (a.block ? `${a.block} Blok${a.kat ? " · " + a.kat : ""}${a.flat ? " · Daire " + a.flat : ""}` : "Ortak alan");
+  const dAd = {bekliyor:["Yeni","b"], onaylandi:[mlz ? "İlgileniliyor" : "İşlemde","o"], tamamlandi:[mlz ? "Karşılandı" : "Çözüldü","t"], iptal:["İptal","i"]}[a.status] || ["?","i"];
+  const st = a.status, ad = [["Bildirildi", true], [mlz ? "İlgileniliyor" : "İşlemde", st === "onaylandi" || st === "tamamlandi"], [mlz ? "Karşılandı" : "Çözüldü", st === "tamamlandi"]];
+  const adim = ad.map((x, i) => `${i ? `<em class="${x[1] ? "ok" : ""}"></em>` : ""}<span class="${x[1] ? (i === ad.filter(y => y[1]).length - 1 && st !== "tamamlandi" && i ? "su" : "ok") : ""}"><i></i>${x[0]}</span>`).join("");
+  const saat = t => { const d = new Date(t), b = new Date(); const h = d.toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"}); return d.toDateString() === b.toDateString() ? h : d.toLocaleDateString("tr-TR", {day:"numeric", month:"short"}) + " " + h; };
+  const bas = x => String(x || "?").split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toLocaleUpperCase("tr");
+  const durumAd = {onaylandi: mlz ? "İlgileniliyor" : "İşleme alındı", tamamlandi: mlz ? "Karşılandı" : "Çözüldü olarak işaretlendi", bekliyor: "Yeniden açıldı"};
+  const akis = yzsListe(a).map(m => {
+    const ben = uid && m.u === uid, tip = m.s === "sahip" ? "sah" : /Müdür/.test(m.r || "") ? "mud" : "";
+    const ol = m.d ? `<div class="yzs-olay">${esc(m.a)} · ${durumAd[m.d] || m.d} · ${saat(m.t)}</div>` : "";
+    if (!m.m) return ol;
+    return `<div class="yzs-m${ben ? " ben" : ""}">${ben ? "" : `<span class="av ${tip}">${esc(bas(m.a))}</span>`}<div class="bal ${tip}"><b>${esc(m.a)}${m.r && m.r !== m.a ? " · " + esc(m.r) : ""}</b><p>${esc(m.m)}</p><time>${saat(m.t)}</time></div></div>${ol}`;
+  }).join("");
+  const hz = ek ? (mlz ? [["Onaylandı, depodan alınabilir","onaylandi"],["Yarın gelecek","onaylandi"],["Stokta yok, sipariş verildi","onaylandi"],["Teslim edildi","tamamlandi",1]]
+                       : [["Ekip yola çıktı","onaylandi"],["Firma çağrıldı","onaylandi"],["Parça bekleniyor","onaylandi"],["Yarın yapılacak","onaylandi"],["Çözüldü","tamamlandi",1]])
+               : (mlz ? [["Teslim aldım","",1],["Acil lazım",""],["Ne zaman gelir?",""]] : [["Hâlâ devam ediyor",""],["Ne zaman yapılır?",""],["Çözüldü, teşekkürler","",1]]);
+  const yaz = (ek || sah) && st !== "iptal";
+  const dy = ek && yzsDurumYetki(a), sec = Y.durum[a.id] ?? (st === "bekliyor" ? "onaylandi" : "");
+  return `<div class="yzs-kat" data-act="yzsKapat"><section class="yzs" role="dialog" aria-label="Yazışma">
+    <div class="yzs-bas"><button data-act="yzsKapat" aria-label="Kapat">✕</button><div style="flex:1;min-width:0"><b>${esc(catOf(a.cat).ad)} · ${esc(yer)}</b><small>${esc(fisNo(a))}${a.name ? " · " + esc(a.name) : ""}</small></div><span class="yzs-d ${dAd[1]}">${dAd[0]}</span></div>
+    ${st === "iptal" ? "" : `<div class="yzs-adim">${adim}</div>`}
+    <div class="yzs-akis" id="yzsAkis">
+      <div class="yzs-ilk"><small>${mlz ? "Talep" : "Bildirim"} · ${saat(a.createdAt)}${a.fotoSayi ? ` · <button class="pill-btn" data-act="foto" data-id="${a.id}" style="padding:2px 10px;min-height:0">📷 Fotoğraf</button>` : ""}</small><p>${esc(a.desc || (a.issues || []).join(", ") || "Açıklama yok")}</p></div>
+      ${akis || `<div class="yzs-olay">Henüz mesaj yok. ${ek ? "Bildiren kişiye buradan yazabilirsiniz." : "Teknik servise buradan yazabilirsiniz."}</div>`}
+    </div>
+    ${yaz ? `<div class="yzs-hz">${hz.map(([m, d, y]) => `<button class="${y ? "y" : ""}" data-act="yzsHazir" data-id="${a.id}" data-m="${esc(m)}" data-d="${dy ? d : ""}" ${Y.gonder ? "disabled" : ""}>${esc(m)}</button>`).join("")}</div>
+      ${dy ? `<label class="yzs-dur">Durum: <select id="yzsDurum" data-id="${a.id}"><option value="">Değiştirme (${dAd[0]})</option>${st !== "onaylandi" && st !== "tamamlandi" ? `<option value="onaylandi" ${sec === "onaylandi" ? "selected" : ""}>${mlz ? "İlgileniliyor" : "İşlemde"}</option>` : ""}${st !== "tamamlandi" ? `<option value="tamamlandi" ${sec === "tamamlandi" ? "selected" : ""}>${mlz ? "Karşılandı" : "Çözüldü"}</option>` : `<option value="bekliyor" ${sec === "bekliyor" ? "selected" : ""}>Yeniden aç</option>`}</select></label>` : ""}
+      <div class="yzs-alt"><textarea id="yzsMetin" data-id="${a.id}" rows="1" maxlength="500" placeholder="Mesaj yazın…" aria-label="Mesaj">${esc(Y.taslak[a.id] || "")}</textarea>
+        ${(window.SpeechRecognition || window.webkitSpeechRecognition) ? `<button class="${Y.ses ? "dinliyor" : ""}" data-act="yzsSes" data-id="${a.id}" aria-label="Konuşarak yaz">🎤</button>` : ""}
+        <button class="gnd" data-act="yzsGonder" data-id="${a.id}" aria-label="Gönder" ${Y.gonder ? "disabled" : ""}>➤</button></div>`
+      : `<div class="yzs-kilit">${st === "iptal" ? "Bu kayıt iptal edildi, yazışma kapalı." : "Bu yazışmayı sadece bildiren kişi ve ekip yazabilir."}</div>`}
+  </section></div>`;
+}
+async function yzsGonder(id, metin, durum){
+  const a = yzsBul(id); if (!a || Y.gonder) return;
+  metin = String(metin || "").trim().slice(0, 500); if (!metin && !durum) { toast("Mesaj yazın"); return; }
+  const ek = yzsEkip();
+  if (!(AYAR.bildirimSunucu && store.idToken && AYAR.firebase)){   // demo: yerel
+    a.mesajlar = [...(a.mesajlar || []), {i:String(Date.now()), t:Date.now(), m:metin, a: ek ? (dashAd() || "Teknik Servis") : (S.p && S.p.name) || "Ben", r: ek ? "Teknik Servis" : "Personel", s: ek ? "ekip" : "sahip", u: yzsUid() || "demo-ben", ...(durum ? {d:durum} : {})}];
+    if (durum) a.status = durum;
+    Y.taslak[id] = ""; delete Y.durum[id]; render(); toast("Gönderildi (demo)"); return;
+  }
+  Y.gonder = true; render();
+  try {
+    const idToken = await store.idToken(); if (!idToken) throw new Error("Oturum bulunamadı, uygulamayı yeniden açın");
+    const ben = pDashKim(), kod = (S.p && S.p.kod) || (ben && ben.kod) || "";
+    const r = await fetch(AYAR.bildirimSunucu, {method:"POST", body: JSON.stringify({tur:"arizaMesaj", idToken, kod, ad: ek ? (dashAd() || "") : (S.p && S.p.name) || "", id, metin, durum: durum || ""})});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("Sunucu hatası " + r.status));
+    if (j.mesaj && !(a.mesajlar || []).some(m => m.i === j.mesaj.i)) a.mesajlar = [...(a.mesajlar || []), j.mesaj];
+    if (j.mesaj && j.mesaj.d) a.status = j.mesaj.d;
+    Y.taslak[id] = ""; delete Y.durum[id]; Y.gor[id] = Date.now(); try { localStorage.setItem("bz1-yzs-gor", JSON.stringify(Y.gor)); } catch(e){}
+  } catch(e){ toast("Gönderilemedi: " + (e.message || e)); }
+  Y.gonder = false; render();
+}
+function yzsSes(id){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+  if (Y.ses){ try { Y.ses.stop(); } catch(e){} Y.ses = null; render(); return; }
+  const r = new SR(); r.lang = "tr-TR"; r.interimResults = false; r.continuous = false;
+  r.onresult = e => { const t = Array.from(e.results).map(x => x[0].transcript).join(" ").trim(); if (!t) return;
+    Y.taslak[id] = ((Y.taslak[id] || "") + " " + t).trim(); const el = document.getElementById("yzsMetin"); if (el) el.value = Y.taslak[id]; };
+  r.onend = () => { Y.ses = null; render(); }; r.onerror = () => { Y.ses = null; render(); };
+  Y.ses = r; try { r.start(); } catch(e){ Y.ses = null; } render();
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest('[data-act^="yzs"]'); if (!b) return;
+  const act = b.dataset.act, id = b.dataset.id;
+  if (act === "yzsKapat" && b.classList.contains("yzs-kat") && e.target !== b) return;   // sayfanın içine tıklama
+  e.stopPropagation(); e.preventDefault();
+  if (act === "yzsAc"){ Y.ac = id; Y.gor[id] = Date.now(); try { localStorage.setItem("bz1-yzs-gor", JSON.stringify(Y.gor)); } catch(e){} render(); }
+  else if (act === "yzsKapat"){ if (Y.ses) try { Y.ses.stop(); } catch(e){} Y.ac = null; render(); }
+  else if (act === "yzsHazir") yzsGonder(id, b.dataset.m, b.dataset.d || "");
+  else if (act === "yzsGonder"){ const sel = document.getElementById("yzsDurum"); yzsGonder(id, Y.taslak[id], sel ? sel.value : ""); }
+  else if (act === "yzsSes") yzsSes(id);
+}, true);
+document.addEventListener("input", e => { if (e.target.id === "yzsMetin"){ Y.taslak[e.target.dataset.id] = e.target.value; e.target.style.height = "auto"; e.target.style.height = Math.min(140, e.target.scrollHeight) + "px"; } });
+document.addEventListener("change", e => { if (e.target.id === "yzsDurum") Y.durum[e.target.dataset.id] = e.target.value; });
+function yzsCiz(){
+  if (Y.bekleyen && yzsBul(Y.bekleyen)){ Y.ac = Y.bekleyen; Y.bekleyen = null; Y.gor[Y.ac] = Date.now(); }
+  if (!Y.ac) { document.body.classList.remove("yzs-acik"); return; }
+  const a = yzsBul(Y.ac); if (!a) return;
+  $("#view").insertAdjacentHTML("beforeend", yzsSheet(a)); document.body.classList.add("yzs-acik");
+  const ak = document.getElementById("yzsAkis"); if (ak) ak.scrollTop = ak.scrollHeight;
+}
 function render(){
   syncForm();
   const keep = document.activeElement && document.activeElement.id;
   $("#view").innerHTML = S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : vRandevu();
   if (S.kapanis) $("#view").insertAdjacentHTML("beforeend", kapanisSheet());
+  yzsCiz();
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
   document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());

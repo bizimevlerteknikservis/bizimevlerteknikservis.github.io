@@ -140,7 +140,7 @@ async function gonder(env, sa, hedef, icerik, sayfa) {
     const r = await fetch(`https://fcm.googleapis.com/v1/projects/${sa.project_id}/messages:send`, { method: "POST",
       headers: { authorization: "Bearer " + anahtar, "content-type": "application/json" },
       body: JSON.stringify({ message: { token: t.token,
-        data: { title: icerik.title, body: icerik.body, url: adres(env.SITE, t, sayfa), ikon: ikon(env.SITE, t), tag: icerik.tag || "", onemli: icerik.onemli ? "1" : "0" },
+        data: { title: icerik.title, body: icerik.body, url: icerik.soru ? adres(env.SITE, t, sayfa).replace(/^([^#?]*)(\?[^#]*)?/, (x, a, b) => a + (b ? b + "&" : "?") + icerik.soru) : adres(env.SITE, t, sayfa), ikon: ikon(env.SITE, t), tag: icerik.tag || "", onemli: icerik.onemli ? "1" : "0" },
         webpush: { headers: { Urgency: "high", TTL: "86400" } } } }) });
     if (r.ok) return 1;
     const j = await r.json().catch(() => ({}));
@@ -935,6 +935,60 @@ async function buzBaslat(env, sa, g) {
   return buzGorevVer(env, sa, t, simdi, kmTemiz(g.ad || kim.ad, 40) || "elle");
 }
 
+/* ===== 💬 6.0.0: Arıza ve malzeme talebinin altında yazışma =====
+   Yazışma arıza belgesinin içinde "mesajlar" dizisinde durur (en çok 80 mesaj); Firestore kuralı değişmez,
+   çünkü arızayı görebilen herkes yazışmayı da görür. Yazmak postacı üzerinden: yetkiyi postacı doğrular.
+   Yazabilenler: arızayı açan kişi (aynı oturum ya da aynı personel kodu) ve ekip (teknisyen, müdür, yönetim, amir).
+   Ekip durumu da değiştirebilir: teknisyen her arızada, müdür malzeme/temizlik/bahçe/asansörde.
+   POST {tur:"arizaMesaj", idToken, kod, ad, id, metin, durum?} */
+const YZS_ROL = { teknisyen: "Teknik Servis", mudur: "Tesis Müdürü", yonetim: "Yönetim", amir: "Güvenlik Amiri" };
+const YZS_MUDUR_KAT = ["p_malzeme", "p_temiz", "p_bahce", "p_asansor"];
+async function arizaMesaj(env, sa, g, ip) {
+  if (!hsSinir("yzs" + ip, 12)) return { hata: "çok sık, biraz bekleyin", kod: 429 };
+  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return { hata: "oturum doğrulanamadı", kod: 401 };
+  const id = String(g.id || ""); if (!/^[A-Za-z0-9_-]{4,64}$/.test(id)) return { hata: "kayıt", kod: 400 };
+  const a = await fsOku(sa, "appointments/" + id); if (!a) return { hata: "kayıt bulunamadı", kod: 404 };
+  if ((a.mesajlar || []).length >= 80) return { hata: "Bu yazışma doldu, yeni bildirim açın", kod: 409 };
+  let kim = null; try { kim = await hsKim(env, sa, g); } catch (e) {}
+  const kod = /^\d{6}$/.test(String(g.kod || "")) ? String(g.kod) : "";
+  let kodBelge = null; if (kod && a.kod === kod) { kodBelge = await kodOku(sa, env, kod).catch(() => null); if (!kodBelge || kodBelge.aktif !== true) kodBelge = null; }
+  if (kim && kim.rol === "yonetim" && kod) { const kb = await kodOku(sa, env, kod).catch(() => null); if (kb && kb.aktif === true && kb.rol === "Teknik") kim = { ...kim, rol: "teknisyen" }; }
+  const sahip = a.uid === yuk.sub || !!kodBelge;
+  if (!kim && !sahip) return { hata: "Bu yazışmaya yazma yetkiniz yok", kod: 403 };
+  const ekip = !!kim && !(sahip && !kim.program && kim.rol === "amir" && a.uid === yuk.sub);
+  const metin = kmTemiz(g.metin, 500);
+  let durum = ["bekliyor", "onaylandi", "tamamlandi"].includes(g.durum) ? g.durum : "";
+  if (durum && !(ekip && (kim.rol === "teknisyen" || (kim.rol === "mudur" && a.src === "personel" && YZS_MUDUR_KAT.includes(a.cat))))) durum = "";
+  if (durum === a.status) durum = "";
+  if (!metin && !durum) return { hata: "boş mesaj", kod: 400 };
+  const rol = ekip ? (YZS_ROL[kim.rol] || "Ekip") : (a.src === "personel" ? kmTemiz(a.rol || "Personel", 30) : "Sakin");
+  const ad = ekip ? (kmTemiz(g.ad || kim.ad, 40) || rol) : (kmTemiz((kodBelge && kodBelge.ad) || a.name, 40) || rol);
+  const simdi = Date.now(), m = { i: crypto.randomUUID().slice(0, 8), t: simdi, m: metin, a: ad, r: rol, s: ekip ? "ekip" : "sahip", u: yuk.sub, ...(durum ? { d: durum } : {}) };
+  const alan = { sonMesajTs: simdi, sonMesajKim: m.s, sonMesaj: kisa((metin || "Durum güncellendi"), 120), sonMesajAd: ad };
+  if (ekip) { alan.guncelTs = simdi; alan.karan = ad; if (metin) alan.note = metin.slice(0, 160); }
+  if (durum) { alan.status = durum; if (durum === "tamamlandi") alan.completedAt = simdi; if (durum === "onaylandi" && !a.onayTs) alan.onayTs = simdi; }
+  const ad0 = `projects/${sa.project_id}/databases/(default)/documents/appointments/${id}`;
+  const r = await fetch(`${fsKok(sa)}:commit`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" },
+    body: JSON.stringify({ writes: [{ update: { name: ad0, fields: Object.fromEntries(Object.entries(alan).map(([k, v]) => [k, fsDeger(v)])) },
+      updateMask: { fieldPaths: Object.keys(alan) }, updateTransforms: [{ fieldPath: "mesajlar", appendMissingElements: { values: [fsDeger(m)] } }], currentDocument: { exists: true } }] }) });
+  if (!r.ok) throw new Error("yazılamadı " + r.status);
+  // bildirim: ekip yazdıysa arızayı açana, açan yazdıysa ekibe (yazan hariç)
+  const yer = a.alan || (a.block ? `${a.block} Blok${a.kat ? " · " + a.kat : ""}${a.flat ? "/" + a.flat : ""}` : "Ortak alan");
+  const govde = kisa(`${durum ? ({ onaylandi: "🔧 İşleme alındı. ", tamamlandi: "✅ Çözüldü. ", bekliyor: "↩ Yeniden açıldı. " })[durum] : ""}${metin}`, 180);
+  let gitti = null;
+  try {
+    if (ekip) {
+      const hedef = a.src !== "personel" ? await sakinTelefon(sa, a.uid) : (await telefonlar(sa)).filter(t => (a.kod && t.kod === a.kod) || (a.uid && t.uid === a.uid));
+      gitti = await gonder(env, sa, hedef.filter(t => t.uid !== yuk.sub), { title: `💬 ${rol}: ${kisa(KAT[a.cat] || "Arıza", 30)} · ${kisa(yer, 30)}`, body: govde, tag: "yzs-" + id, soru: "yzs=" + id });
+    } else {
+      const T = await telefonlar(sa), mud = a.src === "personel" && (YZS_MUDUR_KAT.includes(a.cat) || a.cat === "p_malzeme");
+      const hedef = T.filter(t => t.uid !== yuk.sub && (t.rol === "teknisyen" || (mud && t.rol === "tesis")));
+      gitti = await gonder(env, sa, hedef, { title: `💬 ${kisa(ad, 30)}: ${kisa(KAT[a.cat] || "Arıza", 30)} · ${kisa(yer, 30)}`, body: govde, tag: "yzs-" + id, soru: "yzs=" + id }, "teknik.html#panel");
+    }
+  } catch (e) {}
+  return { ok: true, mesaj: m, bildirim: gitti };
+}
+
 /* ===== 🚌 5.7.0: Otobüs kapıda (İBB açık İETT servisi) =====
    GET ?otobus → Bizimevler 1 durağına gelen 146T (Yenikapı), MR54 (Halkalı), E-56 (Taksim) otobüsleri.
    İBB canlı konum servisi saatte 100 sorgu sınırlı: her hat en çok 2 dakikada bir sorulur (3 hat ≈ 90/saat),
@@ -1038,7 +1092,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 5.9.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.0.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1059,6 +1113,11 @@ export default {
       let sa4; try { sa4 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       const ip = req.headers.get("cf-connecting-ip") || "?";
       try { const s = tur === "halisaha" ? await halisaha(env, sa4, g, ip) : await cihazAnahtar(env, sa4, g, ip); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "arizaMesaj") {
+      let sa7; try { sa7 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      try { const r = await arizaMesaj(env, sa7, g, req.headers.get("cf-connecting-ip") || "?"); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "buzlanmaBaslat") {
