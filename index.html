@@ -1002,6 +1002,17 @@ body.yon-masa:not(.gunduz) .cz-b{background:rgba(22,163,74,.14);color:#bbf7d0}
 .msj-k textarea:focus{outline:0;border-color:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.15)}
 .msj-k textarea::placeholder{color:#94a3b8;font-weight:500}
 .msj-anla{margin-top:10px}.msj-anla small{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-bottom:6px}
+/* kompakt görünüm */
+.msj-k{padding:16px!important}
+.msj-k .msj-ust{gap:12px;margin-bottom:10px}.msj-k .msj-ic{width:44px;height:44px;border-radius:14px;font-size:22px;box-shadow:0 6px 14px rgba(22,163,74,.3)}
+.msj-k .msj-ust b{font-size:18px}.msj-k .msj-ust small{font-size:13.5px;margin-top:1px}
+.msj-k textarea{min-height:84px;height:96px;font-size:17px;padding:12px 14px;display:block}
+.msj-k .foto-alan{margin-top:10px;gap:8px}
+.msj-k .foto-btns{gap:8px}
+.msj-k .foto-ekle{min-height:0;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:8px;padding:11px 10px;border-radius:14px;border:1.5px solid #bfe5cd;background:#f3fbf6;color:#15803d}
+.msj-k .foto-ekle.ikincil{border-color:#d5e2ef;background:#f6f9fc;color:#36516b}
+.msj-k .foto-ekle svg{width:22px;height:22px}.msj-k .foto-ekle span{font-size:14.5px}.msj-k .foto-ekle small{display:none}
+.msj-k .foto-k{width:64px;height:64px}
 .msj-gonder{margin-top:12px;background:linear-gradient(140deg,#16a34a,#22c55e);box-shadow:0 12px 26px rgba(22,163,74,.35)}
 .msj-gonder:disabled{background:#cbd5e1;box-shadow:none}
 
@@ -3863,12 +3874,12 @@ function msjAnlaHtml(){
   return `<div class="msj-anla"><small>Anladığım:</small><div class="ses-cip">${tur}${mad}${yer}${as}</div></div>`;
 }
 function mesajKart(){ const p = S.p;
-  return `<section class="step msj-k"><div class="msj-ust"><span class="msj-ic">✍️</span><div><b>Yazarak bildirin</b><small>Sorunu kendi cümlenizle yazın. Arıza türü, blok ve kat kendiliğinden seçilir.</small></div></div>
-    <textarea id="p_desc" maxlength="300" rows="4" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti lazım" : "Örn. A3 blok 5. kat sol asansörün kapısı kapanmıyor"}">${esc(p.desc)}</textarea>
+  return `<section class="step msj-k"><div class="msj-ust"><span class="msj-ic">✍️</span><div><b>Yazarak bildirin</b><small>Yazın, gerisini sistem seçsin.</small></div></div>
+    <textarea id="p_desc" maxlength="300" rows="3" placeholder="${p.cat==="p_malzeme" ? "Örn. 2 rulo büyük boy çöp poşeti lazım" : "Örn. A3 blok 5. kat sol asansörün kapısı kapanmıyor"}">${esc(p.desc)}</textarea>
     <div id="msjAnla">${msjAnlaHtml()}</div>
     ${pFotoAlan()}
     <button class="cta msj-gonder" data-act="pGonder" ${personelHazir() && !S.sending ? "" : "disabled"}>${S.sending ? "Gönderiliyor…" : "📨 Teknik servise gönder"}</button>
-    <p class="hint" style="margin:10px 0 0;text-align:center">Seçimi düzeltmek isterseniz aşağı kaydırın.</p></section>`; }
+    </section>`; }
 function msjYenile(){
   const a = document.getElementById("msjAnla"); if (a) a.innerHTML = msjAnlaHtml();
   const d = document.getElementById("pAdimlar"); if (d) d.innerHTML = pAdimlar();
