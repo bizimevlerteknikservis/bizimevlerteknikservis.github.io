@@ -96,11 +96,11 @@ async function ilkKezMi(sa, anahtar) {
 }
 /* Basit sorgu: [[alan, "EQUAL"|"GREATER_THAN_OR_EQUAL", değer], ...] */
 function fsDeger(v) { return Array.isArray(v) ? { arrayValue: { values: v.map(fsDeger) } } : (v && typeof v === "object") ? { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, fsDeger(x)])) } } : typeof v === "number" ? (Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }) : typeof v === "boolean" ? { booleanValue: v } : v === null ? { nullValue: null } : { stringValue: String(v) }; }
-async function fsSorgu(sa, koleksiyon, kosullar, alanlar_) {
+async function fsSorgu(sa, koleksiyon, kosullar, alanlar_, ust) {
   const filtre = kosullar.map(([f, op, v]) => ({ fieldFilter: { field: { fieldPath: f }, op, value: fsDeger(v) } }));
   const sorgu = { from: [{ collectionId: koleksiyon }], ...(filtre.length ? { where: filtre.length === 1 ? filtre[0] : { compositeFilter: { op: "AND", filters: filtre } } } : {}),
     ...(alanlar_ ? { select: { fields: alanlar_.map(f => ({ fieldPath: f })) } } : {}) };
-  const r = await fetch(`${fsKok(sa)}:runQuery`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ structuredQuery: sorgu }) });
+  const r = await fetch(`${fsKok(sa)}${ust ? "/" + ust : ""}:runQuery`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ structuredQuery: sorgu }) });
   if (!r.ok) throw new Error("sorgu " + koleksiyon + " " + r.status);
   return (await r.json()).filter(x => x.document).map(x => ({ id: belgeId(x.document.name), ...alanlar(x.document.fields) }));
 }
@@ -433,7 +433,7 @@ async function yedekDurumYaz(sa, veri) {
 }
 /* Değişebilen koleksiyonlar (tarih alanıyla) ve küçük koleksiyonlar (her seferinde tümü) */
 const YEDEK_DEGISKEN = [["appointments", "createdAt"], ["tesis", "ts"], ["gorev", "ts"], ["tasinma", "ts"], ["vardiya", "ts"]];
-const YEDEK_KUCUK = [["puantaj"], ["kod"], ["ayar"], ["duyuru"], ["muhasebe"], ["daireler", "muhasebe/veri"], ["giderler", "muhasebe/veri"]];
+const YEDEK_KUCUK = [["puantaj"], ["kod"], ["ayar"], ["duyuru"], ["muhasebe"], ["daireler", "muhasebe/veri"], ["giderler", "muhasebe/veri"], ["hesap", "muhasebe/veri"]];
 const YEDEK_EKLENEN = [["mesai", "ts"], ["devriye", "ts"]];
 const kucukAd = ([k, ust]) => ust ? ust.replace(/\//g, "_") + "_" + k : k;
 async function yedekCalis(env, sa, simdi) {
@@ -989,6 +989,64 @@ async function arizaMesaj(env, sa, g, ip) {
   return { ok: true, mesaj: m, bildirim: gitti };
 }
 
+
+/* ===== 💳 6.1.0: Aidat ödeme (sakin) =====
+   Sakin blok + daire + kayıtlı telefonun son 4 hanesiyle kendi borcunu görür, havale/EFT yaptıktan sonra
+   dekontuyla "ödedim" bildirir. Bildirim muhasebeye düşer, teknisyen onaylayınca daireye ödeme olarak işlenir.
+   Muhasebe verisi sakinlere kapalı (Firestore kuralı): okuma/yazma yalnızca bu postacı üzerinden.
+   muhasebe/ayar.odemeAcik: "acik" herkese, diğer durumlarda yalnızca teknisyen (test).
+   POST {tur:"aidatSorgu", idToken, blok, no, tel4}
+   POST {tur:"aidatBildir", idToken, blok, no, tel4, tutar, tarih, kanal, not, dekont(dataURL ≤ 600 KB)} */
+const AD_HATA = new Map();   // daire → yanlış deneme sayısı (saatlik)
+const adDaireId = (blok, no) => `${blok}-${no}`.replace(/[\/\s#?.]+/g, "").toLocaleUpperCase("tr");
+const adMaske = ad => String(ad || "").trim().split(/\s+/).filter(Boolean).map(p => p[0] + "*".repeat(Math.min(4, Math.max(2, p.length - 1)))).join(" ");
+async function aidatDaire(env, sa, g, ip) {
+  if (!hsSinir("ad" + ip, 15)) return { hata: "Çok sık deneme yapıldı, bir dakika sonra tekrar deneyin", kod: 429 };
+  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return { hata: "Oturum doğrulanamadı, sayfayı yenileyin", kod: 401 };
+  const ayar = (await fsOku(sa, "muhasebe/ayar")) || {};
+  let tek = false; try { const k = await hsKim(env, sa, g); tek = !!k && k.rol === "teknisyen"; } catch (e) {}
+  if ((ayar.odemeAcik || "test") !== "acik" && !tek) return { hata: "Aidat ödeme henüz açılmadı", kod: 403 };
+  const blok = kmTemiz(g.blok, 6).toLocaleUpperCase("tr"), no = kmTemiz(g.no, 6), tel4 = String(g.tel4 || "").replace(/\D/g, "");
+  if (!blok || !/^\d{1,4}$/.test(no)) return { hata: "Blok ve daire numarasını kontrol edin", kod: 400 };
+  const id = adDaireId(blok, no), saat = Math.floor(Date.now() / 36e5), hk = id + "_" + saat;
+  for (const k of AD_HATA.keys()) if (!k.endsWith("_" + saat)) AD_HATA.delete(k);
+  if ((AD_HATA.get(hk) || 0) >= 5 && !tek) return { hata: "Bu daire için çok fazla yanlış deneme yapıldı. Bir saat sonra tekrar deneyin ya da yönetime başvurun.", kod: 429 };
+  const d = await fsOku(sa, "muhasebe/veri/daireler/" + encodeURIComponent(id));
+  const telSon = d ? String(d.tel || "").replace(/\D/g, "").slice(-4) : "";
+  if (!d || (!tek && (!telSon || telSon !== tel4))) {
+    if (!tek) AD_HATA.set(hk, (AD_HATA.get(hk) || 0) + 1);
+    return { hata: d && !telSon ? "Bu dairenin telefonu yönetimde kayıtlı değil. Yönetime telefonunuzu bildirin." : "Daire ya da telefon bilgisi eşleşmedi", kod: 404 };
+  }
+  return { d, ayar, id, yuk, tek };
+}
+const adHar = L => (L || []).filter(h => !h.iptal).map(h => ({ id: h.id || "", tip: h.tip, tutar: Number(h.tutar) || 0, t: h.t || 0, ...(h.vade ? { vade: h.vade } : {}), ...(h.ay ? { ay: h.ay } : {}), ...(h.kanal ? { kanal: h.kanal } : {}), ...(h.acik ? { acik: kisa(h.acik, 60) } : {}) }));
+async function aidatSorgu(env, sa, g, ip) {
+  const x = await aidatDaire(env, sa, g, ip); if (x.hata) return x;
+  const { d, ayar, id } = x;
+  let bek = []; try { bek = (await fsSorgu(sa, "odemeBildirim", [["daire", "EQUAL", id]], ["tutar", "t", "ts", "durum", "neden", "kanal"], "muhasebe/veri")); } catch (e) {}
+  bek = bek.filter(b => b.durum === "bekliyor" || (b.ts || 0) > Date.now() - 30 * 864e5).sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 10);
+  return { ok: true, daire: { id, blok: d.blok, no: d.no, ad: adMaske(d.ad), aidat: d.aidat || 0, har: adHar(d.har) },
+    ayar: { siteAd: ayar.siteAd || "Site", iban: ayar.iban || "", banka: ayar.banka || "", vadeGun: ayar.vadeGun || 10, gecikme: ayar.gecikme ?? 5, kart: ayar.kartAcik === true },
+    bildirimler: bek.map(b => ({ id: b.id, tutar: b.tutar, t: b.t, ts: b.ts, durum: b.durum, neden: b.neden || "", kanal: b.kanal || "" })) };
+}
+async function aidatBildir(env, sa, g, ip) {
+  const x = await aidatDaire(env, sa, g, ip); if (x.hata) return x;
+  const { d, id, yuk } = x;
+  const tutar = Math.round(Number(String(g.tutar || "").replace(",", ".")) * 100) / 100;
+  if (!(tutar >= 1 && tutar <= 500000)) return { hata: "Tutarı kontrol edin", kod: 400 };
+  const t = Number(g.tarih) || Date.now(); if (t > Date.now() + 864e5 || t < Date.now() - 120 * 864e5) return { hata: "Ödeme tarihini kontrol edin", kod: 400 };
+  const dekont = String(g.dekont || ""); if (dekont && (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(dekont) || dekont.length > 600000)) return { hata: "Dekont fotoğrafı çok büyük ya da geçersiz", kod: 400 };
+  let onceki = []; try { onceki = await fsSorgu(sa, "odemeBildirim", [["daire", "EQUAL", id], ["durum", "EQUAL", "bekliyor"]], ["tutar"], "muhasebe/veri"); } catch (e) {}
+  if (onceki.length >= 5) return { hata: "Onay bekleyen 5 bildiriminiz var. Yönetim onayladıktan sonra yeni bildirim yapabilirsiniz.", kod: 409 };
+  const kanal = ["Havale/EFT", "FAST", "Otomatik ödeme", "Diğer"].includes(g.kanal) ? g.kanal : "Havale/EFT";
+  const ts = Date.now();
+  await fsEkle(sa, "muhasebe/veri/odemeBildirim", { daire: id, blok: d.blok, no: d.no, tutar, t, kanal, not: kmTemiz(g.not, 200), dekont, durum: "bekliyor", ts, uid: yuk.sub });
+  let gitti = null;
+  try { const T = (await telefonlar(sa)).filter(k => k.rol === "teknisyen");
+    gitti = await gonder(env, sa, T, { title: `💳 Aidat ödeme bildirimi · ${d.blok}/${d.no}`, body: kisa(`${tutar.toLocaleString("tr-TR")} ₺ · ${kanal}${dekont ? " · dekont ekli" : ""}`, 160), tag: "aidat-" + id }, "muhasebe.html#kasa"); } catch (e) {}
+  return { ok: true, bildirim: gitti };
+}
+
 /* ===== 🚌 5.7.0: Otobüs kapıda (İBB açık İETT servisi) =====
    GET ?otobus → Bizimevler 1 durağına gelen 146T (Yenikapı), MR54 (Halkalı), E-56 (Taksim) otobüsleri.
    İBB canlı konum servisi saatte 100 sorgu sınırlı: her hat en çok 2 dakikada bir sorulur (3 hat ≈ 90/saat),
@@ -1092,7 +1150,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.0.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.1.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1118,6 +1176,13 @@ export default {
     if (tur === "arizaMesaj") {
       let sa7; try { sa7 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       try { const r = await arizaMesaj(env, sa7, g, req.headers.get("cf-connecting-ip") || "?"); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "aidatSorgu" || tur === "aidatBildir") {
+      let sa8; try { sa8 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
+      const ip = req.headers.get("cf-connecting-ip") || "?";
+      try { const r = tur === "aidatSorgu" ? await aidatSorgu(env, sa8, g, ip) : await aidatBildir(env, sa8, g, ip); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "buzlanmaBaslat") {

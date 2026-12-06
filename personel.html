@@ -518,6 +518,58 @@ a.act{text-decoration:none;color:inherit;display:inline-flex;align-items:center;
 .acil-btn.wa{background:#1fa855;justify-content:flex-start;padding:12px 16px}
 .acil-btn.wa span{display:grid;line-height:1.15}
 .acil-btn.wa small{font:600 15px/1.2 var(--body);opacity:.92;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+/* ===== Aidat öde (sakin) ===== */
+.ad-kapak{border-radius:var(--r);padding:20px 18px;margin-bottom:14px;color:#fff;background:radial-gradient(120% 120% at 100% 0%,rgba(80,200,140,.35),transparent 55%),linear-gradient(150deg,#123a6b,#1f72b8);box-shadow:var(--shadow-lg)}
+.ad-kapak h2{margin:10px 0 6px;font:800 22px/1.15 var(--display)}.ad-kapak p{margin:0;font-size:14.5px;color:rgba(235,245,255,.88)}
+.ad-rozet{display:inline-block;font:700 12px/1 var(--body);letter-spacing:.04em;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+.ad-demo{margin:0 0 10px;text-align:center;font-size:12.5px;font-weight:700;color:var(--wait)}
+.ad-borc{position:relative;overflow:hidden;border-radius:22px;padding:18px;margin-bottom:14px;color:#fff;box-shadow:var(--shadow-lg);background:linear-gradient(150deg,#0f3b6e,#1f72b8 60%,#3b9be0)}
+.ad-borc.gec{background:linear-gradient(150deg,#5a1414,#b8322a 60%,#e2674a)}
+.ad-borc.ok{background:linear-gradient(150deg,#0e4a2e,#1e8a52 60%,#3cc07a)}
+.ad-borc::after{content:"";position:absolute;right:-60px;top:-60px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.08)}
+.ad-ust{display:flex;align-items:flex-start;gap:10px;position:relative;z-index:1}.ad-ust small{display:block;margin-top:6px;font-size:13px;opacity:.85}
+.ad-deg{margin-left:auto;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;border-radius:999px;padding:7px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.ad-et{display:block;margin-top:16px;font-size:13.5px;font-weight:700;opacity:.85}
+.ad-tutar{display:block;font:800 40px/1.05 var(--display);letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums}
+.ad-durum{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:6px 11px;border-radius:999px;background:rgba(255,255,255,.18);font-weight:700;font-size:13.5px}
+.ad-durum svg,.ad-bek svg,.ad-tamam svg,.ad-yol svg,.ad-kart svg,.ad-kp svg,.ad-aylar em svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ad-uc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:16px;position:relative;z-index:1}
+.ad-uc div{background:rgba(255,255,255,.13);border-radius:14px;padding:10px}.ad-uc span{display:block;font-size:11.5px;font-weight:700;opacity:.85}.ad-uc b{font-size:15px;font-variant-numeric:tabular-nums}
+.ad-bek,.ad-tamam{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r);margin-bottom:14px;font-size:14px}
+.ad-bek{background:#fff4e2;color:#8a4a06;border:1px solid #f5d29e}.ad-tamam{background:#e6f6ed;color:#18693d;border:1px solid #b5e2c7}
+.ad-bek b,.ad-tamam b{display:block}.ad-bek span,.ad-tamam span{opacity:.9}
+.ad-aylar{display:grid;gap:8px}
+.ad-aylar>div{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:14px;background:var(--sunk);border:1px solid var(--line)}
+.ad-aylar>div.gec{border-color:#f3c0bb;background:#fff2f1}.ad-aylar>div.ok em{color:var(--done)}.ad-aylar>div.gec em{color:var(--cancel)}
+.ad-aylar span{flex:1;min-width:0}.ad-aylar small{display:block;color:var(--muted);font-size:12.5px}.ad-aylar em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}
+.ad-sec{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ad-sec button{border:1.5px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 6px;cursor:pointer;display:grid;gap:2px;text-align:center}
+.ad-sec button b{font-size:14px}.ad-sec button span{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ad-sec button[aria-pressed="true"]{border-color:var(--accent);background:rgba(31,114,184,.08);box-shadow:0 0 0 3px rgba(31,114,184,.12)}
+.ad-yol{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:4px;border-radius:14px;background:var(--sunk);border:1px solid var(--line)}
+.ad-yol button{display:flex;align-items:center;justify-content:center;gap:8px;border:0;background:transparent;border-radius:11px;padding:11px;font-weight:700;cursor:pointer;color:var(--muted)}
+.ad-yol button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.ad-yol em{font-style:normal;font-size:11px;padding:2px 7px;border-radius:99px;background:#fff0d9;color:#a3570a}
+.ad-iban{display:grid;border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.ad-kp{display:grid;grid-template-columns:1fr auto;grid-template-areas:"e k" "d k" "a k";column-gap:10px;padding:12px 14px;border-top:1px solid var(--line);background:var(--surface)}
+.ad-kp:first-child{border-top:0}.ad-kp span{grid-area:e;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ad-kp b{grid-area:d;font-size:15.5px;word-break:break-word;font-variant-numeric:tabular-nums}.ad-kp small{grid-area:a;font-size:12px;color:var(--muted)}
+.ad-kp button{grid-area:k;align-self:center;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--sunk);border-radius:12px;padding:9px 11px;font-weight:700;font-size:13px;color:var(--accent);cursor:pointer}
+.ad-kp button.ok{color:var(--done);border-color:#b5e2c7;background:#e6f6ed}
+.ad-adim{margin:0;padding-left:20px;font-size:14px;color:var(--muted);display:grid;gap:4px}.ad-adim b{color:var(--ink)}
+.ad-kart{display:grid;justify-items:center;text-align:center;gap:6px;padding:20px 14px;border-radius:16px;border:1.5px dashed var(--line);color:var(--muted);font-size:14px}
+.ad-kart svg{width:30px;height:30px;color:var(--accent)}.ad-kart b{color:var(--ink);font-size:16px}
+.ad-sheet{position:fixed;inset:0;z-index:80;background:rgba(5,14,30,.55);display:flex;align-items:flex-end;justify-content:center}
+.ad-sh{width:min(560px,100%);max-height:92vh;overflow:auto;background:var(--surface);border-radius:24px 24px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));display:grid;gap:12px}
+.ad-sh-bas{display:flex;align-items:center}.ad-sh-bas b{font:800 19px/1 var(--display)}.ad-sh-bas button{margin-left:auto;border:0;background:var(--sunk);width:36px;height:36px;border-radius:50%;cursor:pointer;font-size:16px}
+.ad-dek-ekle{display:flex;align-items:center;justify-content:center;gap:8px;padding:16px;border-radius:14px;border:1.5px dashed var(--accent);color:var(--accent);font-weight:700;cursor:pointer}
+.ad-dek-ekle svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ad-dek{position:relative}.ad-dek img{width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--sunk);border:1px solid var(--line)}
+.ad-dek button{position:absolute;right:8px;top:8px;border:0;border-radius:999px;padding:6px 11px;background:rgba(0,0,0,.6);color:#fff;font-weight:700;font-size:12.5px;cursor:pointer}
+html.koyu .ad-bek{background:rgba(240,164,58,.12);border-color:rgba(240,164,58,.35);color:#f5c27a}
+html.koyu .ad-tamam{background:rgba(54,196,122,.12);border-color:rgba(54,196,122,.35);color:#7fdcaa}
+html.koyu .ad-aylar>div.gec{background:rgba(255,107,102,.1);border-color:rgba(255,107,102,.35)}
+@media (max-width:380px){.ad-tutar{font-size:34px}.ad-uc b{font-size:13.5px}}
 .kvkk{font-size:12.5px;color:var(--muted);margin:12px 4px 0;line-height:1.45}
 
 
@@ -1410,6 +1462,7 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 <nav class="tabs" aria-label="Bölümler"><div class="in">
   <a href="#randevu" data-tab="randevu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Arıza bildir</a>
   <a href="#randevularim" data-tab="randevularim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Bildirimlerim</a>
+  <a href="#aidat" data-tab="aidat" hidden><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Aidat</a>
   <a href="#panel" data-tab="panel" hidden><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Teknisyen</a>
 </div></nav>
 <div id="toast" class="toast" role="status" hidden></div>
@@ -4587,7 +4640,7 @@ function sakinHavaCiz(){
 /* Koyu mod: şimdilik sakin sayfasında (Arıza bildir / Bildirimlerim). Tercih bu telefonda saklanır. */
 function temaTercih(){ try { return localStorage.getItem("bz1-tema") || ""; } catch(e){ return ""; } }
 function temaUygula(){
-  const sakin = ["randevu","randevularim"].includes(S.view) && !document.body.classList.contains("dash");
+  const sakin = ["randevu","randevularim","aidat"].includes(S.view) && !document.body.classList.contains("dash");
   const koyu = (sakin && temaTercih() === "koyu") || (document.body.classList.contains("yon-masa") && !document.body.classList.contains("gunduz"));
   document.documentElement.classList.toggle("koyu", koyu);
   const b = document.getElementById("temaBtn");
@@ -7652,15 +7705,181 @@ function yzsCiz(){
   $("#view").insertAdjacentHTML("beforeend", yzsSheet(a)); document.body.classList.add("yzs-acik");
   const ak = document.getElementById("yzsAkis"); if (ak) ak.scrollTop = ak.scrollHeight;
 }
+/* ======================================================================
+   AİDAT ÖDE (sakin) · şimdilik yalnızca teknisyen hesabında görünür (test)
+   Borç bilgisi postacıdan gelir (muhasebe verisi sakinlere kapalı); blok + daire + telefonun son 4 hanesiyle doğrulanır.
+   Ödeme: havale/EFT (IBAN + daireye özel açıklama kodu) → "ödedim" bildirimi + dekont → muhasebede onay.
+   ====================================================================== */
+const AD = {giris:{blok:"", no:"", tel4:""}, veri:null, yuk:false, hata:"", sec:"borc", diger:"", yol:"havale", bildir:null, gonder:false, tamam:null};
+try { const k = JSON.parse(localStorage.getItem("bz1-aidat") || "null"); if (k && k.blok) AD.giris = {blok:k.blok, no:k.no || "", tel4:k.tel4 || ""}; } catch(e){}
+const aidatGorunur = () => store.isTech() || store.mode === "demo";
+const adTL = n => (Math.round((n || 0) * 100) / 100).toLocaleString("tr-TR", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2}) + " ₺";
+const AD_AY = ["Ocak","Şubat","Mart","Nisan","Mayıs","Haziran","Temmuz","Ağustos","Eylül","Ekim","Kasım","Aralık"];
+const adTarih = t => { const d = new Date(t); return `${d.getDate()} ${AD_AY[d.getMonth()]} ${d.getFullYear()}`; };
+const adKod = v => v ? `${v.daire.blok}-${v.daire.no} AIDAT` : "";
+/* muhasebe.html'deki hesapla aynı: ödemeler en eski borca düşer, gecikme tazminatı aylık oran × gün */
+function adHesap(har, ayar, simdi = Date.now()){
+  const borc = [], ode = [];
+  (har || []).forEach(h => {
+    if (h.tip === "tah") borc.push({...h, vade: h.vade || h.t});
+    else if ((h.tip === "devir" || h.tip === "duz") && h.tutar > 0) borc.push({...h, vade: h.vade || h.t});
+    else if ((h.tip === "devir" || h.tip === "duz") && h.tutar < 0) ode.push({...h, tutar: -h.tutar});
+    else if (h.tip === "ode") ode.push(h);
+  });
+  borc.sort((a, b) => a.vade - b.vade); ode.sort((a, b) => a.t - b.t);
+  const B = borc.map(b => ({...b, kalan: b.tutar, gec: 0})), oran = (ayar.gecikme || 0) / 100; let fazla = 0;
+  ode.forEach(o => { let p = o.tutar;
+    for (const b of B){ if (p <= 0.001) break; if (b.kalan <= 0.001) continue; const x = Math.min(p, b.kalan);
+      if (b.tip === "tah" && o.t > b.vade) b.gec += x * oran * ((o.t - b.vade) / 864e5 / 30); b.kalan -= x; p -= x; }
+    fazla += Math.max(0, p); });
+  B.forEach(b => { if (b.tip === "tah" && b.kalan > 0.001 && simdi > b.vade) b.gec += b.kalan * oran * ((simdi - b.vade) / 864e5 / 30); b.gec = Math.round(b.gec); });
+  const anapara = B.reduce((s, b) => s + Math.max(0, b.kalan), 0) - fazla, gec = B.reduce((s, b) => s + b.gec, 0);
+  const acik = B.filter(b => b.kalan > 0.001 || b.gec > 0);
+  const gecikmis = B.filter(b => b.kalan > 0.001 && simdi > b.vade && b.tip === "tah").length;
+  return {B, acik, anapara, gec, toplam: anapara + gec, gecikmis, odemeler: ode.filter(o => o.tip === "ode").sort((a, b) => b.t - a.t)};
+}
+function adDemo(blok, no){
+  const d0 = new Date(), L = [], aid = 1750;
+  for (let i = 5; i >= 0; i--){ const t = new Date(d0.getFullYear(), d0.getMonth() - i, 1, 12).getTime(), ay = `${new Date(t).getFullYear()}-${String(new Date(t).getMonth() + 1).padStart(2, "0")}`;
+    L.push({id:"t" + i, tip:"tah", tutar:aid, t, vade:t + 9 * 864e5, ay, acik:`${AD_AY[new Date(t).getMonth()]} aidatı`});
+    if (i > 2) L.push({id:"o" + i, tip:"ode", tutar:aid, t:t + 6 * 864e5, kanal: i === 4 ? "Elden" : "Havale/EFT", acik:"Aidat"}); }
+  return {ok:true, demo:true, daire:{id:`${blok}-${no}`, blok, no, ad:"A**** Y****", aidat:aid, har:L},
+    ayar:{siteAd:"Bizimevler 1 Sitesi", iban:"TR00 0000 0000 0000 0000 0000 00", banka:"Örnek Banka · Site yönetim hesabı", vadeGun:10, gecikme:5, kart:false}, bildirimler:[]};
+}
+async function adIstek(govde){
+  if (!(AYAR.bildirimSunucu && store.idToken && AYAR.firebase)) return null;   // demo
+  const idToken = await store.idToken(); if (!idToken) throw new Error("Oturum bulunamadı, sayfayı yenileyin");
+  const ben = typeof pDashKim === "function" ? pDashKim() : null;
+  const r = await fetch(AYAR.bildirimSunucu, {method:"POST", body: JSON.stringify({...govde, idToken, kod:(S.p && S.p.kod) || (ben && ben.kod) || ""})});
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.hata) throw new Error(j.hata || ("Sunucu hatası " + r.status)); return j;
+}
+async function adSorgula(){
+  const g = AD.giris; if (!g.blok || !/^\d{1,4}$/.test(g.no)){ AD.hata = "Blok ve daire numaranızı yazın."; render(); return; }
+  if (!store.isTech() && !/^\d{4}$/.test(g.tel4)){ AD.hata = "Telefonunuzun son 4 hanesini yazın."; render(); return; }
+  AD.yuk = true; AD.hata = ""; render();
+  try { const j = await adIstek({tur:"aidatSorgu", blok:g.blok, no:g.no, tel4:g.tel4}) || adDemo(g.blok, g.no);
+    AD.veri = j; AD.sec = "borc"; AD.diger = ""; AD.bildir = null; AD.tamam = null;
+    try { localStorage.setItem("bz1-aidat", JSON.stringify(g)); } catch(e){}
+  } catch(e){ AD.hata = e.message || String(e); }
+  AD.yuk = false; render();
+}
+function adSeciliTutar(h){
+  const v = AD.veri; if (!v) return 0;
+  if (AD.sec === "borc") return Math.max(0, Math.round(h.toplam * 100) / 100);
+  if (AD.sec === "ay") return v.daire.aidat || 0;
+  const n = Number(String(AD.diger || "").replace(/\./g, "").replace(",", ".")); return isNaN(n) ? 0 : n;
+}
+function vAidat(){
+  if (!AD.veri){
+    const g = AD.giris;
+    return `<section class="ad-kapak"><span class="ad-rozet">${store.isTech() ? "Test · sadece sizde görünür" : "Aidat"}</span>
+      <h2>Aidatınızı görün, kolayca ödeyin</h2><p>Güncel borcunuz, ödenmemiş aylar ve geçmiş ödemeleriniz tek ekranda. Ödemenizi bildirin, yönetim onaylasın.</p></section>
+    <section class="step"><h2><span>1</span>Dairenizi seçin</h2>
+      <div class="grid2"><label class="f">Blok<select id="adBlok"><option value="">Seçin</option>${AYAR.bloklar.map(b => `<option ${g.blok === b ? "selected" : ""}>${esc(b)}</option>`).join("")}</select></label>
+        <label class="f">Daire no<input id="adNo" inputmode="numeric" maxlength="4" value="${esc(g.no)}" autocomplete="off"></label></div>
+      <label class="f">Telefonunuzun son 4 hanesi${store.isTech() ? ` <span style="font-weight:400;color:var(--muted)">(teknisyen için gerekmez)</span>` : ""}<input id="adTel" inputmode="numeric" maxlength="4" value="${esc(g.tel4)}" placeholder="Yönetimde kayıtlı numara" autocomplete="off"></label>
+      ${AD.hata ? `<p class="err">${esc(AD.hata)}</p>` : ""}
+      <button class="cta" data-act="adSorgu" ${AD.yuk ? "disabled" : ""}>${AD.yuk ? "Bakılıyor…" : "Borcumu göster"}</button>
+      <p class="kvkk">Daire bilgileriniz yalnızca borcunuzu göstermek için kullanılır. Telefon numaranız yönetimde kayıtlı değilse yönetime bildirin.</p></section>`;
+  }
+  const v = AD.veri, h = adHesap(v.daire.har, v.ayar), d = v.daire, top = Math.round(h.toplam * 100) / 100;
+  const durum = top <= 0.5 ? (top < -0.5 ? ["Alacaklısınız", "ok"] : ["Borcunuz yok", "ok"]) : h.gecikmis ? [`${h.gecikmis} ay gecikme`, "gec"] : ["Vadesi gelmedi", "bek"];
+  const tutar = adSeciliTutar(h), kod = adKod(v), bek = (v.bildirimler || []).filter(b => b.durum === "bekliyor");
+  const IC = { kopya:'<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>', banka:'<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>',
+    kart:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/>', ok:'<path d="m5 12 5 5 9-10"/>', saat:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', x:'<path d="M6 6l12 12M18 6 6 18"/>' };
+  const ic = k => `<svg viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  const kopyaSatir = (et, deger, alt, kopya) => `<div class="ad-kp"><span>${et}</span><b>${esc(deger)}</b>${alt ? `<small>${alt}</small>` : ""}<button data-act="adKopya" data-v="${esc(kopya ?? deger)}" aria-label="${et} kopyala">${ic("kopya")}Kopyala</button></div>`;
+  const acikAylar = h.acik.filter(b => b.kalan > 0.001);
+  return `${v.demo ? `<p class="ad-demo">Örnek veri · gerçek borç bilgisi değildir</p>` : ""}
+  <section class="ad-borc ${durum[1]}">
+    <div class="ad-ust"><div><span class="ad-rozet">${esc(d.blok)} Blok · Daire ${esc(d.no)}</span><small>${esc(d.ad || "")}</small></div><button class="ad-deg" data-act="adCikis">Değiştir</button></div>
+    <span class="ad-et">Güncel borcunuz</span>
+    <b class="ad-tutar">${adTL(Math.max(0, top))}</b>
+    <span class="ad-durum">${ic(durum[1] === "ok" ? "ok" : "saat")}${durum[0]}${top < -0.5 ? ` · ${adTL(-top)} fazla ödeme` : ""}</span>
+    <div class="ad-uc"><div><span>Aidat</span><b>${adTL(Math.max(0, h.anapara))}</b></div><div><span>Gecikme tazminatı</span><b>${adTL(h.gec)}</b></div><div><span>Aylık aidat</span><b>${adTL(d.aidat)}</b></div></div>
+  </section>
+  ${bek.length ? `<section class="ad-bek">${ic("saat")}<div><b>${bek.length} ödeme bildiriminiz onay bekliyor</b><span>${bek.map(b => `${adTL(b.tutar)} · ${adTarih(b.t)}`).join(" · ")}</span></div></section>` : ""}
+  ${AD.tamam ? `<section class="ad-tamam">${ic("ok")}<div><b>Bildiriminiz alındı</b><span>${adTL(AD.tamam.tutar)} · yönetim dekontu kontrol edip onaylayınca borcunuzdan düşülecek.</span></div></section>` : ""}
+  ${acikAylar.length ? `<section class="step"><h2>Ödenmemiş aylar</h2><div class="ad-aylar">${acikAylar.map(b => { const gecik = Date.now() > b.vade;
+      return `<div class="${gecik ? "gec" : ""}"><span><b>${esc(b.acik || (b.tip === "devir" ? "Önceki dönem borcu" : "Borç"))}</b><small>Son ödeme ${adTarih(b.vade)}${b.gec ? ` · ${adTL(b.gec)} tazminat` : ""}</small></span><em>${adTL(b.kalan + b.gec)}</em></div>`; }).join("")}</div></section>` : ""}
+  ${top > 0.5 || AD.sec === "diger" ? `<section class="step ad-ode"><h2>Ödeme yap</h2>
+    <div class="ad-sec">${[["borc", "Tüm borç", adTL(Math.max(0, top))], ["ay", "Bir aylık", adTL(d.aidat)], ["diger", "Başka tutar", "Siz yazın"]].map(([k, a, b]) => `<button data-act="adSec" data-v="${k}" aria-pressed="${AD.sec === k}"><b>${a}</b><span>${b}</span></button>`).join("")}</div>
+    ${AD.sec === "diger" ? `<label class="f">Tutar (₺)<input id="adDiger" inputmode="decimal" value="${esc(AD.diger)}" placeholder="Örn. 2000"></label>` : ""}
+    <div class="ad-yol"><button data-act="adYol" data-v="havale" aria-pressed="${AD.yol === "havale"}">${ic("banka")}Havale / EFT</button><button data-act="adYol" data-v="kart" aria-pressed="${AD.yol === "kart"}">${ic("kart")}Kart${v.ayar.kart ? "" : " <em>Yakında</em>"}</button></div>
+    ${AD.yol === "havale" ? `${v.ayar.iban ? `<div class="ad-iban">
+        ${kopyaSatir("Alıcı", `${v.ayar.siteAd} Yönetimi`, esc(v.ayar.banka || ""))}
+        ${kopyaSatir("IBAN", v.ayar.iban, "", v.ayar.iban.replace(/\s/g, ""))}
+        ${kopyaSatir("Açıklama", kod, "Bunu açıklamaya mutlaka yazın, ödemeniz dairenize otomatik eşleşir")}
+        ${kopyaSatir("Tutar", adTL(tutar), "", String(tutar).replace(".", ","))}
+      </div>
+      <ol class="ad-adim"><li>Bankanızın uygulamasını açın, <b>IBAN</b>'ı ve <b>açıklama</b>yı yapıştırın.</li><li>Ödemeyi gönderin, dekontun ekran görüntüsünü alın.</li><li>Aşağıdan <b>“Ödemeyi yaptım”</b> deyin, dekontu ekleyin.</li></ol>
+      <button class="cta" data-act="adBildirAc" ${tutar >= 1 ? "" : "disabled"}>Ödemeyi yaptım, bildir</button>`
+      : `<p class="hint">Yönetim IBAN bilgisini henüz girmedi.</p>`}`
+    : `<div class="ad-kart">${ic("kart")}<b>Kartla ödeme yakında</b><span>Site yönetimi bir ödeme kuruluşuyla (sanal POS) anlaşma yapınca kredi ve banka kartıyla, taksitli de ödeyebileceksiniz. Şimdilik havale / EFT ile ödeyin.</span></div>`}
+  </section>` : `<section class="ad-tamam">${ic("ok")}<div><b>Teşekkürler, borcunuz yok</b><span>Bir sonraki aidat ${adTL(d.aidat)} · her ayın ${v.ayar.vadeGun || 10}'una kadar.</span></div></section>
+    <button class="cta ghost" data-act="adSec" data-v="diger">Peşin ödeme yap</button>`}
+  ${AD.bildir ? adBildirSheet(tutar) : ""}
+  ${(v.bildirimler || []).filter(b => b.durum !== "bekliyor").length ? `<section class="step"><h2>Ödeme bildirimlerim</h2><div class="ad-aylar">${v.bildirimler.filter(b => b.durum !== "bekliyor").map(b => `<div class="${b.durum === "red" ? "gec" : "ok"}"><span><b>${adTL(b.tutar)} · ${b.durum === "onay" ? "Onaylandı" : "Onaylanmadı"}</b><small>${adTarih(b.t)}${b.neden ? " · " + esc(b.neden) : ""}</small></span><em>${ic(b.durum === "onay" ? "ok" : "x")}</em></div>`).join("")}</div></section>` : ""}
+  ${h.odemeler.length ? `<section class="step"><h2>Son ödemeleriniz</h2><div class="ad-aylar">${h.odemeler.slice(0, 6).map(o => `<div class="ok"><span><b>${adTL(o.tutar)}</b><small>${adTarih(o.t)} · ${esc(o.kanal || "Ödeme")}</small></span><em>${ic("ok")}</em></div>`).join("")}</div></section>` : ""}
+  <p class="kvkk">Gecikme tazminatı Kat Mülkiyeti Kanunu md. 20'ye göre aylık %${v.ayar.gecikme ?? 5} üzerinden gün hesabıyla yazılır. Sorunuz varsa yönetime yazın.</p>`;
+}
+function adBildirSheet(tutar){
+  const b = AD.bildir;
+  return `<div class="ad-sheet" role="dialog" aria-modal="true" aria-label="Ödeme bildirimi"><div class="ad-sh">
+    <div class="ad-sh-bas"><b>Ödeme bildirimi</b><button data-act="adBildirKapat" aria-label="Kapat">✕</button></div>
+    <div class="grid2"><label class="f">Tutar (₺)<input id="adBTutar" inputmode="decimal" value="${esc(b.tutar ?? String(tutar).replace(".", ","))}"></label>
+      <label class="f">Ödeme tarihi<input id="adBTarih" type="date" value="${esc(b.tarih)}"></label></div>
+    <label class="f">Nasıl ödediniz<select id="adBKanal">${["Havale/EFT", "FAST", "Otomatik ödeme", "Diğer"].map(k => `<option ${b.kanal === k ? "selected" : ""}>${k}</option>`).join("")}</select></label>
+    <div class="f">Dekont <span style="font-weight:400;color:var(--muted)">(ekran görüntüsü, önerilir)</span></div>
+    ${b.dekont ? `<div class="ad-dek"><img src="${b.dekont}" alt="Dekont"><button data-act="adDekontSil">Kaldır</button></div>`
+      : `<label class="ad-dek-ekle"><input type="file" id="adDekont" accept="image/*" hidden><svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Dekont ekle</label>`}
+    <label class="f">Not <span style="font-weight:400;color:var(--muted)">(isteğe bağlı)</span><input id="adBNot" maxlength="200" value="${esc(b.not || "")}" placeholder="Örn. Kasım ve Aralık aidatı"></label>
+    <button class="cta" data-act="adBildirGonder" ${AD.gonder ? "disabled" : ""}>${AD.gonder ? "Gönderiliyor…" : "Bildirimi gönder"}</button>
+  </div></div>`;
+}
+function adBildirOku(){ const b = AD.bildir; if (!b) return; const q = id => document.getElementById(id);
+  if (q("adBTutar")) b.tutar = q("adBTutar").value; if (q("adBTarih")) b.tarih = q("adBTarih").value; if (q("adBKanal")) b.kanal = q("adBKanal").value; if (q("adBNot")) b.not = q("adBNot").value; }
+async function adBildirGonder(){
+  adBildirOku(); const b = AD.bildir, v = AD.veri, g = AD.giris;
+  const tutar = Number(String(b.tutar || "").replace(/\./g, "").replace(",", ".")); if (!(tutar >= 1)){ toast("Tutarı kontrol edin"); return; }
+  const [y, m, gn] = String(b.tarih || "").split("-").map(Number); const t = y ? new Date(y, m - 1, gn, 12).getTime() : Date.now();
+  AD.gonder = true; render();
+  try { const j = await adIstek({tur:"aidatBildir", blok:g.blok, no:g.no, tel4:g.tel4, tutar, tarih:t, kanal:b.kanal, not:b.not || "", dekont:b.dekont || ""});
+    if (!j) toast("Demo: bildirim gönderilmiş sayıldı");
+    v.bildirimler = [{id:String(Date.now()), tutar, t, ts:Date.now(), durum:"bekliyor"}, ...(v.bildirimler || [])];
+    AD.tamam = {tutar}; AD.bildir = null; scrollTo({top:0, behavior:"smooth"});
+  } catch(e){ toast("Gönderilemedi: " + (e.message || e)); }
+  AD.gonder = false; render();
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-act^='ad']"); if (!t) return; const a = t.dataset.act;
+  if (a === "adSorgu"){ AD.giris = {blok:($("#adBlok") || {}).value || "", no:(($("#adNo") || {}).value || "").trim(), tel4:(($("#adTel") || {}).value || "").replace(/\D/g, "")}; adSorgula(); }
+  else if (a === "adCikis"){ AD.veri = null; AD.tamam = null; AD.bildir = null; render(); }
+  else if (a === "adSec"){ AD.sec = t.dataset.v; render(); if (AD.sec === "diger") setTimeout(() => { const i = $("#adDiger"); if (i) i.focus(); }, 30); }
+  else if (a === "adYol"){ AD.yol = t.dataset.v; render(); }
+  else if (a === "adKopya"){ const v = t.dataset.v; try { await navigator.clipboard.writeText(v); } catch(_){ const i = document.createElement("textarea"); i.value = v; document.body.append(i); i.select(); try { document.execCommand("copy"); } catch(__){} i.remove(); }
+    t.classList.add("ok"); t.lastChild.textContent = "Kopyalandı"; setTimeout(() => { t.classList.remove("ok"); t.lastChild.textContent = "Kopyala"; }, 1600); }
+  else if (a === "adBildirAc"){ const v = AD.veri, h = adHesap(v.daire.har, v.ayar), d = new Date();
+    AD.bildir = {tutar:String(adSeciliTutar(h)).replace(".", ","), tarih:`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`, kanal:"Havale/EFT", not:"", dekont:""}; render(); }
+  else if (a === "adBildirKapat"){ AD.bildir = null; render(); }
+  else if (a === "adDekontSil"){ adBildirOku(); AD.bildir.dekont = ""; render(); }
+  else if (a === "adBildirGonder") adBildirGonder();
+});
+document.addEventListener("input", e => { if (e.target.id === "adDiger"){ AD.diger = e.target.value; const p = e.target.selectionStart; render(); const i = $("#adDiger"); if (i){ i.focus(); i.setSelectionRange(p, p); } } });
+document.addEventListener("change", async e => {
+  if (e.target.id === "adDekont" && e.target.files[0]){ adBildirOku();
+    try { AD.bildir.dekont = await fotoKucult(e.target.files[0]); } catch(err){ toast("Dekont eklenemedi"); } render(); }
+});
+
 function render(){
   syncForm();
   const keep = document.activeElement && document.activeElement.id;
-  $("#view").innerHTML = S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : vRandevu();
+  $("#view").innerHTML = S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : S.view==="aidat" && aidatGorunur() ? vAidat() : vRandevu();
   if (S.kapanis) $("#view").insertAdjacentHTML("beforeend", kapanisSheet());
   yzsCiz();
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
-  document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
+  document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim","aidat"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
   $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Saha Işıkları" : (AYAR.ustYazi || "Teknik Servis");
   const personelMi = store.isTech() || (store.isYetkili && store.isYetkili());
   const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa","demirbas","servis"].includes(S.view);
@@ -7673,14 +7892,15 @@ function render(){
   document.body.classList.toggle("mb-ayarlar", masa && S.masaBolum==="ayarlar");
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
-  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
+  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
     tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
   $("#ustYazi").textContent = "AVCILAR";
   if (icsayfa){ const alt = document.getElementById("icAlt"), tech = store.isTech();
     alt.innerHTML = `<div class="d-alt-ic"><a href="#panel" data-act="icGit" data-v="ust">${ic("home")}<span>Ana Sayfa</span></a><a href="bizkontrol.html">${ic("chart")}<span>Raporlar</span></a><a href="#panel" data-act="icGit" data-v="${tech ? "isler" : "ayarlar"}">${ic("bell")}<span>Bildirimler</span></a><a href="#panel" data-act="icGit" data-v="ayarlar">${ic("gear")}<span>Ayarlar</span></a></div>`; }
-  $("#heroSub").textContent = S.view==="randevularim" ? "Bildirimlerinin durumunu ve teknisyen notlarını buradan takip et."
+  $("#heroSub").textContent = S.view==="aidat" ? "Borcunuzu görün, havale ile ödeyin, dekontunuzu bildirin."
+    : S.view==="randevularim" ? "Bildirimlerinin durumunu ve teknisyen notlarını buradan takip et."
     : S.view==="panel" ? (personelMi ? "Gelen arızaları gör, durumlarını güncelle." : "Teknisyen ve yönetim hesabıyla giriş yapın.")
     : S.view==="tesis" ? "Asansör, hidrofor, jeneratör, yangın ekipmanı, bakım takvimi ve stok."
     : S.view==="izinler" ? "Yıllık izin, rapor ve mazeretler · puantaja kendiliğinden işlenir."
@@ -7705,7 +7925,8 @@ function render(){
   /* Teknisyen sekmesi sakinlere görünmez; sadece #panel adresinden açılır */
   const teknik = S.view==="panel" || S.view==="tesis" || S.view==="tasinma" || store.isTech();
   document.querySelector('nav.tabs a[data-tab="panel"]').hidden = !teknik;
-  document.querySelector("nav.tabs .in").style.setProperty("--tabs", teknik ? 3 : 2);
+  const adTab = document.querySelector('nav.tabs a[data-tab="aidat"]'); if (adTab) adTab.hidden = !aidatGorunur();
+  document.querySelector("nav.tabs .in").style.setProperty("--tabs", (teknik ? 3 : 2) + (aidatGorunur() ? 1 : 0));
   if (S.kaydirHedef && S.view === "panel") kaydirHedefe();
   masaHaritaYerlestir();
   masaSeritCiz();
@@ -9160,7 +9381,7 @@ function route(){
     if (n) noktaOkut(n); else toast("QR kodu tanınmadı");
     return;
   }
-  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis"].includes(h) ? h : "randevu";
+  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat"].includes(h) ? h : "randevu";
   // B1 Teknik uygulamasında sakin arıza formu yok (amirler görmesin); teknisyen #randevu ile yine açabilir
   if (appDosya()==="teknik.html" && (S.view==="randevu"||S.view==="randevularim") && !store.isTech()){ S.view = "panel"; history.replaceState(null, "", location.pathname + "#panel"); }
   if (S.view !== "tesis"){ T.f = null; T.detay = null; }
