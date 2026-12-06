@@ -4384,6 +4384,7 @@ function yanMenuCiz(){
       ${tech ? L("sakin.html", "home", "Sakin Uygulaması") : ""}
       ${tech ? L("isletme.html", "store", "İşletme Paneli") : ""}
       ${tech ? L("muhasebe.html", "wallet", "Muhasebe") : ""}
+      ${tech ? L("index.html#aidat", "wallet", "Aidat Ödeme (test)") : ""}
       ${L("#panel", "gear", "Ayarlar", v==="panel" && dash && S.masaBolum==="ayarlar", "masaBolum\" data-v=\"ayarlar")}
     </nav>
     <div class="ym-kul"><span class="d-av">${ic("kul")}</span><div><b>${esc(dashAd())}</b><small>${tech ? "Teknisyen" : tesis ? "Tesis yetkilisi" : "Yönetim · Amir"}</small></div></div>
@@ -4833,6 +4834,8 @@ function vDash(isler, ayar){
     (tech || tesis) && `<a class="d-tile turuncu" href="#tesis" data-act="tSekmeGit" data-v="ozet"><i>${ic("wrench")}</i><b>Tesis & Bakım</b><small>Asansör · takvim · stok</small></a>`,
     (store.isYetkili && store.isYetkili()) && T("#servis", "tutanak", "camgobegi", "Servis Raporları", srTileAlt()),
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
+    tech && T("muhasebe.html", "wallet", "altin", "Muhasebe", "Aidat · kasa · banka"),
+    tech && T("index.html#aidat", "wallet", "yesil", "Aidat Ödeme", "Sakin ekranı · test"),
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Saha Işıkları", "Halı saha · Tenis"),
     (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
     store.isTech() && T("giris.html", "shield", "mavi", "Giriş Kontrol", "Plaka · misafir · kargo"),
@@ -4846,7 +4849,6 @@ function vDash(isler, ayar){
     msjYetki() && (msjBaslat(), T("#mesaj", "mesaj", "yesil", "Mesajlar", msjYeniSay() ? msjYeniSay() + " yeni sohbet" : "Ekip sohbeti")),
     (tech || tesis) && T("#calisma", "broom", "yesil", "Temizlik", "Çalışma listesi"),
     T("bizkontrol.html", "chart", "lacivert", "BizKontrol", "Rapor"),
-    tech && T("muhasebe.html", "wallet", "altin", "Muhasebe"),
     T("#kontrol", "radar", "pembe", "Canlı Kontrol", "Merkezi")
   ].filter(Boolean);
   const h = new Date().getHours(), selam = h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
