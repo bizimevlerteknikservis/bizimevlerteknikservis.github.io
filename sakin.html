@@ -446,6 +446,14 @@ const LISTE = {   // yönetimin Excel'inden gelecek: telefon → daire (deneme k
   "5333333321": {ad:"Elif Demir", blok:"C2", daire:21, rol:"Malik"}
 };
 const AKTIVASYON = { "B1A3-12KX": {ad:"Ayşe Kaya", blok:"A3", daire:12, rol:"Malik"} };
+/* CANLI: teknisyen girişiyle açılmışsa istekler postacıya gider (SMS'siz: aktivasyon kodu + başvuru/onay) */
+const SUNUCU = "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev";
+const CANLI = () => !!(window.__SK && window.__SK.auth && window.__SK.auth.currentUser);
+async function postaci(govde){
+  const idToken = await window.__SK.auth.currentUser.getIdToken();
+  const r = await fetch(SUNUCU, {method:"POST", body: JSON.stringify({...govde, idToken})});
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.hata) throw new Error(j.hata || ("Sunucuya ulaşılamadı (" + r.status + ")")); return j;
+}
 const API = {
   _kodlar:{}, _deneme:{}, _gonderim:{},
   bekle: ms => new Promise(r => setTimeout(r, ms)),
@@ -467,8 +475,11 @@ const API = {
     delete this._kodlar[tel]; this._deneme[tel] = {n:0, kilit:0};
     return {...LISTE[tel], tel};
   },
-  async aktivasyon(kod, tel){ await this.bekle(700); const k = AKTIVASYON[kod.toUpperCase().replace(/\s/g,"")]; if (!k) throw new Error("Kod geçersiz ya da daha önce kullanılmış."); return {...k, tel}; },
-  async talep(v){ await this.bekle(800); return {ok:true, no:"T-" + Math.floor(1000 + Math.random()*9000)}; }
+  async aktivasyon(kod, tel, ad){ if (CANLI()){ const j = await postaci({tur:"sakinAktivasyon", kod, tel, ad}); return j.oturum; }
+    await this.bekle(700); const k = AKTIVASYON[kod.toUpperCase().replace(/\s/g,"")]; if (!k) throw new Error("Kod geçersiz ya da daha önce kullanılmış."); return {...k, tel}; },
+  async talepDurum(t){ if (!CANLI() || !t || !t.id) return null; return await postaci({tur:"sakinDurum", id:t.id, gizli:t.gizli}); },
+  async talep(v){ if (CANLI()){ const j = await postaci({tur:"sakinTalep", blok:v.blok, no:v.daire, ad:v.ad, rol:v.rol, tel:v.tel}); return {ok:true, no:j.no, id:j.id, gizli:j.gizli}; }
+    await this.bekle(800); return {ok:true, no:"T-" + Math.floor(1000 + Math.random()*9000)}; }
 };
 
 /* ---------------- durum ---------------- */
@@ -540,17 +551,17 @@ G.hos = () => `<div class="giris"><div class="marka">
      <div><i>${ic("car",1)}</i><span><b style="color:var(--ink)">Aracınızı tanıtın.</b> Bariyer sizi tanır.</span></div>
    </div></div>
    <div class="alt-alan">
-     <button class="bt" data-g="tel">${ic("phone",1)} Telefon numarasıyla giriş</button>
+     <button class="bt" data-g="tel">${ic("phone",1)} ${CANLI() ? "Telefon numarasıyla başvur" : "Telefon numarasıyla giriş"}</button>
      <button class="bt ikincil" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>
      <p class="kvkk">Devam ederek <a href="#" data-kvkk>Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okuduğunuzu kabul edersiniz.</p>
    </div></div>`;
 G.tel = () => `<div class="giris"><div class="ust"><button class="geri" data-g="hos" aria-label="Geri">${ic("back")}</button></div>
-   <h1>Telefon numaranız</h1><p class="alt">Yönetimde kayıtlı numaranızı yazın. Size 6 haneli bir doğrulama kodu göndereceğiz.</p>
+   <h1>Telefon numaranız</h1><p class="alt">${CANLI() ? "Numaranızı yazın, ardından daire bilgilerinizi gönderin. Yönetim onaylayınca uygulama açılır. Daha hızlısı: yönetimin verdiği aktivasyon koduyla hemen girebilirsiniz." : "Yönetimde kayıtlı numaranızı yazın. Size 6 haneli bir doğrulama kodu göndereceğiz."}</p>
    <form id="telForm"><label class="alan"><span>Cep telefonu</span><div class="girdi"><span class="on">+90</span><input id="telIn" inputmode="numeric" autocomplete="tel-national" placeholder="5XX XXX XX XX" value="${esc(telBicim(g().tel))}"></div></label>
    <p class="hatayazi" id="hata">${esc(g().hata)}</p>
-   <div class="alt-alan" style="padding-top:8px"><button class="bt" id="telBt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':"Kod gönder"}</button>
+   <div class="alt-alan" style="padding-top:8px"><button class="bt" id="telBt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':CANLI()?"Devam":"Kod gönder"}</button>
    <p class="kvkk">Numaranız yalnızca doğrulama için kullanılır.</p></div></form>
-   <div class="kart ic" style="margin-top:20px;box-shadow:none;background:var(--sunk)"><div class="not"><b style="color:var(--ink2)">Deneme numaraları:</b> 532 111 11 12 (A3/12) · 555 222 22 07 (B4/7). Listede olmayan bir numara yazarsanız SMS gelmez; kayıt talebi ekranını görürsünüz.</div></div>
+   ${CANLI() ? `<button class="bt metin" data-g="akt" style="margin-top:10px">${ic("key",1)} Aktivasyon kodum var</button>` : `<div class="kart ic" style="margin-top:20px;box-shadow:none;background:var(--sunk)"><div class="not"><b style="color:var(--ink2)">Deneme numaraları:</b> 532 111 11 12 (A3/12) · 555 222 22 07 (B4/7). Listede olmayan bir numara yazarsanız SMS gelmez; kayıt talebi ekranını görürsünüz.</div></div>`}
    </div>`;
 G.kod = () => { const s = g().sayac; return `<div class="giris"><div class="ust"><button class="geri" data-g="tel" aria-label="Geri">${ic("back")}</button></div>
    <h1>Doğrulama kodu</h1><p class="alt">+90 ${esc(telBicim(g().tel))} numarasına gönderilen 6 haneli kodu girin. Numaranız yönetimde kayıtlıysa SMS birkaç saniye içinde gelir.</p>
@@ -561,13 +572,14 @@ G.kod = () => { const s = g().sayac; return `<div class="giris"><div class="ust"
    ${s<=0 || g().gecti ? `<div class="kart ic" style="box-shadow:none;background:var(--sunk);text-align:left"><b style="font-size:14.5px">Kod gelmedi mi?</b><div class="not" style="margin-top:4px">Numaranız yönetimin listesinde olmayabilir. Daire bilgilerinizi gönderin, yönetim onaylasın.</div><button type="button" class="bt ikincil kucuk" style="margin-top:10px" data-g="talep">Kayıt talebi gönder</button></div>` : ""}
    </div></form></div>`; };
 G.akt = () => `<div class="giris"><div class="ust"><button class="geri" data-g="hos" aria-label="Geri">${ic("back")}</button></div>
-   <h1>Aktivasyon kodu</h1><p class="alt">Yönetimin dairenize verdiği tek kullanımlık kodu girin. SMS alamayan sakinler içindir.</p>
-   <form id="aktForm"><label class="alan"><span>Aktivasyon kodu</span><div class="girdi"><span class="on">${ic("key",1)}</span><input id="aktIn" autocomplete="off" placeholder="B1A3-12KX" style="font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em"></div></label>
-   <label class="alan"><span>Cep telefonu <span style="color:var(--muted);font-weight:500">(bildirimler için)</span></span><div class="girdi"><span class="on">+90</span><input id="aktTel" inputmode="numeric" placeholder="5XX XXX XX XX"></div></label>
+   <h1>Aktivasyon kodu</h1><p class="alt">Yönetimin dairenize verdiği kodu girin. Aynı kodla hanenizden birkaç kişi girebilir.</p>
+   <form id="aktForm"><label class="alan"><span>Aktivasyon kodu</span><div class="girdi"><span class="on">${ic("key",1)}</span><input id="aktIn" autocomplete="off" value="${esc((g().ak||{}).kod||"")}" placeholder="${CANLI() ? "XXXX-XXXX" : "B1A3-12KX"}" style="font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em"></div></label>
+   <label class="alan"><span>Ad soyad</span><div class="girdi"><input id="aktAd" placeholder="Adınız soyadınız" autocomplete="name" value="${esc((g().ak||{}).ad||"")}"></div></label>
+   <label class="alan"><span>Cep telefonu <span style="color:var(--muted);font-weight:500">(bildirimler için)</span></span><div class="girdi"><span class="on">+90</span><input id="aktTel" inputmode="numeric" placeholder="5XX XXX XX XX" value="${esc(telBicim((g().ak||{}).tel||""))}"></div></label>
    <p class="hatayazi" id="hata">${esc(g().hata)}</p>
    <div class="alt-alan" style="padding-top:8px"><button class="bt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':"Daireme bağlan"}</button></div></form>
-   <div class="kart ic" style="margin-top:20px;box-shadow:none;background:var(--sunk)"><div class="not"><b style="color:var(--ink2)">Deneme kodu:</b> B1A3-12KX</div></div></div>`;
-G.talep = () => `<div class="giris"><div class="ust"><button class="geri" data-g="kod" aria-label="Geri">${ic("back")}</button></div>
+   ${CANLI() ? `<p class="not" style="margin-top:16px">Kodunuz yoksa yönetimden isteyin ya da <a href="#" data-g="tel" style="color:var(--acc,#4f46e5);font-weight:700">telefonla başvurun</a>.</p>` : `<div class="kart ic" style="margin-top:20px;box-shadow:none;background:var(--sunk)"><div class="not"><b style="color:var(--ink2)">Deneme kodu:</b> B1A3-12KX</div></div>`}</div>`;
+G.talep = () => `<div class="giris"><div class="ust"><button class="geri" data-g="${CANLI() ? "tel" : "kod"}" aria-label="Geri">${ic("back")}</button></div>
    <h1>Kayıt talebi</h1><p class="alt">Bilgilerinizi yönetime gönderin. Onaylandığında bu numarayla giriş yapabilirsiniz.</p>
    <form id="talepForm"><div class="iki"><label class="alan"><span>Blok</span><div class="girdi"><select id="tBlok">${BLOKLAR.map(b=>`<option>${b}</option>`).join("")}</select></div></label><label class="alan"><span>Daire no</span><div class="girdi"><input id="tDaire" inputmode="numeric" placeholder="12" required></div></label></div>
    <label class="alan"><span>Ad soyad</span><div class="girdi"><input id="tAd" placeholder="Adınız soyadınız" required autocomplete="name"></div></label>
@@ -577,8 +589,8 @@ G.talep = () => `<div class="giris"><div class="ust"><button class="geri" data-g
 G.bekliyor = () => { const t = V.talep || {}; return `<div class="giris"><div class="marka" style="margin-top:10vh">
    <div class="logo" style="background:linear-gradient(145deg,#d97706,#92400e);box-shadow:0 18px 40px -16px #d97706">${ic("clock")}</div><b>Onay bekleniyor</b><span>Talebiniz yönetime iletildi</span>
    <div class="kart ic" style="margin-top:28px;width:100%;text-align:left;box-shadow:none"><div class="satir" style="padding:4px 0;border:0"><span class="ik sari">${ic("building",1)}</span><div class="m"><b>${esc(t.blok||"")} Blok · Daire ${esc(t.daire||"")}</b><small>${esc(t.ad||"")} · ${esc(t.rol||"")}</small></div><span class="rozet r-sari">${esc(t.no||"")}</span></div></div>
-   <p class="not" style="margin-top:16px">Yönetim bilgilerinizi kontrol edip onayladığında size SMS gelir. Genelde 1 iş günü içinde sonuçlanır.</p></div>
-   <div class="alt-alan"><button class="bt ikincil" data-g="talepSil">Talebi geri çek</button><button class="bt metin" data-g="ornekOnay">Deneme: yönetim onayladı say</button></div></div>`; };
+   ${t.red ? `<p class="hatayazi" style="margin-top:14px">Başvurunuz onaylanmadı${t.neden ? ": " + esc(t.neden) : "."} Bilgilerinizi kontrol edip yeniden başvurabilirsiniz.</p>` : `<p class="not" style="margin-top:16px">${CANLI() ? "Yönetim bilgilerinizi kontrol edip onayladığında bu ekran kendiliğinden açılır. Uygulamayı kapatıp sonra açabilirsiniz." : "Yönetim bilgilerinizi kontrol edip onayladığında size SMS gelir."} Genelde 1 iş günü içinde sonuçlanır.</p>`}</div>
+   <div class="alt-alan">${CANLI() && !t.red ? `<button class="bt" data-g="talepKontrol">${ic("repeat",1)} Durumu kontrol et</button>` : ""}<button class="bt ikincil" data-g="talepSil">${t.red ? "Yeniden başvur" : "Talebi geri çek"}</button>${CANLI() ? "" : `<button class="bt metin" data-g="ornekOnay">Deneme: yönetim onayladı say</button>`}</div></div>`; };
 G.onay = () => { const o = g().bulunan; return `<div class="giris"><div class="marka" style="margin-top:12vh">
    <div class="logo" style="background:linear-gradient(145deg,#16a34a,#14532d);box-shadow:0 18px 40px -16px #16a34a">${ic("check")}</div><b>Numaranız doğrulandı</b><span>Kayıtlı daireniz</span>
    <div class="daire-kart" style="margin-top:26px;width:100%;text-align:left"><span class="no">${esc(o.blok)}</span><div style="flex:1"><b style="font-size:17px">${esc(o.blok)} Blok · Daire ${o.daire}</b><div class="not">${esc(o.ad)} · ${esc(o.rol)}</div></div></div>
@@ -596,7 +608,9 @@ function girisBagla(){
 let SAYAC = null;
 function sayacBaslat(){ g().sayac = 60; g().gecti = false; clearInterval(SAYAC); SAYAC = setInterval(() => { g().sayac--; const b = document.querySelector('[data-g="yeniden"]'); if (g().sayac <= 0){ clearInterval(SAYAC); g().gecti = true; if (g().adim === "kod") { const vals = [...document.querySelectorAll("#kodKutu input")].map(x=>x.value); girisCiz(); document.querySelectorAll("#kodKutu input").forEach((x,i)=>x.value = vals[i]||""); } } else if (b) b.textContent = `Yeni kod ${g().sayac} sn sonra istenebilir`; }, 1000); }
 async function kodIste(){ const t = g().tel; if (!/^5\d{9}$/.test(t)){ g().hata = "Geçerli bir cep telefonu numarası yazın (5XX XXX XX XX)."; girisCiz(); return; }
-  g().hata = ""; g().yukleniyor = true; girisCiz();
+  g().hata = "";
+  if (CANLI()){ g().adim = "talep"; girisCiz(); return; }
+  g().yukleniyor = true; girisCiz();
   try { await API.kodGonder(t); g().adim = "kod"; sayacBaslat(); } catch(e){ g().hata = e.message; }
   g().yukleniyor = false; girisCiz(); }
 function oturumAc(o){ $("#sms").classList.remove("g"); V.oturum = {...o, cihaz:Date.now()}; yerel("bz1-sakin-oturum", V.oturum); ortakCek(false); V.sayfa = "ana"; toast(`Hoş geldiniz, ${o.ad.split(" ")[0]}`); uygCiz(); }
@@ -608,13 +622,14 @@ document.addEventListener("submit", async e => {
     g().yukleniyor = true; g().hata = ""; girisCiz();
     try { const o = await API.kodDogrula(g().tel, kod); g().bulunan = o; g().adim = "onay"; clearInterval(SAYAC); } catch(err){ g().hata = err.message; }
     g().yukleniyor = false; girisCiz(); return; }
-  if (f.id === "aktForm"){ const kod = $("#aktIn").value.trim(), tel = $("#aktTel").value.replace(/\D/g,""); if (!kod){ g().hata = "Kodu yazın."; girisCiz(); return; } if (!/^5\d{9}$/.test(tel)){ g().hata = "Geçerli bir cep telefonu numarası yazın."; girisCiz(); return; }
+  if (f.id === "aktForm"){ const kod = $("#aktIn").value.trim(), tel = $("#aktTel").value.replace(/\D/g,""), ad = (($("#aktAd") || {}).value || "").trim(); g().ak = {kod, tel, ad}; if (!kod){ g().hata = "Kodu yazın."; girisCiz(); return; } if (!/^5\d{9}$/.test(tel)){ g().hata = "Geçerli bir cep telefonu numarası yazın."; girisCiz(); return; }
+    if (CANLI() && ad.length < 3){ g().hata = "Adınızı ve soyadınızı yazın."; girisCiz(); return; }
     g().yukleniyor = true; g().hata = ""; girisCiz();
-    try { const o = await API.aktivasyon(kod, tel); g().bulunan = o; g().adim = "onay"; } catch(err){ g().hata = err.message; }
+    try { const o = await API.aktivasyon(kod, tel, ad); g().bulunan = o; g().adim = "onay"; } catch(err){ g().hata = err.message; }
     g().yukleniyor = false; girisCiz(); return; }
   if (f.id === "talepForm"){ const rol = $("#tRol [aria-pressed=true]").dataset.rol; const v = {blok:$("#tBlok").value, daire:$("#tDaire").value.replace(/\D/g,""), ad:$("#tAd").value.trim(), rol, tel:g().tel};
-    if (!v.daire || !v.ad) return; g().yukleniyor = true; girisCiz(); const r = await API.talep(v); g().yukleniyor = false;
-    V.talep = {...v, no:r.no, ts:Date.now()}; yerel("bz1-sakin-talep", V.talep); g().adim = "bekliyor"; girisCiz(); return; }
+    if (!v.daire || !v.ad) return; g().yukleniyor = true; g().hata = ""; girisCiz(); let r; try { r = await API.talep(v); } catch(err){ g().yukleniyor = false; g().hata = err.message; girisCiz(); toast(err.message, "info"); return; } g().yukleniyor = false;
+    V.talep = {...v, no:r.no, id:r.id, gizli:r.gizli, ts:Date.now()}; yerel("bz1-sakin-talep", V.talep); g().adim = "bekliyor"; girisCiz(); return; }
   return uygSubmit(e);
 });
 
@@ -964,6 +979,7 @@ document.addEventListener("click", async e => {
     if (a === "yeniden"){ g().adim = "tel"; return kodIste(); }
     if (a === "gir"){ return oturumAc(g().bulunan); }
     if (a === "yanlis"){ sheet(`<div class="tutamak"></div><h3>Daire bilgisi yanlış mı?</h3><p class="alt">Yönetimdeki kayıtta bir hata olabilir. Doğru bilgilerinizi gönderin, yönetim düzeltsin.</p><button class="bt" data-g="talep">Düzeltme talebi gönder</button>`); return; }
+    if (a === "talepKontrol"){ return talepKontrol(true); }
     if (a === "talepSil"){ V.talep = null; yerel("bz1-sakin-talep", null); g().adim = "hos"; girisCiz(); return; }
     if (a === "ornekOnay"){ const t = V.talep; LISTE[t.tel] = {ad:t.ad, blok:t.blok, daire:+t.daire, rol:t.rol}; V.talep = null; yerel("bz1-sakin-talep", null); smsGoster("Bizimevler 1: Kaydınız onaylandı. Uygulamaya numaranızla giriş yapabilirsiniz."); g().adim = "tel"; girisCiz(); return; }
     kapat(); g().adim = a; g().hata = ""; girisCiz(); return; }
@@ -971,7 +987,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.git){ kapat(); git(b.dataset.git); return; }
   if (b.dataset.dis === "ariza"){ location.href = "index.html#randevu"; return; }
   if (b.hasAttribute("data-tema")){ const r = document.documentElement, koyu = r.dataset.theme === "dark" || (!r.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches); r.dataset.theme = koyu ? "light" : "dark"; yerel("bz1-sakin-tema", r.dataset.theme); return; }
-  if (b.hasAttribute("data-cikis")){ sheet(`<div class="tutamak"></div><h3>Çıkış yapılsın mı?</h3><p class="alt">Tekrar girişte telefonunuza SMS kodu gönderilir.</p><button class="bt tehlike" data-cikisOnay>Çıkış yap</button><button class="bt metin" data-kapat>Vazgeç</button>`); return; }
+  if (b.hasAttribute("data-cikis")){ sheet(`<div class="tutamak"></div><h3>Çıkış yapılsın mı?</h3><p class="alt">${CANLI() ? "Tekrar girmek için aktivasyon kodu ya da yönetim onayı gerekir." : "Tekrar girişte telefonunuza SMS kodu gönderilir."}</p><button class="bt tehlike" data-cikisOnay>Çıkış yap</button><button class="bt metin" data-kapat>Vazgeç</button>`); return; }
   if (b.hasAttribute("data-cikisonay")){ kapat(); V.oturum = null; yerel("bz1-sakin-oturum", null); V.g = {adim:"hos", tel:"", sayac:0, hata:""}; girisCiz(); return; }
   if (b.dataset.yeni === "misafir"){ misafirFormu(); return; }
   if (b.dataset.yeni === "ariza"){ arizaFormu(); return; }
@@ -1060,7 +1076,18 @@ function uygSubmit(e){ const f = e.target;
 document.addEventListener("scroll", () => { const u = document.querySelector(".ust-bar"); if (u) u.classList.toggle("golge", scrollY > 4); }, {passive:true});
 { const t = yerel("bz1-sakin-tema"); if (t) document.documentElement.dataset.theme = t; }
 
-function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; if (V.oturum){ ortakCek(false); uygCiz(); } else { if (V.talep) V.g.adim = "bekliyor"; girisCiz(); } }
+const URL_AKT = (() => { try { const k = new URLSearchParams(location.search).get("akt"); return k ? k.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) : ""; } catch(e){ return ""; } })();
+function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false;
+  if (!V.oturum && URL_AKT){ V.g.adim = "akt"; girisCiz(); const i = $("#aktIn"); if (i){ i.value = URL_AKT.replace(/^(.{4})(.{4})$/, "$1-$2"); const a = $("#aktAd"); if (a) a.focus(); } return; }
+  if (V.oturum){ ortakCek(false); uygCiz(); } else { if (V.talep){ V.g.adim = "bekliyor"; setTimeout(() => talepKontrol(false), 300); } girisCiz(); } }
+async function talepKontrol(elle){
+  const t = V.talep; if (!t || !t.id || !CANLI()) return;
+  try { const r = await API.talepDurum(t); if (!r) return;
+    if (r.durum === "onay" && r.oturum){ V.talep = null; yerel("bz1-sakin-talep", null); g().bulunan = r.oturum; g().adim = "onay"; girisCiz(); toast("Başvurunuz onaylandı"); return; }
+    if (r.durum === "red"){ t.red = true; t.neden = r.neden; yerel("bz1-sakin-talep", t); if (g().adim === "bekliyor") girisCiz(); return; }
+    if (elle) toast("Henüz onaylanmadı, yönetim bakıyor", "clock");
+  } catch(e){ if (elle) toast(e.message, "info"); }
+}
 /* ---------------- yetki: şimdilik yalnızca teknisyen önizler ---------------- */
 (async function kapi(){
   /* Deneme sürümü: e-posta kapısı yok; sakin gibi doğrudan telefon numarasıyla giriş ekranı açılır. Veriler örnektir.
@@ -1072,6 +1099,7 @@ function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false; if (V.ot
     const U = "https://www.gstatic.com/firebasejs/10.12.2/";
     const [app, au, fsm] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-auth.js"), import(U+"firebase-firestore.js")]);
     const ap = app.initializeApp(cfg), auth = au.getAuth(ap), db = fsm.getFirestore(ap);
+    window.__SK = {auth};
     /* Önizleme izni: teknisyen (e-posta) ya da yönetim koduyla giren davetliler (kod sunucuda doğrulanır) */
     const yerelKod = () => { for (const t of ["personel","guvenlik"]){ try { const v = JSON.parse(localStorage.getItem("bz1-kod-" + t) || "null"); if (v && v.kod) return String(v.kod); } catch(e){} } return null; };
     const kodIzin = async () => { const kod = yerelKod(); if (!kod) return null; try { const r = await fsm.getDoc(fsm.doc(db, "kod", kod)); if (!r.exists()) return null; const k = r.data();

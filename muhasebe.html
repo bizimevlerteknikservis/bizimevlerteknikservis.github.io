@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex">
 <title>Site Kasa · Muhasebe</title>
 <script src="masa-kabuk.js?v=4"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>window.FB_CONFIG = {
@@ -213,6 +214,22 @@ textarea.inp{width:100%;min-height:150px;font:13px/1.4 ui-monospace,Menlo,monosp
 @media print{ .yazdir .pj-teb{page-break-inside:avoid;break-inside:avoid;border:1px solid #999;padding:12px 14px;margin:0 0 10mm;font-size:11.5px}
   .yazdir .pj-teb h1{font-size:15px}.yazdir .pj-teb{height:128mm;box-sizing:border-box;overflow:hidden}
   .yazdir .pj-imza td{width:50%;height:60px;vertical-align:top;border:1px solid #bbb}.yazdir .pj-liste td,.yazdir .pj-liste th{padding:2px 6px;font-size:11px} }
+.sk-kisi{display:grid;gap:6px}
+.sk-kisi>div{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
+.sk-av{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--accbg);color:var(--accent);font-weight:800;flex:none}
+.sk-kisi .m{flex:1;min-width:0}.sk-kisi .m b{display:block;font-size:14px}.sk-kisi .m small{color:var(--muted);font-size:12.5px}
+.sk-kod{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--accent) 45%,var(--line));background:var(--accbg)}
+.sk-kod>div{flex:1;min-width:180px}.sk-kod span{display:block;font-size:11.5px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.sk-kod b{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:20px;letter-spacing:.08em}.sk-kod small{display:block;font-size:12px;color:var(--muted)}
+@media print{
+  .sk-fisler{display:grid;grid-template-columns:1fr 1fr;gap:0}
+  .sk-fis{height:68mm;box-sizing:border-box;border:1px dashed #999;padding:8px 10px;break-inside:avoid;page-break-inside:avoid;font-size:10.5px;display:flex;flex-direction:column;gap:4px}
+  .sk-fis .ust{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #ccc;padding-bottom:3px}.sk-fis .ust b{font-size:12px}.sk-fis .ust span{color:#555}
+  .sk-fis .dr{font-size:14px;font-weight:800}
+  .sk-fis .gv{display:flex;gap:10px;align-items:center}.sk-fis .gv img{width:26mm;height:26mm}
+  .sk-fis .gv span{display:block;font-size:9.5px;color:#555;text-transform:uppercase;letter-spacing:.08em}.sk-fis .gv b{display:block;font-family:"JetBrains Mono",monospace;font-size:19px;letter-spacing:.06em}.sk-fis .gv small{color:#555}
+  .sk-fis ol{margin:0;padding-left:15px}.sk-fis .alt{color:#666;font-size:9px}
+}
 /* ---------- Genel kurul sunumu ---------- */
 .sunum{position:fixed;inset:0;z-index:100;background:#050b16;color:#eaf2ff;display:flex;flex-direction:column;font-family:Inter,system-ui,sans-serif}
 .sn-sahne{flex:1;display:grid;place-items:center;padding:2vmin;min-height:0}
@@ -338,7 +355,7 @@ const GKAT = {
 const katBul = acik => { const a = String(acik).toLocaleUpperCase("tr"); for (const [k,v] of Object.entries(GKAT)) if (v.k && v.k.test(a)) return k; return "diger"; };
 
 /* ================= durum ================= */
-const ST = { ayar:{siteAd:"Bizimevler 1 Sitesi", iban:"", banka:"", vadeGun:10, gecikme:5, devir:0, devirKasa:0, devirT:null, butce:{}}, daire:[], gider:[], hesapH:[], ob:[], yuklendi:{d:false,g:false,a:false}, kim:"" };
+const ST = { ayar:{siteAd:"Bizimevler 1 Sitesi", iban:"", banka:"", vadeGun:10, gecikme:5, devir:0, devirKasa:0, devirT:null, butce:{}}, daire:[], gider:[], hesapH:[], ob:[], akt:[], skTalep:[], yuklendi:{d:false,g:false,a:false}, kim:"" };
 let DB = null;   // veri katmanı (Firestore ya da test için bellek)
 
 /* ================= bakiye hesabı ================= */
@@ -505,6 +522,7 @@ function vKasa(){
     <div id="araSonuc" class="ara-s" ${odak && KF.ara.trim().length >= 2 ? "" : "hidden"}>${odak ? araSonucHtml() : ""}</div>
   </div>
   ${obBekleyen().length ? `<button class="ob-bant" data-act="obListe"><i>💳</i><span><b>${obBekleyen().length} ödeme bildirimi onay bekliyor</b>Sakinler uygulamadan bildirdi · toplam ${tl(obBekleyen().reduce((s, b) => s + (b.tutar || 0), 0))}</span><em>İncele →</em></button>` : ""}
+  ${skBekleyen().length ? `<button class="ob-bant" data-act="skListe"><i>🏠</i><span><b>${skBekleyen().length} sakin başvurusu onay bekliyor</b>${skBekleyen().slice(0,3).map(t=>`${esc(t.blok)}/${esc(t.no)} ${esc(t.ad)}`).join(" · ")}</span><em>İncele →</em></button>` : ""}
   <p class="donem-n">Seçili dönem: ${kTarih(D.a)} – ${kTarih(Math.min(D.b, NOW()+GUN) - GUN)} · ${esc(D.ad)}</p>
   <div class="grid g3">
     ${kart("t", IC.cuz, "Toplam bakiye", simdi.toplam, once.toplam, ST.ayar.devirT ? `${kTarih(ST.ayar.devirT)} devrinden beri` : "Devir girilmedi")}
@@ -827,6 +845,130 @@ document.addEventListener("click", e => {
   }
 });
 
+/* ---------- SAKİN UYGULAMASI: oturanlar, aktivasyon kodları, başvurular ----------
+   Aktivasyon kodu: 8 karakter (karışmayan harf/rakam), 5 kişi, 180 gün. Daireye yeni kod üretilince eskisi kapanır.
+   Başvuru onayı: sakinOturum/{token} yazılır, başvuru "onay" olur; sakinin telefonu postacıya sorunca oturumu alır. */
+const SK_HARF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const skRast = (n, h = SK_HARF) => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => h[x % h.length]).join(""); };
+const skKodBicim = k => String(k || "").replace(/^(.{4})(.{4})$/, "$1-$2");
+const skTel = t => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
+const skTelBicim = t => { const d = skTel(t); return d ? `0${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8)}` : String(t || ""); };
+const SAKIN_URL = "https://bizimevlerteknikservis.github.io/sakin.html";
+const skBekleyen = () => (ST.skTalep || []).filter(t => t.durum === "bekliyor").sort((a, b) => (a.ts || 0) - (b.ts || 0));
+const skAktifKod = d => (ST.akt || []).find(a => a.daire === d.id && a.aktif !== false && (a.kalan ?? 0) > 0 && (!a.son || a.son > NOW()));
+function skKisiler(d){ const L = Array.isArray(d.kisiler) ? [...d.kisiler] : [];
+  if (d.tel && !L.some(k => skTel(k.tel) === skTel(d.tel))) L.unshift({ad:d.ad || "Malik", tel:d.tel, rol:d.kiraci ? "Malik (dışarıda)" : "Malik", kaynak:"muhasebe", sabit:true});
+  return L; }
+/* daire penceresindeki bölüm */
+function skDaireBolum(d){
+  const K = skKisiler(d), a = skAktifKod(d), bek = skBekleyen().filter(t => t.daire === d.id);
+  return `<h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:18px 0 8px">Oturanlar · sakin uygulaması</h2>
+    ${bek.length ? `<button class="ob-bant" data-act="skListe" style="margin-bottom:10px"><i>🏠</i><span><b>${bek.length} başvuru onay bekliyor</b>${bek.map(t => esc(t.ad)).join(", ")}</span><em>İncele →</em></button>` : ""}
+    <div class="sk-kisi">${K.length ? K.map((k, i) => `<div><span class="sk-av">${esc((k.ad || "?").trim()[0] || "?")}</span><span class="m"><b>${esc(k.ad || "İsimsiz")}</b><small>${esc(skTelBicim(k.tel))} · ${esc(k.rol || "")}${k.kaynak === "aktivasyon" ? " · kodla girdi" : k.kaynak === "basvuru" ? " · başvuruyla girdi" : ""}</small></span>${k.sabit ? `<em class="pill p-mut">Daire kartından</em>` : `<button class="ibtn" data-sksil="${d.id}|${i - (K[0] && K[0].sabit ? 1 : 0)}" aria-label="Çıkar" title="Listeden çıkar">✕</button>`}</div>`).join("") : `<p class="mut" style="margin:0">Kayıtlı kişi yok.</p>`}</div>
+    <div class="arac" style="margin-top:10px"><button class="btn ikincil kucuk" data-skekle="${d.id}">＋ Kişi ekle</button></div>
+    <div class="sk-kod">${a ? `<div><span>Aktivasyon kodu</span><b>${skKodBicim(a.id)}</b><small>${a.kalan} kullanım hakkı · ${kTarih(a.son)} tarihine kadar</small></div>
+        <button class="btn ikincil kucuk" data-skyaz="${d.id}">🖨 Yazdır</button><button class="btn ikincil kucuk" data-skpay="${d.id}">📲 WhatsApp</button><button class="btn ikincil kucuk" data-skuret="${d.id}">↻ Yenile</button>`
+      : `<div><span>Aktivasyon kodu</span><b class="mut">Yok</b><small>Kodla hanedeki herkes uygulamaya hemen girer</small></div><button class="btn kucuk" data-skuret="${d.id}">Kod üret</button>`}</div>`;
+}
+function skKisiForm(did){
+  const d = ST.daire.find(x => x.id === did); if (!d) return;
+  modal(`<div class="bas"><h3>Kişi ekle · ${esc(daireAd(d))}</h3><button class="ibtn" data-daire="${d.id}">← Geri</button></div>
+    <form class="form" id="skkForm"><label class="tam">Ad soyad<input class="inp" id="skkAd" required maxlength="40"></label>
+      <label>Cep telefonu<input class="inp" id="skkTel" inputmode="tel" required placeholder="05XX XXX XX XX"></label>
+      <label>Durumu<select class="sel" id="skkRol"><option>Malik</option><option>Kiracı</option><option>Hane üyesi</option></select></label>
+      <div class="tam"><button class="btn">Ekle</button></div></form>
+    <p class="note">Bu kişi uygulamaya numarasıyla başvurduğunda başvurusu "numara kayıtlı ✓" diye gelir; aktivasyon koduyla girdiğinde rolü buradan alınır.</p>`);
+  $("#skkForm").onsubmit = async e => { e.preventDefault(); const tel = skTel($("#skkTel").value); if (!/^5\d{9}$/.test(tel)){ toast("Cep telefonunu kontrol edin"); return; }
+    const L = Array.isArray(d.kisiler) ? d.kisiler : []; if (L.some(k => skTel(k.tel) === tel)){ toast("Bu numara zaten listede"); return; }
+    try { await DB.daireYaz([{id:d.id, kisiler:[...L, {ad:$("#skkAd").value.trim(), tel, rol:$("#skkRol").value, ts:NOW(), kaynak:"yonetim"}]}]); toast("✓ Eklendi"); daireModal(d.id); } catch(err){ hata(err); } };
+}
+async function skKisiSil(did, i){
+  const d = ST.daire.find(x => x.id === did); if (!d) return; const L = [...(d.kisiler || [])], k = L[i]; if (!k) return;
+  if (!confirm(`${k.ad} listeden çıkarılsın mı?\nUygulamadaki oturumu da kapanır.`)) return;
+  L.splice(i, 1);
+  try { await DB.daireYaz([{id:d.id, kisiler:L}]); await DB.skOturumKapat(d.id, skTel(k.tel)); toast("Çıkarıldı"); daireModal(d.id); } catch(err){ hata(err); }
+}
+async function skKodUret(L){   // L: daire listesi
+  const simdi = NOW(), yeni = [], kapat = [];
+  L.forEach(d => { const eski = skAktifKod(d); if (eski) kapat.push(eski.id); const id = skRast(8); yeni.push({id, daire:d.id, blok:d.blok, no:d.no, kalan:5, son:simdi + 180*GUN, aktif:true, ts:simdi, by:ST.kim}); });
+  await DB.aktYaz(yeni, kapat); return yeni;
+}
+function skQR(metin, px = 150){ try { const k = document.createElement("div"); new QRCode(k, {text:metin, width:px, height:px, correctLevel:QRCode.CorrectLevel.M}); const c = k.querySelector("canvas"); return c ? c.toDataURL("image/png") : ""; } catch(e){ return ""; } }
+function skFisler(L){
+  const site = ST.ayar.siteAd || "Bizimevler 1";
+  yazdirHtml(`<div class="sk-fisler">${L.map(({d, a}) => { const link = `${SAKIN_URL}?akt=${a.id}`, qr = skQR(link);
+    return `<div class="sk-fis"><div class="ust"><b>${esc(site)}</b><span>Sakin uygulaması</span></div>
+      <div class="dr">${esc(d.blok)} Blok · Daire ${esc(d.no)}</div>
+      <div class="gv">${qr ? `<img src="${qr}" alt="">` : ""}<div><span>Aktivasyon kodunuz</span><b>${skKodBicim(a.id)}</b><small>${kTarih(a.son)} tarihine kadar · 5 kişi</small></div></div>
+      <ol><li>Telefonunuzla QR kodu okutun ya da <b>bizimevlerteknikservis.github.io/sakin.html</b> adresini açın.</li><li><b>“Daire aktivasyon kodum var”</b>a dokunun.</li><li>Kodu, adınızı ve telefonunuzu yazın.</li></ol>
+      <small class="alt">Bu kod dairenize özeldir, kimseyle paylaşmayın. Kaybederseniz yönetimden yenisini isteyin.</small></div>`; }).join("")}</div>`);
+}
+function skPaylas(did){ const d = ST.daire.find(x => x.id === did), a = d && skAktifKod(d); if (!a) return;
+  const m = `${ST.ayar.siteAd || "Bizimevler 1"} sakin uygulaması\n${d.blok} Blok · Daire ${d.no}\n\nAktivasyon kodunuz: *${skKodBicim(a.id)}*\n\nGiriş: ${SAKIN_URL}?akt=${a.id}\n\nKod 5 kişiye kadar, ${kTarih(a.son)} tarihine kadar geçerlidir. Kimseyle paylaşmayın.`;
+  const tel = skTel(d.tel); open(`https://wa.me/${tel ? "90" + tel : ""}?text=${encodeURIComponent(m)}`, "_blank"); }
+function skListe(){
+  const B = skBekleyen(), son = (ST.skTalep || []).filter(t => t.durum !== "bekliyor").sort((a, b) => (b.karTs || 0) - (a.karTs || 0)).slice(0, 8);
+  modal(`<div class="bas"><h3>🏠 Sakin başvuruları</h3><button class="ibtn" data-act="kapat">✕</button></div>
+    <p class="note" style="margin:0 0 12px">Uygulamaya numarasıyla başvuran sakinler. <b>Numara kayıtlı ✓</b> olanlar daire kartındaki kişilerle eşleşiyor. Emin değilseniz daireyi arayıp sorun.</p>
+    ${B.length ? B.map(t => { const d = ST.daire.find(x => x.id === t.daire);
+      const es = t.eslesme === "telefon" ? `<span class="pill p-ok">Numara kayıtlı ✓</span>` : t.eslesme === "daire-yok" ? `<span class="pill p-bad">Daire muhasebede yok</span>` : `<span class="pill p-warn">Numara kayıtlı değil</span>`;
+      return `<div class="ob-k" style="grid-template-columns:1fr"><div>
+        <h4>${esc(t.blok)} / ${esc(t.no)} · ${esc(t.ad)} <span class="mut" style="font-weight:600">· ${esc(t.rol)}</span></h4>
+        <div class="m" style="margin-top:4px">${esc(skTelBicim(t.tel))} · ${kTarih(t.ts)} ${new Date(t.ts).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})} · ${es}</div>
+        ${d ? `<div class="m">Daire kartında: ${esc(d.ad || "isim yok")}${d.tel ? " · " + esc(skTelBicim(d.tel)) : ""}${(d.kisiler || []).length ? ` · ${(d.kisiler || []).length} kişi kayıtlı` : ""}</div>` : ""}
+        <div class="bt"><button class="btn yesil kucuk" data-skonay="${t.id}" ${d ? "" : "disabled"}>✓ Onayla</button><button class="btn kirmizi kucuk" data-skred="${t.id}">Reddet</button><a class="btn ikincil kucuk" href="tel:0${esc(t.tel)}">📞 Ara</a>${d ? `<button class="btn ikincil kucuk" data-daire="${d.id}">Daire kartı</button>` : ""}</div></div></div>`; }).join("")
+    : `<div class="bos"><b>Bekleyen başvuru yok</b>Yeni başvuru gelince telefonunuza bildirim gelir.</div>`}
+    ${son.length ? `<h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">Son kararlar</h2><table class="tbl"><tbody>${son.map(t => `<tr><td>${kTarih(t.ts)}</td><td><b>${esc(t.blok)} / ${esc(t.no)}</b> ${esc(t.ad)}</td><td><span class="pill ${t.durum === "onay" ? "p-ok" : "p-bad"}">${t.durum === "onay" ? "Onaylandı" : "Reddedildi"}</span>${t.neden ? ` <span class="mut" style="font-size:12.5px">${esc(t.neden)}</span>` : ""}</td></tr>`).join("")}</tbody></table>` : ""}`, skListe);
+}
+async function skOnay(id, btn){
+  const t = (ST.skTalep || []).find(x => x.id === id), d = t && ST.daire.find(x => x.id === t.daire); if (!t || !d) return;
+  if (btn){ btn.disabled = true; btn.textContent = "Onaylanıyor…"; }
+  const token = skRast(32, "abcdefghijkmnopqrstuvwxyz23456789"), L = Array.isArray(d.kisiler) ? d.kisiler : [];
+  try { await DB.skOnay(t, d, token, L.some(k => skTel(k.tel) === skTel(t.tel)) ? null : [...L, {ad:t.ad, tel:skTel(t.tel), rol:t.rol, ts:NOW(), kaynak:"basvuru"}]);
+    toast(`✓ ${t.ad} onaylandı · uygulaması açılacak`); skListe(); } catch(err){ hata(err); if (btn){ btn.disabled = false; btn.textContent = "✓ Onayla"; } }
+}
+function skRed(id){
+  const t = (ST.skTalep || []).find(x => x.id === id); if (!t) return;
+  modal(`<div class="bas"><h3>Başvuruyu reddet</h3><button class="ibtn" data-act="skListe">← Geri</button></div>
+    <p>${esc(t.blok)} / ${esc(t.no)} · <b>${esc(t.ad)}</b> · ${esc(skTelBicim(t.tel))}</p>
+    <form class="form" id="skrForm"><label class="tam">Sakine görünecek neden<select class="sel" id="skrSec"><option>Bu dairede kaydınız bulunamadı, yönetimle görüşün</option><option>Daire numarası yanlış görünüyor</option><option>Lütfen yönetimden aktivasyon kodu isteyin</option><option value="">Diğer (yazın)</option></select></label>
+      <label class="tam" id="skrDL" hidden>Neden<input class="inp" id="skrD" maxlength="120"></label><div class="tam"><button class="btn kirmizi">Reddet</button></div></form>`);
+  $("#skrSec").onchange = () => { $("#skrDL").hidden = !!$("#skrSec").value; };
+  $("#skrForm").onsubmit = async e => { e.preventDefault(); const neden = $("#skrSec").value || $("#skrD").value.trim(); if (!neden) return;
+    try { await DB.belgeYaz("sakinTalep", id, {durum:"red", neden, karTs:NOW(), karBy:ST.kim}); toast("Reddedildi"); skListe(); } catch(err){ hata(err); } };
+}
+function skKodlarModal(){
+  const D = [...ST.daire].sort(sirala), kodlu = D.filter(skAktifKod), kodsuz = D.filter(d => !skAktifKod(d));
+  const kisiSay = D.reduce((s, d) => s + skKisiler(d).length, 0), telli = D.filter(d => skKisiler(d).length).length;
+  modal(`<div class="bas"><h3>🔑 Sakin uygulaması · giriş</h3><button class="ibtn" data-act="kapat">✕</button></div>
+    <div class="adim"><div><b>${kodlu.length} / ${D.length}</b><span>Daireye kod verildi</span></div><div><b>${telli}</b><span>Dairede telefon kayıtlı</span></div><div><b>${kisiSay}</b><span>Kayıtlı kişi</span></div><div><b>${skBekleyen().length}</b><span>Bekleyen başvuru</span></div></div>
+    <h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:10px 0 8px">Aktivasyon kodları</h2>
+    <p style="margin:0 0 10px">Her daireye bir kod verilir, kâğıt fişle kapıya bırakılır ya da WhatsApp'tan gönderilir. Kodla hanedeki 5 kişiye kadar uygulamaya hemen girer, onay beklemez.</p>
+    <div class="arac">${kodsuz.length ? `<button class="btn" data-act="skTopluUret">Kodu olmayan ${kodsuz.length} daireye kod üret</button>` : ""}${kodlu.length ? `<button class="btn ikincil" data-act="skTopluYaz">🖨 ${kodlu.length} fişi yazdır (sayfada 8)</button><button class="btn ikincil" data-act="skCsv">⬇ Kod listesi (Excel)</button>` : ""}</div>
+    <h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">Başvurular</h2>
+    <div class="arac"><button class="btn ikincil" data-act="skListe">Başvuruları aç (${skBekleyen().length} bekliyor)</button></div>
+    <p class="note">Şu an test aşamasında: sakin uygulaması yalnızca sizin teknisyen hesabınızla açılır. Kodları sakinlere dağıtmadan önce bana haber verin, uygulamayı herkese birlikte açalım. SMS ile giriş daha sonra eklenecek.</p>`, skKodlarModal);
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-sksil],[data-skekle],[data-skuret],[data-skyaz],[data-skpay],[data-skonay],[data-skred],[data-act^='sk']"); if (!t) return;
+  if (t.dataset.sksil){ const [id, i] = t.dataset.sksil.split("|"); skKisiSil(id, +i); }
+  else if (t.dataset.skekle) skKisiForm(t.dataset.skekle);
+  else if (t.dataset.skuret){ const d = ST.daire.find(x => x.id === t.dataset.skuret); if (!d) return; if (skAktifKod(d) && !confirm("Yeni kod üretilsin mi? Eski kod kapanır, uygulamaya girmiş olanlar etkilenmez.")) return;
+    try { await skKodUret([d]); toast("✓ Kod üretildi"); daireModal(d.id); } catch(err){ hata(err); } }
+  else if (t.dataset.skyaz){ const d = ST.daire.find(x => x.id === t.dataset.skyaz), a = d && skAktifKod(d); if (a) skFisler([{d, a}]); }
+  else if (t.dataset.skpay) skPaylas(t.dataset.skpay);
+  else if (t.dataset.skonay) skOnay(t.dataset.skonay, t);
+  else if (t.dataset.skred) skRed(t.dataset.skred);
+  else { const a = t.dataset.act;
+    if (a === "skListe") skListe();
+    else if (a === "skKodlar") skKodlarModal();
+    else if (a === "skTopluUret"){ const L = ST.daire.filter(d => !skAktifKod(d)); if (!confirm(`${L.length} daireye aktivasyon kodu üretilsin mi?`)) return; t.disabled = true; t.textContent = "Üretiliyor…";
+      try { await skKodUret(L); toast(`✓ ${L.length} kod üretildi`); skKodlarModal(); } catch(err){ hata(err); } }
+    else if (a === "skTopluYaz") skFisler([...ST.daire].sort(sirala).map(d => ({d, a:skAktifKod(d)})).filter(x => x.a));
+    else if (a === "skCsv") csvIndir(`aktivasyon-kodlari-${isoGun(NOW())}.csv`, [["Blok","Daire","Malik","Telefon","Kod","Kalan","Son geçerlilik","Bağlantı"], ...[...ST.daire].sort(sirala).map(d => { const k = skAktifKod(d); return [d.blok, d.no, d.ad || "", d.tel || "", k ? skKodBicim(k.id) : "", k ? k.kalan : "", k ? kTarih(k.son) : "", k ? `${SAKIN_URL}?akt=${k.id}` : ""]; })]);
+  }
+});
+
 /* ---------- UYGULAMADAN ÖDEME BİLDİRİMLERİ ---------- */
 const obBekleyen = () => (ST.ob || []).filter(b => b.durum === "bekliyor").sort((a, b) => (a.ts || 0) - (b.ts || 0));
 function obCift(b){ const d = ST.daire.find(x => x.id === b.daire); if (!d) return null;
@@ -974,6 +1116,7 @@ function vDaire(){
     <div class="arac">
       <input class="inp ara" id="ara" placeholder="Daire ya da isim ara · örn. B2 14, Yılmaz" value="${esc(DF.ara)}">
       <select id="blokSec" class="sel"><option value="">Tüm bloklar</option>${bloklar.map(b=>`<option ${DF.blok===b?"selected":""}>${esc(b)}</option>`).join("")}</select>
+      <button class="btn ikincil" data-act="skKodlar" style="white-space:nowrap">🔑 Sakin girişi${skBekleyen().length?` <span class="pill p-warn">${skBekleyen().length}</span>`:""}</button>
       <div class="seg">${[["hepsi","Hepsi"],["borclu","Gecikenler"],["temiz","Borcu yok"]].map(([k,a])=>`<button aria-pressed="${DF.filtre===k}" data-filtre="${k}">${a}</button>`).join("")}</div>
       <button class="btn ikincil" data-act="iceAktar">＋ Daire ekle / içe aktar</button>
     </div>
@@ -1027,7 +1170,8 @@ function daireModal(id){
       <button class="btn yesil" data-act="odemeForm" data-id="${d.id}">+ Ödeme gir</button>
       <button class="btn ikincil" data-act="duzForm" data-id="${d.id}">± Borç / indirim</button>
       ${h.toplam>0.5?`<button class="btn ikincil" data-hatir="${d.id}">📲 Hatırlat</button>`:""}
-    </div>`, ()=>daireModal(id));
+    </div>
+    ${skDaireBolum(d)}`, ()=>daireModal(id));
 }
 function hareketForm(id, tip){
   const d = ST.daire.find(x=>x.id===id), h = hesap(d);
@@ -1534,10 +1678,19 @@ async function canli(){
   const [app, fs, au] = await Promise.all([import(U+"firebase-app.js"), import(U+"firebase-firestore.js"), import(U+"firebase-auth.js")]);
   const ap = app.initializeApp(cfg), db = fs.getFirestore(ap), auth = au.getAuth(ap);
   const izinli = e => (window.FB_TEKNISYEN||[]).map(x=>x.toLowerCase()).includes((e||"").toLowerCase());
-  const cD = fs.collection(db,"muhasebe","veri","daireler"), cG = fs.collection(db,"muhasebe","veri","giderler"), rA = fs.doc(db,"muhasebe","ayar"), cH = fs.collection(db,"muhasebe","veri","hesap"), cOB = fs.collection(db,"muhasebe","veri","odemeBildirim");
+  const cD = fs.collection(db,"muhasebe","veri","daireler"), cG = fs.collection(db,"muhasebe","veri","giderler"), rA = fs.doc(db,"muhasebe","ayar"), cH = fs.collection(db,"muhasebe","veri","hesap"), cOB = fs.collection(db,"muhasebe","veri","odemeBildirim"), cAK = fs.collection(db,"muhasebe","veri","aktivasyon"), cST = fs.collection(db,"muhasebe","veri","sakinTalep"), cSO = fs.collection(db,"muhasebe","veri","sakinOturum");
   DB = {
     async daireYaz(L){ for (let i=0;i<L.length;i+=400){ const b = fs.writeBatch(db); L.slice(i,i+400).forEach(({id,...v})=>b.set(fs.doc(cD,id), v, {merge:true})); await b.commit(); } },
     async daireSil(id){ await fs.deleteDoc(fs.doc(cD,id)); },
+    async belgeYaz(kol, id, v){ await fs.setDoc(fs.doc(db,"muhasebe","veri",kol,id), v, {merge:true}); },
+    async aktYaz(yeni, kapat){ const L = [...yeni.map(x=>["y",x]), ...kapat.map(id=>["k",id])];
+      for (let i=0;i<L.length;i+=400){ const b = fs.writeBatch(db); L.slice(i,i+400).forEach(([t,x])=>{ if (t==="y"){ const {id,...v} = x; b.set(fs.doc(cAK,id), v); } else b.set(fs.doc(cAK,x), {aktif:false, kapandi:NOW()}, {merge:true}); }); await b.commit(); } },
+    async skOnay(t, d, token, kisiler){ const b = fs.writeBatch(db);
+      b.set(fs.doc(cSO,token), {daire:d.id, blok:d.blok, no:d.no, ad:t.ad, rol:t.rol, tel:t.tel, ts:NOW(), kaynak:"basvuru", by:ST.kim});
+      b.set(fs.doc(cST,t.id), {durum:"onay", token, karTs:NOW(), karBy:ST.kim}, {merge:true});
+      if (kisiler) b.set(fs.doc(cD,d.id), {kisiler}, {merge:true}); await b.commit(); },
+    async skOturumKapat(daire, tel){ const q = await fs.getDocs(fs.query(cSO, fs.where("daire","==",daire))); const b = fs.writeBatch(db); let n = 0;
+      q.docs.forEach(x=>{ if (String(x.data().tel||"").replace(/\D/g,"").slice(-10) === tel){ b.update(x.ref, {iptal:true, iptalTs:NOW(), iptalBy:ST.kim}); n++; } }); if (n) await b.commit(); },
     async hareketEkle(id, H){ await fs.updateDoc(fs.doc(cD,id), {har: fs.arrayUnion(...H)}); },
     async topluHareket(L){ const grup = {}; L.forEach(([id,h])=>(grup[id] ||= []).push(h)); const E = Object.entries(grup);
       for (let i=0;i<E.length;i+=400){ const b = fs.writeBatch(db); E.slice(i,i+400).forEach(([id,H])=>b.update(fs.doc(cD,id), {har: fs.arrayUnion(...H)})); await b.commit(); } },
@@ -1571,6 +1724,11 @@ async function canli(){
     unsub.push(fs.onSnapshot(fs.query(cOB, fs.where("ts",">=",Date.now()-120*GUN)), s=>{ const once = new Set((ST.ob||[]).map(b=>b.id)); ST.ob = s.docs.map(d=>({id:d.id, ...d.data()}));
       if (!obIlk){ const yeni = ST.ob.filter(b=>!once.has(b.id) && b.durum==="bekliyor"); if (yeni.length) toast(`💳 Yeni ödeme bildirimi · ${yeni.map(b=>`${b.blok}/${b.no} ${tl(b.tutar)}`).join(", ")}`); }
       obIlk = false; guncelle(); }, hataDin));
+    unsub.push(fs.onSnapshot(cAK, s=>{ ST.akt = s.docs.map(d=>({id:d.id, ...d.data()})); guncelle(); }, hataDin));
+    let skIlk = true;
+    unsub.push(fs.onSnapshot(fs.query(cST, fs.where("ts",">=",Date.now()-180*GUN)), s=>{ const once = new Set((ST.skTalep||[]).map(b=>b.id)); ST.skTalep = s.docs.map(d=>({id:d.id, ...d.data()}));
+      if (!skIlk){ const y = ST.skTalep.filter(b=>!once.has(b.id) && b.durum==="bekliyor"); if (y.length) toast(`🏠 Yeni sakin başvurusu · ${y.map(b=>`${b.blok}/${b.no} ${b.ad}`).join(", ")}`); }
+      skIlk = false; guncelle(); }, hataDin));
     unsub.push(fs.onSnapshot(cH, s=>{ ST.hesapH = s.docs.map(d=>({id:d.id, ...d.data()})); guncelle(); }, hataDin));
     unsub.push(fs.onSnapshot(cG, s=>{ ST.gider = s.docs.map(d=>({id:d.id, bag:[], ...d.data()})); ST.yuklendi.g = true; guncelle(); }, hataDin));
   });
@@ -1589,6 +1747,10 @@ function bellek(){
     async ayarYaz(v){ ST.ayar = {...ST.ayar, ...v}; yay(); },
     async hesapEkle(x){ ST.hesapH = [...ST.hesapH, {id:yeniId(), ...x}]; yay(); },
     async hesapGuncelle(id, v){ ST.hesapH = ST.hesapH.map(x=>x.id===id ? {...x, ...v} : x); yay(); },
+    async belgeYaz(kol, id, v){ const k = kol==="sakinTalep" ? "skTalep" : kol; ST[k] = ST[k] || []; const x = ST[k].find(y=>y.id===id); if (x) Object.assign(x, v); else ST[k].push({id, ...v}); yay(); },
+    async aktYaz(yeni, kapat){ ST.akt = ST.akt.map(a=>kapat.includes(a.id) ? {...a, aktif:false} : a).concat(yeni); yay(); },
+    async skOnay(t, d, token, kisiler){ ST.skTalep = ST.skTalep.map(x=>x.id===t.id ? {...x, durum:"onay", token, karTs:NOW()} : x); if (kisiler) d.kisiler = kisiler; yay(); },
+    async skOturumKapat(){},
     async obEkle(x){ ST.ob = [...ST.ob, {id:yeniId(), ...x}]; yay(); },
     async obGuncelle(id, v){ ST.ob = ST.ob.map(x=>x.id===id ? {...x, ...v} : x); yay(); },
     async faaliyet(a, b){ const K = ["p_asansor","p_isik","p_kapi","p_su","p_hasar","p_bahce","p_temiz","p_malzeme"], A = [], T = []; let r = 7;

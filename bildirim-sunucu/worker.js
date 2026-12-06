@@ -991,6 +991,84 @@ async function arizaMesaj(env, sa, g, ip) {
 }
 
 
+
+/* ===== 🏠 6.2.0: Sakin girişi (SMS'siz) =====
+   İki yol: 1) Yönetimin daireye verdiği aktivasyon kodu + telefon → anında giriş
+            2) Başvuru → muhasebede teknisyen onaylar → sakinin telefonu "durum" sorunca oturumu alır
+   Kayıtlar (yalnızca teknisyen ve bu postacı okur):
+     muhasebe/veri/aktivasyon/{KOD}   { daire, blok, no, kalan, son, aktif, ts }
+     muhasebe/veri/sakinTalep/{id}    { blok, no, daire, ad, rol, tel, gizli, durum, eslesme, ts, token? }
+     muhasebe/veri/sakinOturum/{token}{ daire, blok, no, ad, rol, tel, ts, kaynak }
+     muhasebe/veri/daireler/{id}.kisiler [{ ad, tel, rol, ts, kaynak }]
+   muhasebe/ayar.sakinAcik === "acik" değilse yalnızca teknisyen kullanabilir (test).
+   POST {tur:"sakinAktivasyon", idToken, kod, tel, ad} · {tur:"sakinTalep", idToken, blok, no, ad, rol, tel} · {tur:"sakinDurum", idToken, id, gizli} */
+const SK_HATA = new Map();
+const skTel = t => { const d = String(t || "").replace(/\D/g, ""); return d.length >= 10 ? d.slice(-10) : ""; };
+const skRast = (n, harf = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789") => { const a = new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(x => harf[x % harf.length]).join(""); };
+async function fsYama(sa, yol, veri, varOlmali) {
+  const fields = Object.fromEntries(Object.entries(veri).map(([k, v]) => [k, fsDeger(v)]));
+  const maske = Object.keys(veri).map(k => "updateMask.fieldPaths=" + encodeURIComponent(k)).join("&") + (varOlmali ? "&currentDocument.exists=true" : "");
+  const r = await fetch(`${fsKok(sa)}/${yol}?${maske}`, { method: "PATCH", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields }) });
+  if (!r.ok) throw new Error("yazma " + yol + " " + r.status);
+}
+async function sakinIzin(env, sa, g, ip) {
+  if (!hsSinir("sk" + ip, 12)) return { hata: "Çok sık deneme yapıldı, bir dakika sonra tekrar deneyin", kod: 429 };
+  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return { hata: "Oturum doğrulanamadı, sayfayı yenileyin", kod: 401 };
+  const ayar = (await fsOku(sa, "muhasebe/ayar")) || {};
+  let tek = false; try { const k = await hsKim(env, sa, g); tek = !!k && k.rol === "teknisyen"; } catch (e) {}
+  if (ayar.sakinAcik !== "acik" && !tek) return { hata: "Sakin uygulaması henüz açılmadı", kod: 403 };
+  return { yuk, tek, ayar };
+}
+async function sakinOturumAc(sa, d, k) {
+  const token = skRast(32, "abcdefghijkmnopqrstuvwxyz23456789");
+  await fsYama(sa, "muhasebe/veri/sakinOturum/" + token, { daire: d.id, blok: d.blok, no: d.no, ad: k.ad, rol: k.rol, tel: k.tel, ts: Date.now(), kaynak: k.kaynak });
+  const kisiler = Array.isArray(d.kisiler) ? d.kisiler : [];
+  if (!kisiler.some(x => skTel(x.tel) === k.tel)) await fsYama(sa, "muhasebe/veri/daireler/" + encodeURIComponent(d.id), { kisiler: [...kisiler, { ad: k.ad, tel: k.tel, rol: k.rol, ts: Date.now(), kaynak: k.kaynak }].slice(-12) }, true);
+  return { token, blok: d.blok, daire: d.no, ad: k.ad, rol: k.rol, tel: k.tel };
+}
+async function sakinAktivasyon(env, sa, g, ip) {
+  const x = await sakinIzin(env, sa, g, ip); if (x.hata) return x;
+  const kod = String(g.kod || "").toUpperCase().replace(/[^A-Z0-9]/g, ""), tel = skTel(g.tel), ad = kmTemiz(g.ad, 40);
+  if (!/^5\d{9}$/.test(tel)) return { hata: "Geçerli bir cep telefonu numarası yazın", kod: 400 };
+  if (ad.length < 3) return { hata: "Adınızı ve soyadınızı yazın", kod: 400 };
+  const saat = Math.floor(Date.now() / 36e5); for (const k of SK_HATA.keys()) if (!k.endsWith("_" + saat)) SK_HATA.delete(k);
+  const hk = ip + "_" + saat; if ((SK_HATA.get(hk) || 0) >= 8 && !x.tek) return { hata: "Çok fazla hatalı kod denendi. Bir saat sonra tekrar deneyin.", kod: 429 };
+  const a = /^[A-Z0-9]{8}$/.test(kod) ? await fsOku(sa, "muhasebe/veri/aktivasyon/" + kod) : null;
+  if (!a || a.aktif === false || (a.kalan ?? 0) <= 0 || (a.son && a.son < Date.now())) { SK_HATA.set(hk, (SK_HATA.get(hk) || 0) + 1); return { hata: "Kod geçersiz, süresi dolmuş ya da kullanım hakkı bitmiş. Yönetimden yeni kod isteyin.", kod: 404 }; }
+  const d = await fsOku(sa, "muhasebe/veri/daireler/" + encodeURIComponent(a.daire)); if (!d) return { hata: "Daire kaydı bulunamadı, yönetime başvurun", kod: 404 };
+  const kayitli = [d.tel, ...(d.kisiler || []).map(k => k.tel)].map(skTel).includes(tel);
+  const rol = kayitli ? ((d.kisiler || []).find(k => skTel(k.tel) === tel) || {}).rol || "Malik" : (["Malik", "Kiracı", "Hane üyesi"].includes(g.rol) ? g.rol : "Hane üyesi");
+  const oturum = await sakinOturumAc(sa, d, { ad, rol, tel, kaynak: "aktivasyon" });
+  await fsYama(sa, "muhasebe/veri/aktivasyon/" + kod, { kalan: (a.kalan || 1) - 1, sonKullanim: Date.now() }, true);
+  return { ok: true, oturum };
+}
+async function sakinTalep(env, sa, g, ip) {
+  const x = await sakinIzin(env, sa, g, ip); if (x.hata) return x;
+  const blok = kmTemiz(g.blok, 6).toLocaleUpperCase("tr"), no = String(g.no || "").replace(/\D/g, "").slice(0, 4), tel = skTel(g.tel), ad = kmTemiz(g.ad, 40);
+  const rol = ["Malik", "Kiracı", "Hane üyesi"].includes(g.rol) ? g.rol : "Hane üyesi";
+  if (!blok || !no) return { hata: "Blok ve daire numarasını yazın", kod: 400 };
+  if (!/^5\d{9}$/.test(tel)) return { hata: "Geçerli bir cep telefonu numarası yazın", kod: 400 };
+  if (ad.length < 3) return { hata: "Adınızı ve soyadınızı yazın", kod: 400 };
+  let bek = []; try { bek = await fsSorgu(sa, "sakinTalep", [["tel", "EQUAL", tel], ["durum", "EQUAL", "bekliyor"]], ["ts"], "muhasebe/veri"); } catch (e) {}
+  if (bek.length >= 2) return { hata: "Bu numarayla onay bekleyen başvurunuz var. Yönetim kısa sürede dönecek.", kod: 409 };
+  const daire = adDaireId(blok, no), d = await fsOku(sa, "muhasebe/veri/daireler/" + encodeURIComponent(daire));
+  const eslesme = !d ? "daire-yok" : [d.tel, ...(d.kisiler || []).map(k => k.tel)].map(skTel).includes(tel) ? "telefon" : "yok";
+  const id = "T" + skRast(9), gizli = skRast(24, "abcdefghijkmnopqrstuvwxyz23456789"), ts = Date.now();
+  await fsYama(sa, "muhasebe/veri/sakinTalep/" + id, { blok, no, daire, ad, rol, tel, gizli, durum: "bekliyor", eslesme, ts, uid: x.yuk.sub });
+  try { const T = (await telefonlar(sa)).filter(k => k.rol === "teknisyen");
+    await gonder(env, sa, T, { title: `🏠 Sakin başvurusu · ${blok}/${no}`, body: kisa(`${ad} · ${rol}${eslesme === "telefon" ? " · numara kayıtlı ✓" : eslesme === "daire-yok" ? " · daire muhasebede yok" : " · numara kayıtlı değil"}`, 160), tag: "sakin-" + id }, "muhasebe.html#daire"); } catch (e) {}
+  return { ok: true, id, gizli, no: id.slice(1, 5) };
+}
+async function sakinDurum(env, sa, g, ip) {
+  if (!hsSinir("skd" + ip, 30)) return { hata: "Çok sık soruldu", kod: 429 };
+  const id = String(g.id || ""), gizli = String(g.gizli || "");
+  if (!/^T[A-Z0-9]{9}$/.test(id) || gizli.length !== 24) return { hata: "Başvuru bulunamadı", kod: 404 };
+  const t = await fsOku(sa, "muhasebe/veri/sakinTalep/" + id);
+  if (!t || t.gizli !== gizli) return { hata: "Başvuru bulunamadı", kod: 404 };
+  if (t.durum === "onay" && t.token) { const o = await fsOku(sa, "muhasebe/veri/sakinOturum/" + t.token); if (o && !o.iptal) return { ok: true, durum: "onay", oturum: { token: t.token, blok: o.blok, daire: o.no, ad: o.ad, rol: o.rol, tel: o.tel } }; }
+  return { ok: true, durum: t.durum, neden: t.neden || "" };
+}
+
 /* ===== 💳 6.1.0: Aidat ödeme (sakin) =====
    Sakin blok + daire + kayıtlı telefonun son 4 hanesiyle kendi borcunu görür, havale/EFT yaptıktan sonra
    dekontuyla "ödedim" bildirir. Bildirim muhasebeye düşer, teknisyen onaylayınca daireye ödeme olarak işlenir.
@@ -1151,7 +1229,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.1.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.2.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1177,6 +1255,14 @@ export default {
     if (tur === "arizaMesaj") {
       let sa7; try { sa7 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       try { const r = await arizaMesaj(env, sa7, g, req.headers.get("cf-connecting-ip") || "?"); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "sakinAktivasyon" || tur === "sakinTalep" || tur === "sakinDurum") {
+      let sa9; try { sa9 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
+      const ip = req.headers.get("cf-connecting-ip") || "?";
+      try { const r = tur === "sakinAktivasyon" ? await sakinAktivasyon(env, sa9, g, ip) : tur === "sakinTalep" ? await sakinTalep(env, sa9, g, ip) : await sakinDurum(env, sa9, g, ip);
+        return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "aidatSorgu" || tur === "aidatBildir") {
