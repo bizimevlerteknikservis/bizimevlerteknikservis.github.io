@@ -433,7 +433,8 @@ async function yedekDurumYaz(sa, veri) {
 }
 /* Değişebilen koleksiyonlar (tarih alanıyla) ve küçük koleksiyonlar (her seferinde tümü) */
 const YEDEK_DEGISKEN = [["appointments", "createdAt"], ["tesis", "ts"], ["gorev", "ts"], ["tasinma", "ts"], ["vardiya", "ts"]];
-const YEDEK_KUCUK = [["puantaj"], ["kod"], ["ayar"], ["duyuru"], ["muhasebe"], ["daireler", "muhasebe/veri"], ["giderler", "muhasebe/veri"], ["hesap", "muhasebe/veri"]];
+// 6.1.1: muhasebe (aidat, daire borçları, telefonlar) Telegram yedeğine girmez; sadece teknisyen görür, yedeği muhasebe sayfasından indirilir
+const YEDEK_KUCUK = [["puantaj"], ["kod"], ["ayar"], ["duyuru"]];
 const YEDEK_EKLENEN = [["mesai", "ts"], ["devriye", "ts"]];
 const kucukAd = ([k, ust]) => ust ? ust.replace(/\//g, "_") + "_" + k : k;
 async function yedekCalis(env, sa, simdi) {
@@ -1150,7 +1151,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.1.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.1.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
