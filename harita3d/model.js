@@ -557,6 +557,13 @@ function olay(o){
  anim={t:0,sure:2.6,p0:camera.position.clone(),t0:controls.target.clone(),p1:T.clone().add(yon.multiplyScalar(140)).setY(110),t1:T};
  setTimeout(()=>{if(OLAY_AKTIF!==kayit)return;if(kayit.iptal){OLAY_AKTIF=null;return}
   anim={t:0,sure:2.6,p0:camera.position.clone(),t0:controls.target.clone(),p1:kayit.p,t1:kayit.t,son:()=>{if(kayit.mode==='tur'){setMode('tur');controls.target.copy(V(-85,10,285));tourA=Math.atan2(camera.position.z+285,camera.position.x+85)}OLAY_AKTIF=null}}},11000)}
+/* panelden tıklanınca: her zaman uç, olay yazısını göster, geri dönme */
+function odakGit(o){const y=olayYer(o),r=OLAY_RENK[o.renk]||OLAY_RENK.info;if(!y)return;isikSutunu(y[0],y[1],r);
+ yazi.querySelector('i').style.background=r;yazi.querySelector('b').textContent=o.baslik||'';yazi.querySelector('small').textContent=o.alt||'';
+ yazi.classList.add('ac');clearTimeout(yazi.zam);yazi.zam=setTimeout(()=>yazi.classList.remove('ac'),10000);
+ if(OLAY_AKTIF)OLAY_AKTIF.iptal=1;OLAY_AKTIF=null;if(fotoMode)leaveFoto();if(mode!=='orbit')setMode('orbit');sonUcus=Date.now();
+ const T=V(y[0],14,y[1]),yon=new THREE.Vector3(camera.position.x-T.x,0,camera.position.z-T.z);if(yon.lengthSq()<1)yon.set(1,0,1);yon.normalize();
+ anim={t:0,sure:2.2,p0:camera.position.clone(),t0:controls.target.clone(),p1:T.clone().add(yon.multiplyScalar(120)).setY(95),t1:T}}
 /* taşınma kamyonları */
 const KM={kabin:M('#1d4ed8',{roughness:.5}),serit:M('#f59e0b',{roughness:.6}),kasa:M('#f4f4f2',{roughness:.6})};
 function kamyon(){const g=new THREE.Group(),b=(mat,x,y,z,sx,sy,sz)=>{const me=new THREE.Mesh(cube,mat);me.scale.set(sx,sy,sz);me.position.set(x,y,z);me.castShadow=true;g.add(me)};
@@ -764,7 +771,7 @@ function buzKare(dt){if(!BUZ.orj)BUZ.orj=[m.road,m.path,m.asph].map(x=>x.color.c
  const y=BUZ.a+(BUZ.hedef-BUZ.a)*Math.min(1,dt*1.5);if(Math.abs(y-BUZ.a)<.0005&&BUZ.a===BUZ.hedef)return;BUZ.a=Math.abs(y-BUZ.hedef)<.001?BUZ.hedef:y;
  [m.road,m.path,m.asph].forEach((x,i)=>x.color.copy(BUZ.orj[i]).lerp(BUZ.renk,BUZ.a))}
 window.M3h={buzlanma,ayarla:t=>{HV.manuel=t||null;havaUygula()},
- olay,tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
+ olay,git:o=>odakGit(o),tasinma:L=>{TASL=Array.isArray(L)?L:[];tasinmaKare()},devriye,
  sarj:L=>{const k=JSON.stringify(L||null);if(k===EV.k)return;EV.k=k;EV.L=Array.isArray(L)?L:null;evUygula()},
  sarjBak:()=>evUc(),
  rontgen:(id,L,yenile)=>rontgen(id,L,yenile),

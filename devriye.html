@@ -4550,6 +4550,7 @@ function masaSes(o){
 }
 window.addEventListener("message", e => {
   if (e.origin !== location.origin || !e.data) return;
+  if (e.data.bz1SesAc){ if (!MSES.acik && masaAktif()) masaSesAc(false); return; }
   if (e.data.bz1Ses){ if (masaAktif() && document.getElementById("masaHaritaYer")) masaSes(e.data.bz1Ses); return; }
   if (!e.data.bz1Harita) return;
   const h = Math.max(300, Math.min(1400, e.data.bz1Harita));
