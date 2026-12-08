@@ -840,7 +840,25 @@ async function kameraOku(env, sa, g) {
     const [d, n] = await Promise.all([rt(env, sa, "GET", "kamera/durum").catch(() => null), rt(env, sa, "GET", "kamera/nabiz").catch(() => null)]);
     KAM_BELLEK.durum = d; KAM_BELLEK.nabiz = n; KAM_BELLEK.ts = Date.now();
   }
-  return { durum: KAM_BELLEK.durum, nabiz: KAM_BELLEK.nabiz, simdi: Date.now() };
+  const cevap = { durum: KAM_BELLEK.durum, nabiz: KAM_BELLEK.nabiz, simdi: Date.now() };
+  if (kim.rol === "teknisyen") {   // IP rehberi yalnız teknisyene gider (iç ağ bilgisi)
+    if (!KAM_BELLEK.rehberTs || Date.now() - KAM_BELLEK.rehberTs > 10 * 6e4) { KAM_BELLEK.rehber = await rt(env, sa, "GET", "kamera/rehber").catch(() => null); KAM_BELLEK.rehberTs = Date.now(); }
+    cevap.rehber = KAM_BELLEK.rehber || null;
+  }
+  return cevap;
+}
+/* 6.4.1: Kamera IP rehberi (teknisyenin hazırladığı liste) → RTDB kamera/rehber. GitHub'a (herkese açık) konmaz.
+   POST {tur:"kameraRehber", idToken, kod, liste:[{g, ch, ad, ip, port, proto, tel, st}]}  · yalnız teknisyen */
+async function kameraRehber(env, sa, g, ip) {
+  if (!hsSinir("kamRehber" + ip, 4)) return { hata: "çok sık", kod: 429 };
+  const kim = await hsKim(env, sa, g); if (!kim || kim.rol !== "teknisyen") return { hata: "Sadece teknisyen", kod: 403 };
+  const ipT = x => /^\d{1,3}(\.\d{1,3}){3}$/.test(String(x || "").trim()) ? String(x).trim() : "";
+  const liste = (Array.isArray(g.liste) ? g.liste : []).slice(0, 600).map(c => ({ g: kmTemiz(c.g, 40), ch: kmTemiz(c.ch, 12), ad: kmTemiz(c.ad, 60), ip: ipT(c.ip),
+    port: kmTemiz(c.port, 6), proto: kmTemiz(c.proto, 12), tel: ipT(c.tel), st: c.st === "offline" ? "offline" : "online" })).filter(c => c.ip && c.ad);
+  if (!liste.length) return { hata: "Listede geçerli kayıt yok", kod: 400 };
+  const v = { ts: Date.now(), ad: kmTemiz(kim.ad || "Teknisyen", 40), liste };
+  await rt(env, sa, "PUT", "kamera/rehber", v); KAM_BELLEK.rehber = v; KAM_BELLEK.rehberTs = Date.now();
+  return { ok: true, sayi: liste.length };
 }
 
 /* Kamera arızasını arıza listesine yaz (5.8.2): Kontrol Merkezi'ndeki "Arızaya bildir" düğmesi.
@@ -1351,7 +1369,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.4.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.4.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera IP rehberi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1408,10 +1426,10 @@ export default {
       try { const r = await buzBaslat(env, sa6, g); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
-    if (tur === "kamera" || tur === "kameraOku" || tur === "kameraAriza") {
+    if (tur === "kamera" || tur === "kameraOku" || tur === "kameraAriza" || tur === "kameraRehber") {
       let sa5; try { sa5 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       const ip = req.headers.get("cf-connecting-ip") || "?";
-      try { const s = tur === "kamera" ? await kameraYaz(env, sa5, g, ip) : tur === "kameraAriza" ? await kameraAriza(env, sa5, g, ip) : await kameraOku(env, sa5, g); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      try { const s = tur === "kamera" ? await kameraYaz(env, sa5, g, ip) : tur === "kameraAriza" ? await kameraAriza(env, sa5, g, ip) : tur === "kameraRehber" ? await kameraRehber(env, sa5, g, ip) : await kameraOku(env, sa5, g); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "tg" || tur === "tgFoto") {

@@ -719,7 +719,7 @@ function kamSaglikHtml(){
     : `<div class="row"><div><b style="font-size:20px">${top} kameradan ${cal} çalışıyor</b><small style="display:block;color:var(--muted);font-size:12.5px">${NV.length} kayıt cihazı · ${dk <= 0 ? "az önce" : dk + " dk önce"} kontrol edildi</small></div>${yok.length ? `<button class="act" data-kamhepsi style="flex:none;width:auto;margin:0 0 0 10px;padding:8px 14px;font-size:14px;font-weight:800;background:${KAM.acik ? "var(--bad)" : "transparent"};color:${KAM.acik ? "#fff" : "var(--bad)"};border:1.5px solid var(--bad);white-space:nowrap">${yok.length} arızalı ${KAM.acik ? "▴" : "▾"}</button>` : `<em style="color:var(--ok);font-weight:800">hepsi çalışıyor</em>`}</div>`;
   const bekl = yok.filter(([n, c]) => !kamBildirildi(n, c[0])).length;
   const toplu = yok.length && KAM.acik ? (bekl ? `<button class="act" data-kamtoplu style="margin-top:8px;padding:8px 12px;font-size:13.5px;width:100%">🔧 Hepsini arızaya bildir (${bekl})</button>` : `<p class="note" style="color:var(--ok)">✓ Arızalı kameraların hepsi bildirildi</p>`) : "";
-  const liste = toplu + (yok.length && KAM.acik ? `<div class="rows" style="margin-top:6px;max-height:320px;overflow:auto">${yok.map(([n, c]) => `<div class="row" data-kamblok="${esc(kamBlok(n, kamAdSade(c[1])))}|${esc(kamAdSade(c[1]) || "Kanal " + c[0])}" style="cursor:pointer" title="Haritada göster"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}${kamBlok(n, kamAdSade(c[1])) ? ` <span style="font-size:11.5px;font-weight:700;color:var(--muted)">· ${kamBlok(n, kamAdSade(c[1]))}</span>` : ""}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]} · <span style="color:var(--bad)">çalışmıyor</span></small></div>${kamBildirildi(n, c[0]) ? `<em style="color:var(--ok);white-space:nowrap">✓ Bildirildi</em>` : `<button class="act" data-kamariza="${esc(n)}|${c[0]}" style="flex:none;width:auto;padding:6px 10px;font-size:12.5px;white-space:nowrap">🔧 Arızaya bildir</button>`}</div>`).join("")}</div>` : "");
+  const liste = toplu + (yok.length && KAM.acik ? `<div class="rows" style="margin-top:6px;max-height:320px;overflow:auto">${yok.map(([n, c]) => `<div class="row" data-kamblok="${esc(kamBlok(n, kamAdSade(c[1])))}|${esc(kamAdSade(c[1]) || "Kanal " + c[0])}" style="cursor:pointer" title="Haritada göster"><div><b>📹 ${esc(kamAdSade(c[1]) || "Kanal " + c[0])}${kamBlok(n, kamAdSade(c[1])) ? ` <span style="font-size:11.5px;font-weight:700;color:var(--muted)">· ${kamBlok(n, kamAdSade(c[1]))}</span>` : ""}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(n.split("_").slice(0,3).join(" "))} · kanal ${c[0]} · <span style="color:var(--bad)">çalışmıyor</span>${(r => r ? ` · <a href="#" data-kamkopya="${esc(r.ip)}" title="IP kopyala" style="font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-weight:700">${esc(r.ip)}</a>` : "")(kamIpBul(n, c[0]))}</small></div>${kamBildirildi(n, c[0]) ? `<em style="color:var(--ok);white-space:nowrap">✓ Bildirildi</em>` : `<button class="act" data-kamariza="${esc(n)}|${c[0]}" style="flex:none;width:auto;padding:6px 10px;font-size:12.5px;white-space:nowrap">🔧 Arızaya bildir</button>`}</div>`).join("")}</div>` : "");
   return `${ust}<div style="margin-top:8px">${cip}</div>${liste}`;
 }
 const kamIz = (n, no) => `[kam:${n}:${no}]`;
@@ -762,8 +762,73 @@ async function kamTopluBildir(btn){
   if (ok) ticker(`🔧 ${say} kamera, ${ok} arıza kaydıyla bildirildi${LIVE.on ? "" : " (demo)"}`);
   kamSaglikUygula();
 }
+/* 🔎 Kamera IP rehberi (yalnız teknisyen): liste postacıdan gelir (RTDB kamera/rehber), GitHub'da durmaz.
+   Durum: köprüden gelen canlı bilgi varsa o, yoksa rehberdeki son durum. */
+KAM.rh = {acik:false, q:"", grup:"ALL", yok:false, odak:false};
+const kamGrupKod = s => { const m = String(s || "").toUpperCase().match(/([A-F])\s*0?([1-9])/); return m ? m[1] + m[2] : ""; };
+const kamKanalNo = ch => parseInt(String(ch || "").replace(/\D/g, "")) || 0;
+const kamRhYetki = () => !!window.TEKNIK || !LIVE.on;
+function kamRehber(){ const r = (KAM.saglik || {}).rehber; if (r && Array.isArray(r.liste) && r.liste.length) return r;
+  if (LIVE.on) return null;
+  const NV = ((KAM.saglik || {}).durum || {}).nvr || [], liste = [];   // demo: uydurma iç ağ adresleri
+  NV.forEach((n, j) => n.k.slice(0, 14).forEach(c => liste.push({g: n.ad.replace(/_/g, "-") + " (demo)", ch: "D" + c[0], ad: c[1], ip: `10.0.${j+1}.${c[0]+10}`, port:"8000", proto:"HIKVISION", tel:`10.0.${j+1}.246`, st: c[2] ? "online" : "offline"})));
+  return {ts: 1, ad: "Demo", liste}; }
+function kamRhIndeks(){ const r = kamRehber(); if (!r) return null; if (KAM.rhIdx && KAM.rhIdx.r === r) return KAM.rhIdx.m;
+  const m = new Map(); r.liste.forEach(c => { const g = kamGrupKod(c.g), n = kamKanalNo(c.ch); if (g && n && !/^NVR/i.test(c.ch)) m.set(g + "|" + n, c); });
+  KAM.rhIdx = {r, m}; return m; }
+function kamIpBul(nvr, no){ if (!kamRhYetki()) return null; const m = kamRhIndeks(); return m ? m.get(kamGrupKod(nvr) + "|" + no) || null : null; }
+function kamRhDurum(c){ const NV = ((KAM.saglik || {}).durum || {}).nvr || [];
+  if (/^NVR/i.test(c.ch)){ const nv = NV.find(x => kamGrupKod(x.ad) === kamGrupKod(c.ad)); return nv ? (nv.ok ? "online" : "offline") : c.st; }
+  const nv = NV.find(x => kamGrupKod(x.ad) === kamGrupKod(c.g)), k = nv && nv.k.find(x => x[0] === kamKanalNo(c.ch));
+  return k ? (k[2] ? "online" : "offline") : c.st; }
+const kamGrupKisa = g => String(g || "").replace(/\s*Paketi\s*/i, "").replace(/\s*Kayıt Cihazı\s*/i, "") || "—";
+function kamRhSuz(){ const r = kamRehber(); if (!r) return []; const q = KAM.rh.q.trim().toLocaleLowerCase("tr-TR");
+  return r.liste.filter(c => (KAM.rh.grup === "ALL" || (KAM.rh.grup === "NVR" ? /^NVR/i.test(c.ch) : c.g === KAM.rh.grup))
+    && (!KAM.rh.yok || kamRhDurum(c) === "offline")
+    && (!q || [c.ad, c.ip, c.ch, c.g].some(x => String(x || "").toLocaleLowerCase("tr-TR").includes(q)))); }
+function kamRhListeHtml(){ const L = kamRhSuz();
+  if (!L.length) return `<p class="note" style="text-align:center">Eşleşen kamera ya da IP yok.</p>`;
+  return L.slice(0, 400).map(c => { const d = kamRhDurum(c), off = d === "offline", nvr = /^NVR/i.test(c.ch), blk = nvr ? "" : kamBlok(c.g, kamAdSade(c.ad));
+    return `<div class="row" ${blk ? `data-kamblok="${esc(blk)}|${esc(kamAdSade(c.ad) || c.ad)}" style="cursor:pointer;${off ? "border-color:rgba(239,68,68,.45)" : ""}"` : off ? `style="border-color:rgba(239,68,68,.45)"` : ""}><div style="min-width:0">
+      <b style="display:flex;gap:6px;align-items:center"><i style="flex:none;width:8px;height:8px;border-radius:50%;background:${off ? "var(--bad)" : "var(--ok)"}"></i><span style="overflow:hidden;text-overflow:ellipsis">${nvr ? "🗄️ " : ""}${esc(c.ad)}</span></b>
+      <small style="display:block;color:var(--muted);font-size:12px">${esc(c.ch)} · ${esc(kamGrupKisa(c.g))}${off ? ` · <span style="color:var(--bad)">çalışmıyor</span>` : ""}</small>
+      <span style="font:600 14px ui-monospace,Consolas,monospace;color:var(--accent)">${esc(c.ip)}</span>${c.port && c.port !== "8000" ? `<small style="color:var(--muted)"> · port ${esc(c.port)} (${esc(c.proto || "")})</small>` : ""}</div>
+      <button class="act" data-kamkopya="${esc(c.ip)}" style="flex:none;width:auto;padding:8px 12px;font-size:12.5px;white-space:nowrap">Kopyala</button></div>`; }).join("") + (L.length > 400 ? `<p class="note">İlk 400 kayıt gösteriliyor, aramayı daraltın.</p>` : ""); }
+function kamRhHtml(){ if (!kamRhYetki()) return "";
+  const r = kamRehber(), n = r ? r.liste.length : 0;
+  const bas = `<button class="act" data-kamrh style="margin-top:8px;padding:7px 12px;font-size:13px;width:100%;text-align:left">🔎 IP rehberi · ${n ? n + " kayıt" : "yüklenmedi"} ${KAM.rh.acik ? "▴" : "▾"}</button>`;
+  if (!KAM.rh.acik) return bas;
+  const yukle = `<label class="act" style="display:block;margin-top:8px;padding:7px 12px;font-size:13px;text-align:center;cursor:pointer">📥 ${n ? "Rehberi güncelle" : "Rehberi yükle"} (.html / .json)<input type="file" data-kamrhdosya accept=".html,.htm,.json,.txt" hidden></label>
+    <p class="note" style="margin-top:4px">${r && r.ts > 1 ? `Son yükleme: ${new Date(r.ts).toLocaleDateString("tr-TR")} · ${esc(r.ad || "")}. ` : ""}Liste sadece teknisyene görünür; herkese açık siteye konmaz.</p>`;
+  if (!n) return bas + yukle;
+  const gr = [...new Set(r.liste.filter(c => !/^NVR/i.test(c.ch)).map(c => c.g))], nvrVar = r.liste.some(c => /^NVR/i.test(c.ch));
+  const chip = (k, t) => `<button class="act" data-kamrhgrup="${esc(k)}" style="flex:none;width:auto;margin:0;padding:5px 11px;font-size:12.5px;border-radius:999px;white-space:nowrap;${KAM.rh.grup === k ? "background:var(--accent);color:#0f172a" : "background:transparent"}">${esc(t)}</button>`;
+  const yokSay = r.liste.filter(c => kamRhDurum(c) === "offline").length;
+  const tel = {}; r.liste.forEach(c => { if (c.tel && !tel[c.tel]) tel[c.tel] = kamGrupKisa(c.g); });
+  return bas + `<div style="margin-top:8px">
+    <input data-kamrhara value="${esc(KAM.rh.q)}" placeholder="Kamera no, blok, isim ya da IP ara (D3, 250, PTS, 7.13)…" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--line,#334155);background:rgba(0,0,0,.25);color:inherit;font-size:14.5px">
+    <div style="display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px">${chip("ALL", "Tümü")}${nvrVar ? chip("NVR", "NVR") : ""}${gr.map(g => chip(g, kamGrupKisa(g))).join("")}
+      <button class="act" data-kamrhyok style="flex:none;width:auto;margin:0;padding:5px 11px;font-size:12.5px;border-radius:999px;white-space:nowrap;${KAM.rh.yok ? "background:var(--bad);color:#fff" : "background:transparent;color:var(--bad)"};border:1px solid var(--bad)">Çalışmayan · ${yokSay}</button></div>
+    <div class="rows" data-kamrhliste style="margin-top:6px;max-height:420px;overflow:auto">${kamRhListeHtml()}</div>
+    ${Object.keys(tel).length ? `<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px">📱 Telefondan ping için Wi-Fi statik IP</summary><p class="note" style="margin:6px 0">Alt ağ maskesi 255.255.255.0 · geçit: aynı bloğun .1 adresi</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">${Object.entries(tel).map(([ip, g]) => `<div style="border:1px solid var(--line,#334155);border-radius:8px;padding:6px 8px;font-size:12px"><b style="font-family:ui-monospace,Consolas,monospace">${esc(ip)}</b><span style="display:block;color:var(--muted);font-size:11px">Geçit ${esc(ip.replace(/\.\d+$/, ".1"))} · ${esc(g)}</span></div>`).join("")}</div></details>` : ""}
+    ${yukle}</div>`; }
+function kamKopya(ip, b){ const bitti = () => { if (!b) return; const t = b.textContent; b.textContent = "Kopyalandı ✓"; b.style.background = "var(--ok)"; setTimeout(() => { b.textContent = t; b.style.background = ""; }, 1300); };
+  const eski = () => { const ta = document.createElement("textarea"); ta.value = ip; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch(_){} ta.remove(); bitti(); };
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ip).then(bitti, eski); else eski(); }
+function kamRhCoz(metin){ let L = null; const t = String(metin || "").trim();
+  try { const j = JSON.parse(t); L = Array.isArray(j) ? j : Array.isArray(j.liste) ? j.liste : Array.isArray(j.cameras) ? j.cameras : null; } catch(_){}
+  if (!L){ const m = t.match(/(?:const|let|var)\s+cameras\s*=\s*(\[[\s\S]*?\])\s*;/); if (m) try { L = JSON.parse(m[1]); } catch(_){ } }
+  if (!L) throw new Error("Dosyada kamera listesi bulunamadı");
+  return L.map(c => ({g: c.group || c.g || "", ch: c.ch || "", ad: c.name || c.ad || "", ip: c.ip || "", port: String(c.port || ""), proto: c.proto || "", tel: c.phoneIp || c.tel || "", st: c.status || c.st || "online"})).filter(c => c.ip && c.ad); }
+async function kamRhYukle(dosya){ if (!dosya) return;
+  let L; try { L = kamRhCoz(await dosya.text()); } catch(e){ ticker("📥 " + (e.message || e)); return; }
+  if (!confirm(`${L.length} kayıt bulundu. Kamera IP rehberi bununla değiştirilsin mi?`)) return;
+  if (!LIVE.on){ KAM.saglik = {...(KAM.saglik || {}), rehber:{ts:Date.now(), ad:"Demo", liste:L}}; kamSaglikUygula(); ticker(`📥 Demo · ${L.length} kayıt yüklendi`); return; }
+  if (!window.KAM_REHBER){ ticker("Yüklemek için teknisyen olarak giriş yapın"); return; }
+  try { const j = await window.KAM_REHBER(L); KAM.saglik = {...(KAM.saglik || {}), rehber:{ts:Date.now(), ad:"Teknisyen", liste:L}}; kamSaglikUygula(); ticker(`📥 ${j.sayi || L.length} kayıt yüklendi`); }
+  catch(e){ ticker("Yüklenemedi: " + (e.message || e) + (/tur|bilinmeyen/i.test(String(e.message)) ? " · postacı 6.4.1'i yükleyin" : "")); } }
 function kamKart(){ const L = kamListe();
-  return `<div class="card" id="kamKart"><h2>📹 Kamera sağlığı</h2>${kamSaglikHtml()}
+  return `<div class="card" id="kamKart"><h2>📹 Kamera sağlığı</h2>${kamSaglikHtml()}${kamRhHtml()}
     <button class="act" data-kamharita style="margin-top:12px;padding:7px 12px;font-size:13px;width:100%;text-align:left">📍 Haritadaki kameralar · ${L.length} ${KAM.haritaAcik ? "▴" : "▾"}</button>${!KAM.haritaAcik ? "" : `<div class="rows" style="margin-top:6px">${L.map(k => { const [t,c] = KAM_DURUM_AD[KAM.durum[k.no]] || KAM_DURUM_AD.bilinmiyor;
     return `<div class="row" data-kamgit="${k.no}" style="cursor:pointer"><div><b>📹 ${k.no} · ${esc(k.ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${k.tip==="park"?"Yalnız çalışıyor mu takibi":k.tip==="izle"?"Takip · alarm yok":"Çevre · dışarıdan giriş"}</small></div><em style="color:${c}">${t}</em></div>`; }).join("")}</div>
     <p class="note">Satıra dokununca haritada gösterilir; yerini "Yerleri düzenle" ile taşıyın.</p>`}${LIVE.on ? "" : `<p class="note">Demo verisi.</p>`}</div>`; }
@@ -774,7 +839,19 @@ function kamKartBagla(){ const p = document.getElementById("kamKart"); if (!p) r
   const h = p.querySelector("[data-kamhepsi]"); if (h) h.onclick = () => { KAM.acik = !KAM.acik; yen(); };
   p.querySelectorAll("[data-kamariza]").forEach(b => b.onclick = () => { const i = b.dataset.kamariza.lastIndexOf("|"); kamArizaBildir(b.dataset.kamariza.slice(0, i), +b.dataset.kamariza.slice(i+1), b); });
   const tp = p.querySelector("[data-kamtoplu]"); if (tp) tp.onclick = () => kamTopluBildir(tp);
-  const m = p.querySelector("[data-kamharita]"); if (m) m.onclick = () => { KAM.haritaAcik = !KAM.haritaAcik; yen(); }; }
+  const m = p.querySelector("[data-kamharita]"); if (m) m.onclick = () => { KAM.haritaAcik = !KAM.haritaAcik; yen(); };
+  p.querySelectorAll("[data-kamkopya]").forEach(b => b.onclick = e => { e.preventDefault(); e.stopPropagation(); kamKopya(b.dataset.kamkopya, b.tagName === "BUTTON" ? b : null); if (b.tagName !== "BUTTON") ticker("📋 " + b.dataset.kamkopya + " kopyalandı"); });
+  const rh = p.querySelector("[data-kamrh]"); if (rh) rh.onclick = () => { KAM.rh.acik = !KAM.rh.acik; yen(); };
+  p.querySelectorAll("[data-kamrhgrup]").forEach(b => b.onclick = () => { KAM.rh.grup = b.dataset.kamrhgrup; yen(); });
+  const ry = p.querySelector("[data-kamrhyok]"); if (ry) ry.onclick = () => { KAM.rh.yok = !KAM.rh.yok; yen(); };
+  const rd = p.querySelector("[data-kamrhdosya]"); if (rd) rd.onchange = () => { kamRhYukle(rd.files && rd.files[0]); rd.value = ""; };
+  const ra = p.querySelector("[data-kamrhara]");
+  if (ra){ ra.oninput = () => { KAM.rh.q = ra.value; const l = p.querySelector("[data-kamrhliste]"); if (l){ l.innerHTML = kamRhListeHtml(); kamRhSatirBagla(l); } };
+    ra.onfocus = () => KAM.rh.odak = true; ra.onblur = () => setTimeout(() => { if (document.activeElement !== ra) KAM.rh.odak = false; }, 50);
+    if (KAM.rh.odak){ ra.focus(); try { ra.setSelectionRange(ra.value.length, ra.value.length); } catch(_){} } } }
+function kamRhSatirBagla(l){
+  l.querySelectorAll("[data-kamkopya]").forEach(b => b.onclick = e => { e.stopPropagation(); kamKopya(b.dataset.kamkopya, b); });
+  l.querySelectorAll("[data-kamblok]").forEach(r => r.onclick = e => { if (e.target.closest("button")) return; const i = r.dataset.kamblok.indexOf("|"); kamBlokGit(r.dataset.kamblok.slice(0, i), r.dataset.kamblok.slice(i+1)); }); }
 function kamGoster(no){ const k = kamListe().find(x => x.no === no); if (!k) return;
   ripple(k.x, k.y, "#38bdf8"); setTimeout(() => ripple(k.x, k.y, "#38bdf8"), 350); setTimeout(() => ripple(k.x, k.y, "#38bdf8"), 700);
   const g = L.kam && L.kam.querySelector(`[data-no="${no}"]`); if (g){ L.kam.appendChild(g); }
@@ -1466,6 +1543,9 @@ async function hsCanli(auth){
   };
   window.KAM_ISTEK = async () => { const idToken = await auth.currentUser.getIdToken();
     const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"kameraOku", idToken, kod: HS.kod || ""})});
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
+  window.KAM_REHBER = async liste => { const idToken = await auth.currentUser.getIdToken();
+    const r = await fetch(HS_SUNUCU, {method:"POST", body: JSON.stringify({tur:"kameraRehber", idToken, kod: HS.kod || "", liste})});
     const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
   // 📹 Arızalı kamerayı arıza listesine yaz: postacı yetkiyi doğrular, kaydı açar, teknisyene bildirim yollar
   window.KAM_ARIZA = async kayitlar => { const idToken = await auth.currentUser.getIdToken();
