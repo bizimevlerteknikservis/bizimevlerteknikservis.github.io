@@ -1217,7 +1217,10 @@ function buzKartBagla(){}
 const YGN = {v:null, sonAnons:0, sonOlay:""};
 function yanginAktif(){ const v = YGN.v; return !!(v && v.yangin && !v.cevrimdisi); }
 function yanginKart(){
-  const v = YGN.v; if (!v) return "";
+  const v = YGN.v;
+  if (!v) return LIVE.on && window.TEKNIK ? `<div class="card" id="yanginKart" style="border-style:dashed"><h2>🔥 Yangın santrali <span style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(245,158,11,.18);color:var(--warn);letter-spacing:.04em">KURULUM BEKLİYOR</span></h2>
+    <div class="row"><div><b style="font-size:16px">İzleme cihazı henüz bağlanmadı</b><small style="display:block;color:var(--muted);font-size:12.5px">ESP32 santrale bağlanıp ilk kez haber verince bu kart canlı duruma geçer. Bu bilgiyi sadece teknisyen görür.</small></div></div>
+    <p class="note"><a href="araclar/yangin-esp32/BENIOKU.txt" target="_blank" style="color:var(--accent);font-weight:700">Kurulum notu</a> · <a href="araclar/yangin-esp32/yangin-esp32.ino" download style="color:var(--accent);font-weight:700">ESP32 yazılımını indir</a></p></div>` : "";
   const s = ts => ts ? new Date(ts).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"}) : "—";
   const dk = v.nabiz ? Math.round((Date.now() - v.nabiz) / 6e4) : null;
   const dur = v.cevrimdisi ? ["📡 İzleme cihazı çevrimdışı", "var(--warn)", `Son haber ${s(v.nabiz)}. Santral kendi başına çalışır, sadece bize haber gelmiyor.`]
