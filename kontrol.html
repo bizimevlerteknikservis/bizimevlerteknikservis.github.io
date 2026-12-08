@@ -1219,8 +1219,8 @@ function yanginAktif(){ const v = YGN.v; return !!(v && v.yangin && !v.cevrimdis
 function yanginKart(){
   const v = YGN.v;
   if (!v) return LIVE.on && window.TEKNIK ? `<div class="card" id="yanginKart" style="border-style:dashed"><h2>🔥 Yangın santrali <span style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(245,158,11,.18);color:var(--warn);letter-spacing:.04em">KURULUM BEKLİYOR</span></h2>
-    <div class="row"><div><b style="font-size:16px">İzleme cihazı henüz bağlanmadı</b><small style="display:block;color:var(--muted);font-size:12.5px">ESP32 santrale bağlanıp ilk kez haber verince bu kart canlı duruma geçer. Bu bilgiyi sadece teknisyen görür.</small></div></div>
-    <p class="note"><a href="araclar/yangin-esp32/BENIOKU.txt" target="_blank" style="color:var(--accent);font-weight:700">Kurulum notu</a> · <a href="araclar/yangin-esp32/yangin-esp32.ino" download style="color:var(--accent);font-weight:700">ESP32 yazılımını indir</a></p></div>` : "";
+    <div class="row"><div><b style="font-size:16px">Santral köprüsü henüz bağlanmadı</b><small style="display:block;color:var(--muted);font-size:12.5px">Güvenlik bilgisayarı santralin Yazıcı çıkışını dinlemeye başlayıp ilk kez haber verince bu kart canlı duruma geçer. Bu bilgiyi sadece teknisyen görür.</small></div></div>
+    <p class="note"><a href="araclar/yangin-kopru.zip" download style="color:var(--accent);font-weight:700">Köprü programını indir</a> (içinde BENIOKU) · <a href="#" data-ygn="harita" style="color:var(--accent);font-weight:700">Adres tablosu</a></p></div>` : "";
   const s = ts => ts ? new Date(ts).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"}) : "—";
   const dk = v.nabiz ? Math.round((Date.now() - v.nabiz) / 6e4) : null;
   const dur = v.cevrimdisi ? ["📡 İzleme cihazı çevrimdışı", "var(--warn)", `Son haber ${s(v.nabiz)}. Santral kendi başına çalışır, sadece bize haber gelmiyor.`]
@@ -1230,8 +1230,11 @@ function yanginKart(){
   const yetki = !LIVE.on || !!window.YANGIN_ISLEM;
   return `<div class="card" id="yanginKart" style="border-color:${dur[1]}"><h2>🔥 Yangın santrali${v.kurulum !== false ? ` <span style="font-size:11px;padding:3px 8px;border-radius:99px;background:rgba(245,158,11,.18);color:var(--warn);letter-spacing:.04em">KURULUM</span>` : ""}</h2>
     <div class="row"><div><b style="font-size:18px;color:${dur[1]}">${dur[0]}</b><small style="display:block;color:var(--muted);font-size:12.5px">${dur[2]}</small></div></div>
+    ${(v.yangin && v.yer) || (!v.yangin && v.hata && v.hataYer) ? `<div class="row" data-ygn="git" style="cursor:pointer;margin-top:6px"><div style="flex:1"><b style="font-size:16px">📍 ${esc(v.yangin ? v.yer : v.hataYer)}</b>${(v.yangin ? v.blok : v.hataBlok) ? `<small style="display:block;color:var(--accent);font-size:12px;font-weight:700">Haritada göster →</small>` : ""}</div></div>` : ""}
     ${v.yangin && !v.cevrimdisi && yetki ? `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${v.onayAd ? "" : `<button class="act" data-ygn="onay" style="flex:1;background:var(--bad);color:#fff">🧯 Gördüm, gidiyorum</button>`}<button class="act" data-ygn="sonuc" style="flex:1">Sonucu işaretle</button></div>` : ""}
-    ${v.kurulum !== false ? `<p class="note">Kurulum modu: bildirim sadece teknisyene gider, arıza açılmaz. Rölelerin doğru çalıştığını gördükten sonra canlıya alın.${window.TEKNIK || !LIVE.on ? ` <a href="#" data-ygn="canli" style="color:var(--accent);font-weight:700">Canlıya al →</a>` : ""}</p>` : ""}</div>`;
+    ${v.kurulum !== false ? `<p class="note">Kurulum modu: bildirim sadece teknisyene gider, arıza açılmaz. Santralden gelen bilgilerin doğru olduğunu birkaç gün gördükten sonra canlıya alın.${window.TEKNIK || !LIVE.on ? ` <a href="#" data-ygn="canli" style="color:var(--accent);font-weight:700">Canlıya al →</a>` : ""}</p>` : ""}
+    ${(window.TEKNIK || !LIVE.on) && v.kaynak === "yazici" ? `<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12.5px">🖨️ Santral çıktısı · son ${(v.son || []).length} satır${v.port ? " · " + esc(v.port) : ""}</summary><div style="font:12px/1.5 ui-monospace,Consolas,monospace;margin-top:6px;max-height:180px;overflow:auto">${(v.son || []).map(x => `<div><span style="color:var(--muted)">${s(x.ts)}</span> ${esc(x.s)}</div>`).join("") || "—"}</div></details>` : ""}
+    ${window.TEKNIK || !LIVE.on ? `<p class="note" style="margin-top:6px"><a href="#" data-ygn="harita" style="color:var(--accent);font-weight:700">📋 Adres tablosu</a> <span style="color:var(--muted)">· P/Ç/A numaralarını blok ve kata çevirir</span></p>` : ""}</div>`;
 }
 function yanginYenile(){
   const k = document.getElementById("yanginKart"); if (k) k.outerHTML = yanginKart();
@@ -1245,12 +1248,12 @@ function yanginEkran(){
   if (!o){ o = document.createElement("div"); o.id = "yanginEkran"; document.body.appendChild(o); }
   o.classList.add("ygn-ekran"); o.classList.toggle("kur", kur);
   const gecen = Math.max(0, Math.round((Date.now() - (v.olayBas || v.ts || Date.now())) / 1000)), sure = gecen < 60 ? `${gecen} sn` : `${Math.floor(gecen/60)} dk ${gecen%60} sn`;
-  const anahtar = `${v.olayId}|${v.onayAd || ""}|${kur}`;
+  const anahtar = `${v.olayId}|${v.onayAd || ""}|${kur}|${v.yer || ""}`;
   if (o.dataset.k === anahtar){ const t = o.querySelector("#ygnSure"); if (t) t.textContent = sure; }
   else { o.dataset.k = anahtar; o.innerHTML = `<div class="ygn-ic"><div class="ygn-ust">${kur ? "KURULUM MODU · DOĞRULAYIN" : "YANGIN ALARMI"}</div><div class="ygn-alev">🔥</div>
-    <h1>Yangın santrali alarmda</h1><p><span id="ygnSure">${sure}</span> önce başladı · konum santral ekranında yazıyor</p>
+    <h1>Yangın santrali alarmda</h1>${v.yer ? `<p style="font-size:clamp(20px,3vw,32px);font-weight:900;margin:0 0 6px">📍 ${esc(v.yer)}</p>` : ""}<p><span id="ygnSure">${sure}</span> önce başladı${v.yer ? "" : " · konum santral ekranında yazıyor"}</p>
     ${v.onayAd ? `<div class="ygn-onay">🧯 <b>${esc(v.onayAd)}</b> ${new Date(v.onayTs).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}'de müdahaleye gitti</div>` : ""}
-    <div class="ygn-bt">${v.onayAd ? "" : `<button data-ygn="onay">🧯 Gördüm, gidiyorum</button>`}<button data-ygn="sonuc" class="ik">Sonucu işaretle</button><button data-ygn="kucult" class="ik">Haritaya dön</button></div>
+    <div class="ygn-bt">${v.onayAd ? "" : `<button data-ygn="onay">🧯 Gördüm, gidiyorum</button>`}<button data-ygn="sonuc" class="ik">Sonucu işaretle</button>${v.blok ? `<button data-ygn="git" class="ik">📍 Haritada göster</button>` : ""}<button data-ygn="kucult" class="ik">Haritaya dön</button></div>
     <small>Santralin kendi sireni ve tahliye düzeni çalışmaya devam eder. Bu ekran sadece bilgilendirir.</small></div>`; }
   if (!YGN.siren && !v.onayAd && !kur){ YGN.siren = setInterval(yanginSes, 30000); yanginSes(); }
   if (v.onayAd && YGN.siren){ clearInterval(YGN.siren); YGN.siren = null; }
@@ -1263,14 +1266,60 @@ function yanginSes(){
 }
 setInterval(() => { if (yanginAktif()) yanginEkran(); }, 5000);
 window.yanginVeri = v => { const once = YGN.v; YGN.v = v;
-  if (v && v.olayId && v.yangin && v.olayId !== YGN.sonOlay){ YGN.sonOlay = v.olayId; ticker(v.kurulum !== false ? "🔥 (Kurulum) Yangın rölesi tetiklendi" : "🔥 YANGIN ALARMI · santral alarmda"); }
+  if (v && v.olayId && v.yangin && v.olayId !== YGN.sonOlay){ YGN.sonOlay = v.olayId; ticker((v.kurulum !== false ? "🔥 (Kurulum) Santral alarm verdi" : "🔥 YANGIN ALARMI") + (v.yer ? " · " + v.yer : " · santral alarmda")); }
+  if (v && v.yangin && v.blok && `${v.olayId}|${v.blok}` !== YGN.sonGit){ YGN.sonGit = `${v.olayId}|${v.blok}`; setTimeout(() => yanginGit(), 600); }
   if (once && once.yangin && v && !v.yangin) ticker("✅ Yangın alarmı sona erdi");
   if (once && !once.hata && v && v.hata && !v.yangin) ticker("⚠️ Yangın santrali hata veriyor");
   yanginYenile(); };
+function yanginGit(){
+  const v = YGN.v || {}, al = !!v.yangin, blok = al ? v.blok : v.hataBlok, yer = (al ? v.yer : v.hataYer) || "";
+  if (!blok){ ticker("📍 " + (yer || "Konum bilinmiyor") + " · blok eşleşmedi (Adres tablosu)"); return; }
+  const f = document.getElementById("g3model"), M = f && f.contentWindow && f.contentWindow.M3h;
+  if (typeof G3 !== "undefined" && G3.acik && M && M.git) M.git({blok, baslik: al ? "🔥 YANGIN ALARMI" : "⚠️ Santral hatası", alt: yer, renk: al ? "bad" : "warn"});
+  else { const b = BLOK.find(x => x.id === blok); if (b){ const cx = b.x + b.w/2, cy = b.y + b.h/2, r = al ? "#ef4444" : "#f59e0b"; ripple(cx, cy, r); setTimeout(() => ripple(cx, cy, r), 350); setTimeout(() => ripple(cx, cy, r), 700); } }
+  ticker((al ? "🔥 " : "⚠️ ") + yer);
+}
+/* 📋 Adres tablosu: ayar/yanginHarita {panel:{"4":"B4 Blok"}, adres:{"4-1-12":"15. kat koridor butonu"}} */
+function yanginHaritaMetin(h){ h = h || {}; const L = [];
+  Object.keys(h.panel || {}).sort((a,b) => a - b).forEach(p => L.push(`P${p} = ${h.panel[p]}`));
+  Object.keys(h.adres || {}).sort((a,b) => { const x = a.split("-").map(Number), y = b.split("-").map(Number); return x[0]-y[0] || x[1]-y[1] || x[2]-y[2]; }).forEach(k => { const [p,c,a] = k.split("-"); L.push(`P${p} Ç${c} A${a} = ${h.adres[k]}`); });
+  return L.join("\n"); }
+function yanginHaritaCoz(t){ const h = {panel:{}, adres:{}}, hata = [];
+  String(t || "").split(/\r?\n/).forEach((sat, i) => { const x = sat.trim(); if (!x || x.startsWith("#")) return;
+    const m = x.match(/^P\s*(\d{1,3})(?:\s*[ÇçCc]\s*(\d{1,2})\s*[Aa]\s*(\d{1,3}))?\s*[=:]\s*(.+)$/);
+    if (!m){ hata.push(i + 1); return; } const ad = m[4].trim().slice(0, 80);
+    if (m[2]) h.adres[`${+m[1]}-${+m[2]}-${+m[3]}`] = ad; else h.panel[String(+m[1])] = ad; });
+  return {h, hata}; }
+async function yanginHaritaAc(){
+  if (LIVE.on && !window.TEKNIK){ ticker("Adres tablosunu sadece teknisyen düzenler"); return; }
+  let h = YGN.harita || null;
+  if (LIVE.on && window.YGN_HARITA){ try { h = await window.YGN_HARITA.oku(); } catch(e){ ticker("Tablo okunamadı: " + (e.code || e.message)); return; } }
+  if (!h) h = LIVE.on ? {} : {panel:{"4":"B4 Blok"}, adres:{"4-1-12":"15. kat koridor butonu"}};
+  let o = document.getElementById("ygnHarita"); if (o) o.remove();
+  o = document.createElement("div"); o.id = "ygnHarita";
+  o.style.cssText = "position:fixed;inset:0;z-index:9100;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px";
+  o.innerHTML = `<div style="background:var(--card,#111827);color:inherit;border:1px solid var(--line,#334155);border-radius:18px;padding:18px;width:min(640px,100%);max-height:90vh;overflow:auto">
+    <h2 style="margin:0 0 6px">📋 Yangın santrali adres tablosu</h2>
+    <p class="note" style="margin:0 0 10px">Santral çıktısındaki numaraları yere çevirir. Her satıra bir kayıt:<br><code>P4 = B4 Blok</code> (santral numarası → blok)<br><code>P4 Ç1 A12 = 15. kat koridor butonu</code> (santral, çevrim, adres → yer)<br>Blok adını "A1 Blok", "B4 Blok" gibi yazarsanız alarmda harita o bloğa gider. # ile başlayan satır not sayılır.</p>
+    <textarea id="ygnHT" spellcheck="false" style="width:100%;min-height:260px;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:12px;padding:10px;background:rgba(0,0,0,.25);color:inherit;border:1px solid var(--line,#334155)">${esc(yanginHaritaMetin(h))}</textarea>
+    <div id="ygnHD" class="note" style="margin:6px 0"></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="act" id="ygnHK" style="background:transparent;border:1px solid var(--line,#334155);color:inherit">Vazgeç</button><button class="act" id="ygnHS" style="background:var(--accent);color:#fff">Kaydet</button></div></div>`;
+  document.body.appendChild(o);
+  const ta = o.querySelector("#ygnHT"), d = o.querySelector("#ygnHD");
+  const say = () => { const {h, hata} = yanginHaritaCoz(ta.value); d.textContent = `${Object.keys(h.panel).length} santral, ${Object.keys(h.adres).length} adres` + (hata.length ? ` · anlaşılmayan satır: ${hata.join(", ")}` : ""); d.style.color = hata.length ? "var(--warn)" : ""; };
+  ta.oninput = say; say();
+  o.querySelector("#ygnHK").onclick = () => o.remove(); o.onclick = e => { if (e.target === o) o.remove(); };
+  o.querySelector("#ygnHS").onclick = async () => { const {h, hata} = yanginHaritaCoz(ta.value);
+    if (hata.length && !confirm(`Şu satırlar anlaşılamadı ve kaydedilmeyecek: ${hata.join(", ")}. Devam edilsin mi?`)) return;
+    if (!LIVE.on){ YGN.harita = h; o.remove(); ticker("Demo · tablo kaydedildi"); return; }
+    try { await window.YGN_HARITA.yaz({...h, ts: Date.now()}); o.remove(); ticker("✓ Adres tablosu kaydedildi (postacı 5 dk içinde kullanır)"); } catch(e){ ticker("Kaydedilemedi: " + (e.code || e.message)); } };
+}
 function yanginDemo(){ if (LIVE.on || YGN.v) return; YGN.v = {yangin:0, hata:0, nabiz:Date.now() - 40000, kurulum:false, olayBitis:Date.now() - 3*864e5, sonuc:"yanlis"}; }
 document.addEventListener("click", async e => { const b = e.target.closest && e.target.closest("[data-ygn]"); if (!b) return; e.preventDefault();
   const k = b.dataset.ygn;
   if (k === "kucult"){ const o = document.getElementById("yanginEkran"); if (o) o.classList.toggle("kucuk"); return; }
+  if (k === "git"){ const o = document.getElementById("yanginEkran"); if (o) o.classList.add("kucuk"); yanginGit(); return; }
+  if (k === "harita"){ yanginHaritaAc(); return; }
   let govde = null;
   if (k === "onay") govde = {islem:"onay"};
   else if (k === "canli"){ if (!confirm("Yangın izlemesi canlıya alınsın mı? Bundan sonra alarmda güvenlik, yönetim ve teknisyenin hepsine bildirim gider; santral hatasında arıza açılır.")) return; govde = {islem:"kurulum", kurulum:false}; }
@@ -2325,6 +2374,7 @@ async function canliBaslat(){
     fs.onSnapshot(fs.doc(db,"ayar","buzlanma"), sn => { const v = sn.exists() ? sn.data() : null; window.buzVeri && window.buzVeri(v);
       if (v && v.gun && v.gun !== gun){ gun = v.gun; if (un) un(); un = fs.onSnapshot(fs.query(fs.collection(db,"gorev"), fs.where("buz","==",gun)), q => window.buzGorev && window.buzGorev(q.docs.map(d => ({id:d.id, ...d.data()}))), e => console.warn("buz gorev", e && e.code)); } },
       e => console.warn("buzlanma", e && e.code)); };
+  window.YGN_HARITA = { oku: async () => { const sn = await fs.getDoc(fs.doc(db,"ayar","yanginHarita")); return sn.exists() ? sn.data() : {}; }, yaz: v => fs.setDoc(fs.doc(db,"ayar","yanginHarita"), v) };
   window.yanginDinle = () => { if (window.yanginDinleAcik) return; window.yanginDinleAcik = true; fs.onSnapshot(fs.doc(db,"ayar","yangin"), sn => window.yanginVeri && window.yanginVeri(sn.exists() ? sn.data() : null), e => console.warn("yangin", e && e.code)); };
   window.kamDinle = () => { if (window.kamDinleAcik) return; window.kamDinleAcik = true; fs.onSnapshot(fs.doc(db,"ayar","kameralar"), sn => window.kamVeri && window.kamVeri(sn.exists() ? sn.data() : null), e => console.warn("kameralar", e && e.code)); };
   // Teknisyen: QR'ı okunamayan devriye noktasını elle 'okutuldu' sayar (kayıtta elle:true ve not)

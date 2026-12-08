@@ -1010,30 +1010,87 @@ async function yanginAlicilar(sa, hepsi) {
 async function yanginYaz(env, sa, g, ip) {
   if (!hsSinir("yangin" + ip, 30)) return { hata: "çok sık", kod: 429 };
   if (!env.CIHAZ_YANGIN || !(await esitMi(g.anahtar || "", env.CIHAZ_YANGIN))) return { hata: "anahtar", kod: 401 };
-  const simdi = Date.now(), y = (g.yangin === 1 || g.yangin === true) ? 1 : 0, h = (g.hata === 1 || g.hata === true) ? 1 : 0;
-  const once = YG.son || (await fsOku(sa, "ayar/yangin").catch(() => null)) || { kurulum: true };
+  return yanginUygula(env, sa, { y: (g.yangin === 1 || g.yangin === true) ? 1 : 0, h: (g.hata === 1 || g.hata === true) ? 1 : 0, ek: { rssi: Math.round(+g.rssi || 0), surum: kmTemiz(g.surum, 12), kaynak: "role" } });
+}
+/* Ortak durum makinesi: hem ESP32 (röle) hem yazıcı köprüsü buradan geçer.
+   ek: {surum, kaynak, yer, blok, hataYer, son, ...} → ayar/yangin'e yazılır */
+async function yanginUygula(env, sa, { y, h, ek, once: once0 }) {
+  const simdi = Date.now();
+  const once = once0 || YG.son || (await fsOku(sa, "ayar/yangin").catch(() => null)) || { kurulum: true };
   const kurulum = once.kurulum !== false, degisti = once.yangin !== y || once.hata !== h;
-  const v = { yangin: y, hata: h, nabiz: simdi, rssi: Math.round(+g.rssi || 0), surum: kmTemiz(g.surum, 12), cevrimdisi: false };
+  const v = { yangin: y, hata: h, nabiz: simdi, cevrimdisi: false, ...(ek || {}) };
   if (once.kurulum === undefined) v.kurulum = true;
   if (degisti) v.ts = simdi;
+  const yer = v.yer || "";
   if (y && !once.yangin) {
     const id = "Y" + simdi; Object.assign(v, { olayId: id, olayBas: simdi, olayBitis: 0, onayAd: "", onayTs: 0, sonuc: "" });
-    await fsYama(sa, "yanginOlay/" + id, { tur: "yangin", bas: simdi, bitis: 0, kurulum, durum: "aktif" });
-    try { await gonder(env, sa, await yanginAlicilar(sa, !kurulum), { title: kurulum ? "🔥 (Kurulum) Yangın rölesi tetiklendi" : "🔥 YANGIN ALARMI", body: kurulum ? "Kurulum modunda: santral alarmda görünüyor. Kontrol Merkezi'nden durumu doğrulayın." : "Yangın santrali alarmda! Santral ekranına ve Kontrol Merkezi'ne bakın, hemen müdahale edin.", tag: "yangin" }, "kontrol.html"); } catch (e) {}
+    await fsYama(sa, "yanginOlay/" + id, { tur: "yangin", bas: simdi, bitis: 0, kurulum, durum: "aktif", yer, blok: v.blok || "", satir: v.satir || "" });
+    try { await gonder(env, sa, await yanginAlicilar(sa, !kurulum), { title: kurulum ? "🔥 (Kurulum) Santral alarm verdi" : "🔥 YANGIN ALARMI" + (v.blok ? " · " + v.blok : ""), body: (yer ? "📍 " + yer + "\n" : "") + (kurulum ? "Kurulum modunda: Kontrol Merkezi'nden durumu doğrulayın." : "Yangın santrali alarmda! Hemen müdahale edin."), tag: "yangin" }, "kontrol.html"); } catch (e) {}
+  } else if (y && once.yangin && yer && yer !== once.yer) {
+    try { await gonder(env, sa, await yanginAlicilar(sa, !kurulum), { title: "🔥 Yeni alarm noktası" + (v.blok ? " · " + v.blok : ""), body: "📍 " + yer, tag: "yangin2" }, "kontrol.html"); } catch (e) {}
   }
   if (!y && once.yangin) {
     v.olayBitis = simdi; if (once.olayId) try { await fsYama(sa, "yanginOlay/" + once.olayId, { bitis: simdi, durum: "bitti" }, true); } catch (e) {}
     try { await gonder(env, sa, await yanginAlicilar(sa, !kurulum), { title: "✅ Yangın alarmı sona erdi", body: "Santral normale döndü." + (once.sonuc ? "" : " Sonucu Kontrol Merkezi'nden işaretleyin."), tag: "yangin" }, "kontrol.html"); } catch (e) {}
   }
   if (h && !once.hata && !kurulum && simdi - (once.hataArizaTs || 0) > 12 * 36e5) {
-    v.hataArizaTs = simdi;
-    try { const veri = { src: "personel", rol: "Kontrol Merkezi", cat: "p_diger", issues: ["Yangın santrali hatası"], desc: "🔥 Yangın alarm santrali HATA veriyor. Santral ekranındaki hata kayıtlarını kontrol edin (dedektör, hat, akü, siren).", name: "Yangın izleme", phone: "", block: "", kat: "", alan: "Yangın santrali", flat: "", fotoSayi: 0, uid: "yangin-izleme", status: "bekliyor", note: "", createdAt: simdi, kaynak: "yangin" };
+    v.hataArizaTs = simdi; const hy = v.hataYer || "";
+    try { const veri = { src: "personel", rol: "Kontrol Merkezi", cat: "p_diger", issues: ["Yangın santrali hatası"], desc: "🔥 Yangın alarm santrali HATA veriyor." + (hy ? " Yer: " + hy + "." : "") + (v.hataSatir ? " Santral çıktısı: " + v.hataSatir : " Santral ekranındaki hata kayıtlarını kontrol edin (dedektör, hat, akü, siren)."), name: "Yangın izleme", phone: "", block: v.hataBlok || "", kat: "", alan: "Yangın santrali", flat: "", fotoSayi: 0, uid: "yangin-izleme", status: "bekliyor", note: "", createdAt: simdi, kaynak: "yangin" };
       const r = await fetch(`${fsKok(sa)}/appointments`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(veri).map(([a, x]) => [a, fsDeger(x)])) }) });
       if (r.ok) { const aid = belgeId((await r.json()).name); try { await isle(env, sa, "ariza", aid); } catch (e) {} } } catch (e) {}
   }
-  if (degisti || simdi - YG.yazTs > 5 * 6e4 || once.cevrimdisi) { await fsYama(sa, "ayar/yangin", v); YG.yazTs = simdi; }
+  if (degisti || ek && ek.son || simdi - YG.yazTs > 5 * 6e4 || once.cevrimdisi) { await fsYama(sa, "ayar/yangin", v); YG.yazTs = simdi; }
   YG.son = { ...once, ...v };
   return { ok: true, yangin: y, hata: h, kurulum };
+}
+
+/* ===== 🖨️ 6.4.0: Yangın santrali YAZICI köprüsü =====
+   Güvenlik bilgisayarı santralin "Yazıcı" soketini RS-232 ile dinler, gelen satırları yollar.
+   POST {tur:"yanginSatir", anahtar(CIHAZ_YANGIN), satirlar:[{s, ts}], nabiz?, surum, port?}
+   Satırlar yanginSatir/{id} koleksiyonunda saklanır; son 8 satır ayar/yangin.son'da.
+   Adres tablosu: ayar/yanginHarita {panel:{"4":"B4 Blok"}, adres:{"4-1-12":"15. kat koridor butonu"}} (Kontrol Merkezi'nden düzenlenir)
+   Santral "Yazdırmayı başlat" ile geçmişi basınca: 6+ satırlık yığın ya da 15 dk'dan eski tarihli satır → GEÇMİŞ sayılır, alarm çalmaz. */
+const YGH = { v: null, ts: 0 };
+function ygNorm(s) { return String(s || "").toLocaleUpperCase("tr-TR").replace(/İ/g, "I").replace(/Ş/g, "S").replace(/Ğ/g, "G").replace(/Ü/g, "U").replace(/Ö/g, "O").replace(/Ç/g, "C"); }
+function yanginCoz(s, har) {
+  const n = ygNorm(s); let p = "", c = "", a = "", m;
+  if ((m = n.match(/\bP(?:ANEL)?\s*[:.\-]?\s*(\d{1,3})\W{0,3}(?:C|\S)(?:EVRIM)?\s*[:.\-]?\s*(\d{1,2})\W{0,3}A(?:DRES)?\s*[:.\-]?\s*(\d{1,3})(?!\d)/))) [, p, c, a] = m;
+  else if ((m = n.match(/\b(?:P|PANEL|SANTRAL)\s*[:.\-]?\s*(\d{1,3})(?!\d)/))) p = m[1];
+  p = p ? String(+p) : ""; c = c ? String(+c) : ""; a = a ? String(+a) : "";
+  const tip = /\bRESET|SIFIRLA/.test(n) ? "reset" : /IPTAL|SUSTUR|SILENCE/.test(n) ? "susturma"
+    : /YANGIN|\bFIRE\b|\bALARM\b/.test(n) ? "yangin" : /DUZELDI|GIDERILDI|NORMALE|RESTORE/.test(n) ? "duzeldi"
+    : /HATA|ARIZA|FAULT|ACIK DEVRE|KISA DEVRE|DEVRE DISI/.test(n) ? "hata" : "bilgi";
+  const H = har || {}, pAd = p && H.panel && H.panel[p] || "", aAd = a && H.adres && H.adres[`${p}-${c}-${a}`] || "";
+  const kod = p ? `P${p}${c ? " Ç" + c : ""}${a ? " A" + a : ""}` : "";
+  const yer = [pAd || (p ? "Santral " + p : ""), aAd].filter(Boolean).join(" · ") + (kod && (pAd || aAd) ? ` (${kod})` : "");
+  const bm = ygNorm(pAd).match(/(?:^|[^A-Z0-9])([A-F])\s*[-_.]?\s*0?([1-9])(?![0-9])/);
+  let tarih = 0; if ((m = n.match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})\D{1,3}(\d{1,2}):(\d{2})/))) { const yil = +m[3] < 100 ? 2000 + +m[3] : +m[3]; tarih = Date.UTC(yil, +m[2] - 1, +m[1], +m[4] - 3, +m[5]); }
+  return { tip, p, c, a, kod, yer, blok: bm ? bm[1] + bm[2] : "", tarih };
+}
+async function yanginSatir(env, sa, g, ip) {
+  if (!hsSinir("ygs" + ip, 60)) return { hata: "çok sık", kod: 429 };
+  if (!env.CIHAZ_YANGIN || !(await esitMi(g.anahtar || "", env.CIHAZ_YANGIN))) return { hata: "anahtar", kod: 401 };
+  const simdi = Date.now();
+  const once = YG.son || (await fsOku(sa, "ayar/yangin").catch(() => null)) || { kurulum: true };
+  const ek = { surum: kmTemiz(g.surum, 12), kaynak: "yazici", port: kmTemiz(g.port, 60) };
+  const L = (Array.isArray(g.satirlar) ? g.satirlar : []).slice(0, 30).map(x => ({ s: kmTemiz(typeof x === "string" ? x : x && x.s, 240), ts: Math.min(simdi, +(x && x.ts) || simdi) })).filter(x => x.s);
+  if (!L.length) return yanginUygula(env, sa, { y: once.yangin ? 1 : 0, h: once.hata ? 1 : 0, ek, once });
+  if (!YGH.v || simdi - YGH.ts > 5 * 6e4) { YGH.v = (await fsOku(sa, "ayar/yanginHarita").catch(() => null)) || {}; YGH.ts = simdi; }
+  const yigin = L.length >= 6; let y = once.yangin ? 1 : 0, h = once.hata ? 1 : 0, canli = 0;
+  for (let i = 0; i < L.length; i++) {
+    const x = L[i], c = yanginCoz(x.s, YGH.v);
+    const gecmis = yigin || (c.tarih && Math.abs(simdi - c.tarih) > 15 * 6e4) || simdi - x.ts > 6 * 36e5;
+    try { await fsYama(sa, `yanginSatir/S${x.ts}_${i}`, { ts: x.ts, s: x.s, tip: c.tip, kod: c.kod, yer: c.yer, blok: c.blok, gecmis: !!gecmis }); } catch (e) {}
+    if (gecmis) continue; canli++;
+    if (c.tip === "yangin") { y = 1; Object.assign(ek, { yer: c.yer || ek.yer || once.yer || "", blok: c.blok || ek.blok || "", satir: x.s }); }
+    else if (c.tip === "reset") { y = 0; h = 0; Object.assign(ek, { yer: "", blok: "", hataYer: "", hataBlok: "" }); }
+    else if (c.tip === "hata") { h = 1; Object.assign(ek, { hataYer: c.yer, hataBlok: c.blok, hataSatir: x.s }); }
+    else if (c.tip === "duzeldi" && !y) h = 0;
+  }
+  ek.son = [...L.slice(-8).reverse().map(x => ({ s: x.s, ts: x.ts })), ...(once.son || [])].slice(0, 8);
+  ek.sonSatirTs = simdi;
+  const r = await yanginUygula(env, sa, { y, h, ek, once });
+  return { ...r, alindi: L.length, canli, gecmis: L.length - canli };
 }
 async function yanginIslem(env, sa, g, ip) {
   if (!hsSinir("ygi" + ip, 10)) return { hata: "çok sık", kod: 429 };
@@ -1053,7 +1110,7 @@ async function yanginNabizKontrol(env, sa, simdi) {
   const d = await fsOku(sa, "ayar/yangin").catch(() => null); if (!d || !d.nabiz || d.cevrimdisi) return null;
   if (simdi - d.nabiz < 10 * 6e4) return null;
   await fsYama(sa, "ayar/yangin", { cevrimdisi: true, cevrimdisiTs: simdi }); YG.son = null;
-  try { await gonder(env, sa, await yanginAlicilar(sa, false), { title: "📡 Yangın izleme cihazı çevrimdışı", body: "ESP32 10 dakikadır haber vermiyor: elektrik, Wi-Fi ya da cihazı kontrol edin. Santral kendi başına çalışmaya devam eder.", tag: "yangin-nabiz" }, "kontrol.html"); } catch (e) {}
+  try { await gonder(env, sa, await yanginAlicilar(sa, false), { title: "📡 Yangın izleme cihazı çevrimdışı", body: "İzleme 10 dakikadır haber vermiyor: güvenlik bilgisayarı, kablo ya da interneti kontrol edin. Santral kendi başına çalışmaya devam eder.", tag: "yangin-nabiz" }, "kontrol.html"); } catch (e) {}
   return { cevrimdisi: true };
 }
 
@@ -1294,7 +1351,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.3.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.4.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1322,11 +1379,11 @@ export default {
       try { const r = await arizaMesaj(env, sa7, g, req.headers.get("cf-connecting-ip") || "?"); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
-    if (tur === "yangin" || tur === "yanginIslem") {
+    if (tur === "yangin" || tur === "yanginIslem" || tur === "yanginSatir") {
       let sa10; try { sa10 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
       const ip = req.headers.get("cf-connecting-ip") || "?";
-      try { const r = tur === "yangin" ? await yanginYaz(env, sa10, g, ip) : await yanginIslem(env, sa10, g, ip);
+      try { const r = tur === "yangin" ? await yanginYaz(env, sa10, g, ip) : tur === "yanginSatir" ? await yanginSatir(env, sa10, g, ip) : await yanginIslem(env, sa10, g, ip);
         return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
