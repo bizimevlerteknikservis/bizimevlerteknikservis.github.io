@@ -892,7 +892,7 @@ async function kamEskiTasi(sa) {
     if ((a.issues || []).includes("Kamera arızası")) await fetch(`${fsKok(sa)}/appointments/${a.id}?updateMask.fieldPaths=src`, { method: "PATCH", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields: { src: { stringValue: "personel" } } }) }); } catch (e) {}
 }
 
-/* ===== ❄️ 5.9.0: Buzlanma nöbetçisi =====
+/* ===== ❄️ 5.9.0: Buzlanma nöbetçisi (6.4.2: yalnız kar tahmininde çalışır) =====
    Her akşam 17:00'de (yetişmezse 21:00'de) bu gece + yarın sabah 09:00'a kadarki saatlik tahmine bakar (Open-Meteo).
    Buzlanma riski varsa: ayar/buzlanma belgesini yazar, bahçe ekibine her nokta için ayrı "Tuzla" görevi açar
    ve ekibe tek bir telefon bildirimi yollar. Personel her noktayı "Yaptım" diye işaretledikçe haritada o nokta yeşile döner.
@@ -910,10 +910,10 @@ async function buzTahmin() {
     const T = H.temperature_2m[i]; if (T < minT) { minT = T; minSaat = t.slice(11, 16); }
     yagis += H.precipitation[i] || 0; kar += H.snowfall[i] || 0; nem = Math.max(nem, H.relative_humidity_2m[i] || 0); });
   minT = Math.round(minT * 10) / 10; yagis = Math.round(yagis * 10) / 10; kar = Math.round(kar * 10) / 10;
-  const islak = yagis >= 0.2 || kar > 0 || nem >= 92;
-  const risk = minT <= 0.5 || (minT <= 2.5 && islak);
-  const seviye = !risk ? "yok" : (minT <= 0 && islak) || kar >= 0.5 ? "yuksek" : "orta";
-  const sebep = !risk ? "Buzlanma beklenmiyor" : kar > 0 ? `Kar bekleniyor (${kar} cm), en düşük ${minT}°C` : islak ? `Islak zemin ve en düşük ${minT}°C` : `Don: en düşük ${minT}°C`;
+  // 6.4.2: yalnız KAR yağışı tetikler (don / ıslak zemin artık görev açmaz)
+  const risk = kar >= 0.1;
+  const seviye = !risk ? "yok" : kar >= 2 ? "yuksek" : "orta";
+  const sebep = !risk ? "Kar beklenmiyor" : `Kar bekleniyor (${kar} cm), en düşük ${minT}°C`;
   return { risk, seviye, minT, minSaat, yagis, kar, sebep };
 }
 async function buzGorevVer(env, sa, t, simdi, kim) {
@@ -923,7 +923,7 @@ async function buzGorevVer(env, sa, t, simdi, kim) {
   if (once && once.gun === gun && Array.isArray(once.gorevIdler) && once.gorevIdler.length) return { atla: "bu gece görev zaten verildi", gun };
   const idler = [];
   for (const [i, n] of N.entries()) {
-    const veri = { kime: { tip: "grup", rol: BAHCIVAN }, yer: n.ad, metin: `❄️ Tuzla: ${n.ad}. Bu gece buzlanma riski (${t.sebep}). Sabah 06:30'a kadar tuzlanmış olsun. (${i + 1}/${N.length})`,
+    const veri = { kime: { tip: "grup", rol: BAHCIVAN }, yer: n.ad, metin: `❄️ Tuzla: ${n.ad}. Bu gece kar yağışı (${t.sebep}). Sabah 06:30'a kadar tuzlanmış olsun. (${i + 1}/${N.length})`,
       durum: "yeni", ts: simdi, byAd: "Buzlanma nöbetçisi", uid: "sistem", buz: gun, buzNokta: n.id };
     const fields = Object.fromEntries(Object.entries(veri).map(([a, v]) => [a, fsDeger(v)]));
     const r = await fetch(`${fsKok(sa)}/gorev`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields }) });
@@ -936,7 +936,7 @@ async function buzGorevVer(env, sa, t, simdi, kim) {
     body: JSON.stringify({ fields: Object.fromEntries(Object.entries(belge).map(([a, v]) => [a, fsDeger(v)])) }) });
   let gitti = 0;
   try { const hedef = (await telefonlar(sa)).filter(x => x.rol === "personel" && x.grup === "bahce");
-    gitti = await gonder(env, sa, hedef, { title: "❄️ Buzlanma riski · tuzlama görevi", body: kisa(`${t.sebep}. Sabah 06:30'a kadar ${N.length} nokta tuzlanacak: ${N.map(n => n.ad).join(", ")}.`, 180), tag: "buz-" + gun, onemli: true }, "personel.html#personel"); } catch (e) {}
+    gitti = await gonder(env, sa, hedef, { title: "❄️ Kar yağışı · tuzlama görevi", body: kisa(`${t.sebep}. Sabah 06:30'a kadar ${N.length} nokta tuzlanacak: ${N.map(n => n.ad).join(", ")}.`, 180), tag: "buz-" + gun, onemli: true }, "personel.html#personel"); } catch (e) {}
   return { ok: true, gun, gorev: idler.length, bildirim: gitti };
 }
 async function buzKontrol(env, sa, simdi) {
@@ -1369,7 +1369,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.4.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera IP rehberi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.4.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera IP rehberi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

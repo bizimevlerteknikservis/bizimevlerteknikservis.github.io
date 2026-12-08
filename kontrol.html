@@ -1263,7 +1263,7 @@ function buzYenile(){
   const L = buzNoktalar(), tam = new Set(L.filter(n => n.tamam).map(n => n.id));
   if (BUZ.oncekiTamam && buzAktif()) L.forEach(n => { if (n.tamam && !BUZ.oncekiTamam.has(n.id)) ticker(`✅ ${n.ad} tuzlandı${n.g && n.g.yapildiAd ? " · " + n.g.yapildiAd : ""}`); });
   BUZ.oncekiTamam = tam;
-  const k = document.getElementById("buzKart"); if (k){ k.outerHTML = buzKart(); buzKartBagla(); } else if ((buzAktif() || (BUZ.tahmin && BUZ.tahmin.minT <= 4)) && document.getElementById("panel")) { try { if (MODE==="gece") devriyePanel(); else if (MODE==="gunduz") arizaPanel(); else if (MODE==="tesis") tesisPanel(); } catch(_){} }
+  const k = document.getElementById("buzKart"); if (k){ k.outerHTML = buzKart(); buzKartBagla(); } else if ((buzAktif() || (BUZ.tahmin && BUZ.tahmin.risk)) && document.getElementById("panel")) { try { if (MODE==="gece") devriyePanel(); else if (MODE==="gunduz") arizaPanel(); else if (MODE==="tesis") tesisPanel(); } catch(_){} }
   g3Canli();
 }
 window.buzVeri = v => { BUZ.belge = v; buzYenile(); };
@@ -1272,15 +1272,15 @@ function buzKart(){
   if (!LIVE.on && !BUZ.belge){ const d = buzDemo(); BUZ.belge = d.belge; BUZ.gorev = d.gorev; }
   yanginDemo();
   const t = BUZ.tahmin, aktif = buzAktif();
-  if (!aktif && !(t && (t.risk || t.minT <= 4))) return "";
+  if (!aktif && !(t && t.risk)) return "";   // yalnız kar beklenince görünür
   const yetki = !LIVE.on || !!window.BUZ_BASLAT;
-  if (!aktif) return `<div class="card" id="buzKart"><h2>❄️ Buzlanma nöbetçisi</h2>
-    <div class="row"><div><b>${t.risk ? "Bu gece buzlanma riski" : "Bu gece soğuk"}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(t.sebep)} · en düşük ${t.minT}°C${t.minSaat ? " (" + esc(t.minSaat) + ")" : ""}</small></div><em style="color:${t.risk ? "#7dd3fc" : "var(--muted)"}">${t.risk ? "risk var" : "risk düşük"}</em></div>
-    <p class="note">Risk varsa saat 17:00'de bahçe ekibine tuzlama görevi kendiliğinden gider.</p>
+  if (!aktif) return `<div class="card" id="buzKart"><h2>❄️ Kar nöbetçisi</h2>
+    <div class="row"><div><b>❄️ Bu gece kar bekleniyor</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(t.sebep)} · en düşük ${t.minT}°C${t.minSaat ? " (" + esc(t.minSaat) + ")" : ""}</small></div><em style="color:#7dd3fc">${t.kar} cm</em></div>
+    <p class="note">Saat 17:00'de bahçe ekibine tuzlama görevi kendiliğinden gider.</p>
     ${yetki ? `<button class="act" data-buzbaslat style="margin-top:8px;padding:8px 12px;font-size:13.5px;width:100%">❄️ Tuzlama görevini şimdi ver</button>` : ""}</div>`;
   const b = BUZ.belge, L = buzNoktalar(), tam = L.filter(n => n.tamam).length, oran = L.length ? tam / L.length : 0;
   const saat = ts => ts ? new Date(ts).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"}) : "";
-  return `<div class="card" id="buzKart" style="border-color:rgba(125,211,252,.55)"><h2>❄️ Buzlanma nöbetçisi</h2>
+  return `<div class="card" id="buzKart" style="border-color:rgba(125,211,252,.55)"><h2>❄️ Kar nöbetçisi</h2>
     <div class="row"><div><b style="font-size:18px">${tam === L.length ? "Tüm noktalar tuzlandı" : `${L.length} noktadan ${tam} tuzlandı`}</b><small style="display:block;color:var(--muted);font-size:12.5px">${esc(b.sebep || "")}${b.minSaat ? " · en soğuk " + esc(b.minSaat) : ""}</small></div><em style="color:${tam === L.length ? "var(--ok)" : "#7dd3fc"};font-weight:800">${b.seviye === "yuksek" ? "Yüksek risk" : "Risk"}</em></div>
     <div style="height:8px;border-radius:99px;background:rgba(125,211,252,.18);margin:10px 0 4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(oran*100)}%;background:${tam === L.length ? "var(--ok)" : "#38bdf8"};border-radius:99px"></i></div>
     <div class="rows">${L.map(n => `<div class="row"><div><b>${n.tamam ? "✅" : "❄️"} ${esc(n.ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${n.tamam ? `${esc(n.g.yapildiAd || "Bahçe ekibi")} · ${saat(n.g.yapildiTs)}` : n.g && n.g.durum === "goruldu" ? "Görev görüldü, bekleniyor" : "Bahçe ekibine görev gitti"}</small></div><em style="color:${n.tamam ? "var(--ok)" : "#7dd3fc"}">${n.tamam ? "Tuzlandı" : "Bekliyor"}</em></div>`).join("")}</div>
