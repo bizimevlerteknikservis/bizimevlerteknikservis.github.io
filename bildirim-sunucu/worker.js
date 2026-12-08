@@ -545,6 +545,7 @@ async function zamanli(env, sa) {
   try { const y = await yedekCalis(env, sa, simdi); if (y) sonuc.yedek = y; } catch (e) { sonuc.yedek = { hata: String(e.message || e) }; }
   try { const k = await kesintiKontrol(env, sa, simdi); if (k) sonuc.kesinti = k; } catch (e) { sonuc.kesinti = { hata: String(e.message || e) }; }
   try { const b = await buzKontrol(env, sa, simdi); if (b) sonuc.buzlanma = b; } catch (e) { sonuc.buzlanma = { hata: String(e.message || e) }; }
+  try { const y = await yanginNabizKontrol(env, sa, simdi); if (y) sonuc.yangin = y; } catch (e) { sonuc.yangin = { hata: String(e.message || e) }; }
   if (s >= "03:00" && s < "03:15") { try { sonuc.yetkiYedek = await yetkiYedekle(env, sa); } catch (e) { sonuc.yetkiYedek = { hata: String(e.message || e) }; } }
   if (s >= "09:00" && s < "09:30") { try { sonuc.sabah = await sabahOzet(env, sa, simdi); } catch (e) { sonuc.sabah = { hata: String(e.message || e) }; } }
   return sonuc;
@@ -992,6 +993,70 @@ async function arizaMesaj(env, sa, g, ip) {
 
 
 
+
+/* ===== 🔥 6.3.0: Yangın santrali izleme (ESP32) =====
+   Santralin "Yangın R" ve "Hata R" kuru kontak çıkışları ESP32'ye bağlı; ESP32 durum değişince hemen, değişmezse dakikada bir yazar.
+   POST {tur:"yangin", anahtar, yangin:0|1, hata:0|1, rssi, surum, sure}   · anahtar = gizli değişken CIHAZ_YANGIN
+   Durum: Firestore ayar/yangin (Kontrol Merkezi canlı dinler). Geçmiş: yanginOlay/{id}.
+   kurulum:true iken (varsayılan) bildirim yalnızca teknisyene gider, arıza açılmaz; teknisyen Kontrol Merkezi'nden canlıya alır.
+   POST {tur:"yanginIslem", idToken, kod, ad, islem:"onay"|"sonuc"|"kurulum", sonuc?, kurulum?} */
+const YG = { son: null, yazTs: 0 };
+async function yanginAlicilar(sa, hepsi) {
+  const T = await telefonlar(sa);
+  if (!hepsi) return T.filter(k => k.rol === "teknisyen");
+  let kodRol = {}; try { (await fsListe(sa, "kod", ["rol"])).forEach(k => kodRol[k.id] = String(k.rol || "")); } catch (e) {}
+  return T.filter(k => ["teknisyen", "yonetim", "tesis"].includes(k.rol) || (k.rol === "personel" && /güvenlik/i.test(kodRol[k.kod] || "")));
+}
+async function yanginYaz(env, sa, g, ip) {
+  if (!hsSinir("yangin" + ip, 30)) return { hata: "çok sık", kod: 429 };
+  if (!env.CIHAZ_YANGIN || !(await esitMi(g.anahtar || "", env.CIHAZ_YANGIN))) return { hata: "anahtar", kod: 401 };
+  const simdi = Date.now(), y = (g.yangin === 1 || g.yangin === true) ? 1 : 0, h = (g.hata === 1 || g.hata === true) ? 1 : 0;
+  const once = YG.son || (await fsOku(sa, "ayar/yangin").catch(() => null)) || { kurulum: true };
+  const kurulum = once.kurulum !== false, degisti = once.yangin !== y || once.hata !== h;
+  const v = { yangin: y, hata: h, nabiz: simdi, rssi: Math.round(+g.rssi || 0), surum: kmTemiz(g.surum, 12), cevrimdisi: false };
+  if (once.kurulum === undefined) v.kurulum = true;
+  if (degisti) v.ts = simdi;
+  if (y && !once.yangin) {
+    const id = "Y" + simdi; Object.assign(v, { olayId: id, olayBas: simdi, olayBitis: 0, onayAd: "", onayTs: 0, sonuc: "" });
+    await fsYama(sa, "yanginOlay/" + id, { tur: "yangin", bas: simdi, bitis: 0, kurulum, durum: "aktif" });
+    try { await gonder(env, sa, await yanginAlicilar(sa, !kurulum), { title: kurulum ? "🔥 (Kurulum) Yangın rölesi tetiklendi" : "🔥 YANGIN ALARMI", body: kurulum ? "Kurulum modunda: santral alarmda görünüyor. Kontrol Merkezi'nden durumu doğrulayın." : "Yangın santrali alarmda! Santral ekranına ve Kontrol Merkezi'ne bakın, hemen müdahale edin.", tag: "yangin" }, "kontrol.html"); } catch (e) {}
+  }
+  if (!y && once.yangin) {
+    v.olayBitis = simdi; if (once.olayId) try { await fsYama(sa, "yanginOlay/" + once.olayId, { bitis: simdi, durum: "bitti" }, true); } catch (e) {}
+    try { await gonder(env, sa, await yanginAlicilar(sa, !kurulum), { title: "✅ Yangın alarmı sona erdi", body: "Santral normale döndü." + (once.sonuc ? "" : " Sonucu Kontrol Merkezi'nden işaretleyin."), tag: "yangin" }, "kontrol.html"); } catch (e) {}
+  }
+  if (h && !once.hata && !kurulum && simdi - (once.hataArizaTs || 0) > 12 * 36e5) {
+    v.hataArizaTs = simdi;
+    try { const veri = { src: "personel", rol: "Kontrol Merkezi", cat: "p_diger", issues: ["Yangın santrali hatası"], desc: "🔥 Yangın alarm santrali HATA veriyor. Santral ekranındaki hata kayıtlarını kontrol edin (dedektör, hat, akü, siren).", name: "Yangın izleme", phone: "", block: "", kat: "", alan: "Yangın santrali", flat: "", fotoSayi: 0, uid: "yangin-izleme", status: "bekliyor", note: "", createdAt: simdi, kaynak: "yangin" };
+      const r = await fetch(`${fsKok(sa)}/appointments`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" }, body: JSON.stringify({ fields: Object.fromEntries(Object.entries(veri).map(([a, x]) => [a, fsDeger(x)])) }) });
+      if (r.ok) { const aid = belgeId((await r.json()).name); try { await isle(env, sa, "ariza", aid); } catch (e) {} } } catch (e) {}
+  }
+  if (degisti || simdi - YG.yazTs > 5 * 6e4 || once.cevrimdisi) { await fsYama(sa, "ayar/yangin", v); YG.yazTs = simdi; }
+  YG.son = { ...once, ...v };
+  return { ok: true, yangin: y, hata: h, kurulum };
+}
+async function yanginIslem(env, sa, g, ip) {
+  if (!hsSinir("ygi" + ip, 10)) return { hata: "çok sık", kod: 429 };
+  const kim = await hsKim(env, sa, g); if (!kim) return { hata: g._neden || "yetki", kod: 403 };
+  const d = (await fsOku(sa, "ayar/yangin").catch(() => null)) || {}, simdi = Date.now(), ad = kmTemiz(g.ad || kim.ad, 40) || "Kontrol Merkezi";
+  if (g.islem === "onay") { if (!d.olayId) return { hata: "Aktif alarm yok", kod: 409 };
+    await fsYama(sa, "ayar/yangin", { onayAd: ad, onayTs: simdi }); await fsYama(sa, "yanginOlay/" + d.olayId, { onayAd: ad, onayTs: simdi }, true);
+    try { await gonder(env, sa, await yanginAlicilar(sa, d.kurulum === false), { title: "🧯 Yangın alarmına müdahale ediliyor", body: `${ad} gördü, olay yerine gidiyor.`, tag: "yangin" }, "kontrol.html"); } catch (e) {}
+    YG.son = null; return { ok: true }; }
+  if (g.islem === "sonuc") { const sonuc = ["yanlis", "gercek", "ariza", "test"].includes(g.sonuc) ? g.sonuc : ""; if (!sonuc || !d.olayId) return { hata: "sonuç", kod: 400 };
+    await fsYama(sa, "ayar/yangin", { sonuc, sonucAd: ad, sonucTs: simdi }); await fsYama(sa, "yanginOlay/" + d.olayId, { sonuc, sonucAd: ad, sonucTs: simdi }, true); YG.son = null; return { ok: true }; }
+  if (g.islem === "kurulum") { if (kim.rol !== "teknisyen") return { hata: "Sadece teknisyen", kod: 403 };
+    await fsYama(sa, "ayar/yangin", { kurulum: g.kurulum !== false }); YG.son = null; return { ok: true }; }
+  return { hata: "işlem", kod: 400 };
+}
+async function yanginNabizKontrol(env, sa, simdi) {
+  const d = await fsOku(sa, "ayar/yangin").catch(() => null); if (!d || !d.nabiz || d.cevrimdisi) return null;
+  if (simdi - d.nabiz < 10 * 6e4) return null;
+  await fsYama(sa, "ayar/yangin", { cevrimdisi: true, cevrimdisiTs: simdi }); YG.son = null;
+  try { await gonder(env, sa, await yanginAlicilar(sa, false), { title: "📡 Yangın izleme cihazı çevrimdışı", body: "ESP32 10 dakikadır haber vermiyor: elektrik, Wi-Fi ya da cihazı kontrol edin. Santral kendi başına çalışmaya devam eder.", tag: "yangin-nabiz" }, "kontrol.html"); } catch (e) {}
+  return { cevrimdisi: true };
+}
+
 /* ===== 🏠 6.2.0: Sakin girişi (SMS'siz) =====
    İki yol: 1) Yönetimin daireye verdiği aktivasyon kodu + telefon → anında giriş
             2) Başvuru → muhasebede teknisyen onaylar → sakinin telefonu "durum" sorunca oturumu alır
@@ -1229,7 +1294,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.2.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.3.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1255,6 +1320,14 @@ export default {
     if (tur === "arizaMesaj") {
       let sa7; try { sa7 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       try { const r = await arizaMesaj(env, sa7, g, req.headers.get("cf-connecting-ip") || "?"); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "yangin" || tur === "yanginIslem") {
+      let sa10; try { sa10 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
+      const ip = req.headers.get("cf-connecting-ip") || "?";
+      try { const r = tur === "yangin" ? await yanginYaz(env, sa10, g, ip) : await yanginIslem(env, sa10, g, ip);
+        return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "sakinAktivasyon" || tur === "sakinTalep" || tur === "sakinDurum") {

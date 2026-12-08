@@ -1,0 +1,18 @@
+Bizimevler 1 · Yangın santrali izleme (ESP32)
+=============================================
+Gerekenler: ESP32 Dev kart (USB'li), 5 V USB adaptör + kablo, 2 çift ince kablo (0,5 mm²), küçük plastik kutu.
+
+1) Cloudflare → Workers & Pages → postacı → Settings → Variables and Secrets → Add
+   Tür: Secret · Ad: CIHAZ_YANGIN · Değer: kendi uydurduğunuz uzun bir şifre (en az 24 karakter, harf+rakam).
+   Bu şifreyi kimseye ve sohbete yazmayın.
+2) yangin-esp32.ino dosyasında WIFI_AD, WIFI_SIFRE ve ANAHTAR (yukarıdaki şifrenin aynısı) satırlarını doldurun.
+3) Arduino IDE: Dosya → Tercihler → Ek kart URL'si: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+   Araçlar → Kart → Kart Yöneticisi → "esp32" kurun → Kart: "ESP32 Dev Module" → Yükle.
+4) Bağlantı (santralin altındaki turuncu klemensler, SADECE bunlar):
+     Yangın R  O  → GND        Yangın R  NA → GPIO 25
+     Hata R    O  → GND        Hata R    NA → GPIO 26
+   Sol taraftaki 230 V bölümüne (sarı uyarı etiketli L-E-N klemensi, güç kaynağı) DOKUNMAYIN.
+5) Seri Monitör (115200): santral normaldeyken "yangin=0 hata=0" görünmeli.
+6) Kontrol Merkezi'nde "Yangın santrali" kartı KURULUM etiketiyle çıkar. Firma ile siren çalmadan test edip
+   doğru çalıştığını görünce kartta "Canlıya al"a basın. O andan sonra alarmda güvenlik, yönetim ve teknisyene
+   bildirim gider, santral hatasında arıza kaydı açılır. Cihaz 10 dakika haber vermezse teknisyene uyarı gider.
