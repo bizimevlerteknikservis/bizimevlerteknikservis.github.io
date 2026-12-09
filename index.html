@@ -1627,6 +1627,20 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   .md-hi-b>i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c)}
   .md-hi-b>i svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
   .md-hi-b b{font-size:12.5px;color:var(--ink);font-weight:700}
+  .md-ek-say{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .md-ek-say span{--c:#1f6fe0;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:10px;background:color-mix(in srgb,var(--c) 12%,transparent);color:var(--c);font-size:12.5px;font-weight:700}
+  .md-ek-say span.yesil,.md-ek-l i.yesil{--c:#17a46a}.md-ek-say b{font-size:15px}
+  .md-ek-say svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+  .md-ek-l{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+  .md-ek-l li{display:flex;align-items:center;gap:11px;padding:7px 4px;border-bottom:1px solid var(--line)}.md-ek-l li:last-child{border:0}
+  .md-ek-l i{--c:#1f6fe0;width:34px;height:34px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font:700 14px system-ui;font-style:normal}
+  .md-ek-l div{flex:1;min-width:0}.md-ek-l b{display:block;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.md-ek-l small{font-size:12px;color:var(--muted)}
+  .md-ek-l time{font-size:12px;color:var(--muted);white-space:nowrap}
+  .md-ek-tum{margin-top:8px}
+  .md-bos-n{background:var(--sunk)}.md-bos-n>i{background:#7c8ba1}
+  .md-ana{min-width:0;overflow-x:clip}
+  .md-diger .oz-ust{display:none}.md-diger .oz-alt{border-top:0;margin-top:0;padding-top:0}
+  html:has(body.yon-masa){overflow-x:hidden}
   .md-diger{columns:2 420px;column-gap:18px}.md-diger>*{break-inside:avoid;margin:0 0 18px}
   @media (max-width:1380px){.md-r1{grid-template-columns:1fr}.md-akt ol{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.md-akt ol::before{display:none}.md-r2{grid-template-columns:1fr 1fr}.md-r2>:first-child{grid-column:1/-1}.md-kpi{grid-template-columns:repeat(2,1fr)}}
   /* açık tema: mavi yan menü (tasarım örneğindeki gibi) */
@@ -5233,8 +5247,13 @@ function vMasaAna(o){
         </div></section>
       <section class="md-kart"><div class="md-kb"><h2>Bugün & Duyurular</h2>${tech || tesis ? `<a class="md-lnk" href="#tesis" data-act="tSekmeGit" data-v="takvim">Takvim ${ic("sag")}</a>` : ""}</div>
         ${BG.length ? `<ul class="md-bg">${BG.slice(0, 4).map(([s, k, t, a]) => `<li class="${s}"><i>${ic(k)}</i><div><b>${esc(t)}</b><small>${esc(a)}</small></div></li>`).join("")}</ul>` : `<div class="md-bos md-bos-ok"><i>${ic("check")}</i><div><b>Bugün için not yok</b><small>Kesinti, taşınma ya da yaklaşan bakım görünmüyor</small></div></div>`}</section>
-      <section class="md-kart"><div class="md-kb"><h2>Hızlı İşlemler</h2></div>
-        <div class="md-hi">${HI.map(([h, k, r, t]) => `<a class="md-hi-b ${r}" href="${h}"><i>${ic(k)}</i><b>${t}</b></a>`).join("")}</div></section>
+      <section class="md-kart md-ekip"><div class="md-kb"><h2>Şu An Görevde</h2><a class="md-lnk" href="#ik">Puantaj ${ic("sag")}</a></div>
+        ${(() => { const G = {guvenlik:["Güvenlik","mavi","shield"], temizlik:["Temizlik","yesil","broom"], bahce:["Bahçe","yesil","lamba"]};
+          const P = ikIceride(); if (!P.length) return `<div class="md-bos md-bos-ok md-bos-n"><i>${ic("users")}</i><div><b>Mesaide kimse görünmüyor</b><small>Personel QR ile giriş yaptıkça burada listelenir</small></div></div>`;
+          const say = {}; P.forEach(m => { const g = G[m.grup] ? m.grup : "temizlik"; say[g] = (say[g] || 0) + 1; });
+          return `<div class="md-ek-say">${Object.entries(say).map(([g, n]) => `<span class="${G[g][1]}">${ic(G[g][2])}<b>${n}</b>${G[g][0]}</span>`).join("")}</div>
+            <ul class="md-ek-l">${P.slice(-5).reverse().map(m => { const g = G[m.grup] || G.temizlik; return `<li><i class="${g[1]}">${esc(String(m.ad || "?").trim().charAt(0).toLocaleUpperCase("tr"))}</i><div><b>${esc(m.ad || "")}</b><small>${g[0]}</small></div><time>${saatYaz(m.ts)}'den beri</time></li>`; }).join("")}</ul>
+            ${P.length > 5 ? `<a class="md-lnk md-ek-tum" href="#ik">+${P.length - 5} kişi daha ${ic("sag")}</a>` : ""}`; })()}</section>
     </div>
     ${kartlar.length ? `<div class="md-diger">${kartlar.join("")}</div>` : ""}
     ${isler ? `<section id="isler" class="d-bolum md-kart">${isler.includes('class="am"') ? "" : `<div class="md-kb"><h2>Arıza işleri</h2></div>`}${isler}</section>` : ""}
