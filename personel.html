@@ -1214,10 +1214,6 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 
 
 /* ===== 2026-12 sadeleştirme: sakin renkler, dikkat kartı, gruplu menü ===== */
-.d-grid .d-tile{--ic:#edf3fb;--sh:transparent;background:#fff;border:1px solid #e3ebf5;box-shadow:0 1px 2px rgba(20,50,100,.04)}
-.d-grid .d-tile i{box-shadow:none}
-.d-grid .d-tile i svg{stroke:#1f4f96}
-.d-grid .d-tile.kirmizi{--ic:#fdecee}.d-grid .d-tile.kirmizi i svg{stroke:#d22c3c}
 .d-tile b{max-width:100%}
 .d-tile small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
 .d-grid .d-tile small:not(.n){display:none}   /* sabit alt yazılar kalabalık yapıyordu; sadece sayı içeren canlı bilgi kalır */
@@ -1467,9 +1463,6 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   /* ===== 2026-12 sadeleştirme (masaüstü) ===== */
   .ym-grup{margin:14px 14px 4px;font:700 11px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:#7f93b2}
   .ym-grup:empty{margin:8px 14px;border-top:1px solid var(--cam-k)}
-  .ym-ik,.ym-ik.mavi,.ym-ik.kirmizi,.ym-ik.turuncu,.ym-ik.mor,.ym-ik.camgobegi,.ym-ik.yesil,.ym-ik.lacivert,.ym-ik.altin,.ym-ik.pembe,.ym-ik.gri{--ic:rgba(140,175,230,.10)}
-  .ym-ik svg{stroke:#a9bfdd}
-  .ym-nav a[aria-current="page"] .ym-ik{--ic:#2f7cf0}.ym-nav a[aria-current="page"] .ym-ik svg{stroke:#fff}
   body.yon-masa .d-s{background:rgba(255,255,255,.035);border:1px solid var(--cam-k);box-shadow:none}
   body.yon-masa .d-s.sifir strong{color:#8fa3c0}
   body.yon-masa .d-govde>.dk-kart{grid-column:1/-1;grid-row:1;order:-4;max-height:none !important;overflow:visible !important}
@@ -1486,8 +1479,6 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   body.yon-masa .dk-tamam .dk-ok{background:rgba(54,196,122,.15)}body.yon-masa .dk-tamam .dk-ok svg{stroke:#36c47a}
   body.yon-masa .mh-kapali{min-height:0}.mh-not{margin:0;color:#9db0cb;font-size:14px}
   .ms-sakin{color:#9db0cb;font-weight:600;padding-left:6px}
-  body.yon-masa.gunduz .ym-ik{--ic:#eef3fa}body.yon-masa.gunduz .ym-ik svg{stroke:#4a6385}
-  body.yon-masa.gunduz .ym-nav a[aria-current="page"] .ym-ik{--ic:#1f6fe0}body.yon-masa.gunduz .ym-nav a[aria-current="page"] .ym-ik svg{stroke:#fff}
   body.yon-masa.gunduz .dk-m{background:#f6f8fc;border-color:#e3ebf5;color:#13243b}body.yon-masa.gunduz .dk-m small,body.yon-masa.gunduz .mh-not{color:#5b6b82}
   body.yon-masa.gunduz .dk-tamam b{color:#13243b}body.yon-masa.gunduz .ms-sakin{color:#5b6b82}
 </style>
@@ -4898,7 +4889,7 @@ function vDash(isler, ayar){
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
     tech && T("muhasebe.html", "wallet", "altin", "Muhasebe", "Aidat · kasa · banka"),
     tech && T("kamera.html", "kamera", "mavi", "Kamera Merkezi", "IP · test · rapor"),
-    tech && T("index.html#aidat", "wallet", "yesil", "Aidat Ödeme", "Sakin ekranı · test"),
+    tech && T("index.html#aidat", "wallet", "camgobegi", "Aidat Ödeme", "Sakin ekranı · test"),
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Saha Işıkları", "Halı saha · Tenis"),
     (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
     store.isTech() && T("giris.html", "shield", "mavi", "Giriş Kontrol", "Plaka · misafir · kargo"),
@@ -4906,7 +4897,7 @@ function vDash(isler, ayar){
     store.isTech() && T("isletme.html", "store", "turuncu", "İşletme Paneli", "Market · kuaför"),
     T("#ik", "users", "mor", "Personel", "İzin · Puantaj"),
     T("#gorev", "clip", "camgobegi", "Görev Ver"),
-    T("#tutanak", "tutanak", "lacivert", "Olay Tutanağı", "Yaz · yazdır · PDF"),
+    T("#tutanak", "tutanak", "kirmizi", "Olay Tutanağı", "Yaz · yazdır · PDF"),
     T("#sayac", "sayac", "camgobegi", "Sayaç Okuma", "Dükkân · market"),
     T("#demirbas", "kutu", "altin", "Demirbaş & Zimmet", dbTileAlt()),
     msjYetki() && (msjBaslat(), T("#mesaj", "mesaj", "yesil", "Mesajlar", msjYeniSay() ? msjYeniSay() + " yeni sohbet" : "Ekip sohbeti")),
