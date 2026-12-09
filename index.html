@@ -1531,6 +1531,113 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   .ms-sakin{color:#9db0cb;font-weight:600;padding-left:6px}
   body.yon-masa.gunduz .dk-m{background:#f6f8fc;border-color:#e3ebf5;color:#13243b}body.yon-masa.gunduz .dk-m small,body.yon-masa.gunduz .mh-not{color:#5b6b82}
   body.yon-masa.gunduz .dk-tamam b{color:#13243b}body.yon-masa.gunduz .ms-sakin{color:#5b6b82}
+
+  /* ===== Masaüstü ana sayfa (md-) ===== */
+  body.yon-masa #view:has(.md-ana){padding:0}
+  .md-ana{max-width:1640px;margin:0 auto;padding:22px 28px 90px;display:flex;flex-direction:column;gap:18px}
+  .md-bas{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  .md-bas h1{margin:0;font-size:27px;font-weight:800;letter-spacing:-.01em;color:var(--ink)}
+  .md-bas p{margin:4px 0 0;color:var(--muted);font-size:14.5px}.md-bas p b{color:var(--ink);font-weight:600;text-transform:capitalize}
+  .md-bas-s{display:flex;align-items:center;gap:10px}
+  .md-bas-s .m-saat{font:700 15px/1 ui-monospace,monospace;color:var(--muted);margin-right:6px}
+  .md-yuv{position:relative;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--ink);font-size:17px;box-shadow:var(--golge)}
+  .md-yuv svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2}
+  .md-yuv.m-ses{color:#9aaac0 !important;background:var(--surface) !important}.md-yuv.m-ses.acik{color:#17a46a !important;border-color:#17a46a}
+  .md-zil em{position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;border-radius:10px;background:#e5384a;color:#fff;font:700 11px/19px system-ui;font-style:normal;text-align:center;padding:0 4px}
+  .md-kim{display:flex;align-items:center;gap:10px;padding:5px 14px 5px 5px;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:var(--golge)}
+  .md-kim>i{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#1f6fe0,#5aa2ff);display:grid;place-items:center}
+  .md-kim>i svg{width:19px;height:19px;stroke:#fff;fill:none;stroke-width:2}
+  .md-kim b{display:block;font-size:14px;color:var(--ink)}.md-kim small{font-size:12px;color:var(--muted)}
+  .md-kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+  .md-k{--c:#1f6fe0;position:relative;display:flex;align-items:center;gap:16px;padding:18px 20px;border-radius:18px;background:var(--surface);border:1px solid var(--line);box-shadow:var(--golge);text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s}
+  .md-k:hover{transform:translateY(-2px);box-shadow:0 12px 28px rgba(20,50,100,.14)}
+  .md-k.bad{--c:#e5384a}.md-k.warn{--c:#ef8a10}.md-k.ok{--c:#17a46a}.md-k.mavi{--c:#1f6fe0}
+  .md-k>i{width:54px;height:54px;border-radius:15px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,transparent)}
+  .md-k>i svg{width:27px;height:27px;stroke:var(--c);fill:none;stroke-width:2}
+  .md-k small{display:block;font-size:13.5px;color:var(--muted);font-weight:600}
+  .md-k b{display:block;font-size:32px;line-height:1.1;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+  .md-k>em{position:absolute;top:14px;right:14px;width:22px;height:22px;border-radius:50%;background:var(--c);color:#fff;font:800 13px/22px system-ui;text-align:center;font-style:normal;animation:mdNabiz 1.8s infinite}
+  .md-k .md-git{position:absolute;right:16px;bottom:14px;width:auto;height:auto;background:none;color:var(--c);font:600 12.5px system-ui;animation:none;display:flex;align-items:center;gap:3px}
+  .md-git svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+  @keyframes mdNabiz{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--c) 55%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+  .md-kart{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:var(--golge);padding:18px 20px;min-width:0}
+  .md-kb{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+  .md-kb h2{margin:0;font-size:17px;font-weight:800;color:var(--ink);display:flex;align-items:center;gap:9px}
+  .md-lnk{font-size:13px;font-weight:600;color:var(--accent);text-decoration:none;display:flex;align-items:center;gap:3px}
+  .md-lnk svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2}
+  .md-canli{width:10px;height:10px;border-radius:50%;background:#17a46a;--c:#17a46a;animation:mdNabiz 1.8s infinite}
+  .md-r1{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:stretch}
+  .md-sek{display:flex;gap:4px;flex-wrap:wrap;background:var(--sunk);padding:4px;border-radius:12px}
+  .md-sek a{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted);text-decoration:none}
+  .md-sek a svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+  .md-sek a:hover{color:var(--ink)}.md-sek a.on{background:var(--surface);color:var(--accent);box-shadow:0 1px 4px rgba(20,50,100,.12)}
+  .md-2d{position:relative;border-radius:14px;overflow:hidden;aspect-ratio:1063/661;background:#0c1a33}
+  .md-2d>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(1.05)}
+  .md-3d{border-radius:14px;overflow:hidden}
+  .md-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;z-index:2;text-decoration:none}
+  .md-pin.ok{padding:3px 8px 3px 4px;border-radius:20px;background:rgba(255,255,255,.92);color:#13243b;font:700 11.5px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+  .md-pin.ok>i{width:9px;height:9px;border-radius:50%;background:#17a46a}
+  .md-pin-b{z-index:3;padding:5px 12px 5px 5px;border-radius:14px;background:#fff;box-shadow:0 6px 18px rgba(0,0,0,.35);color:#13243b}
+  .md-pin-b.bad{--c:#e5384a}.md-pin-b.warn{--c:#ef8a10}
+  .md-pin-b>i{width:28px;height:28px;border-radius:9px;background:var(--c);color:#fff;display:grid;place-items:center;font:900 15px system-ui;font-style:normal;animation:mdNabiz 1.8s infinite}
+  .md-pin-b>i svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2.2}
+  .md-pin-b b{display:block;font-size:12.5px;line-height:1.15}.md-pin-b small{display:block;font-size:11px;color:var(--c);font-weight:700}
+  .md-pin-b:hover{transform:translate(-50%,-50%) scale(1.06)}
+  .md-lej{position:absolute;left:12px;bottom:12px;display:flex;gap:14px;padding:8px 14px;border-radius:12px;background:rgba(255,255,255,.94);font:600 12px system-ui;color:#33475f;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+  .md-lej span{display:flex;align-items:center;gap:6px}.md-lej i{width:10px;height:10px;border-radius:50%}
+  .md-lej .ok{background:#17a46a}.md-lej .warn{background:#ef8a10}.md-lej .bad{background:#e5384a}
+  .md-3d-b{position:absolute;right:12px;bottom:12px;display:flex;align-items:center;gap:7px;padding:9px 15px;border-radius:12px;border:0;background:#1f6fe0;color:#fff;font:700 13px system-ui;cursor:pointer;box-shadow:0 6px 16px rgba(31,111,224,.45)}
+  .md-3d-b svg{width:16px;height:16px;stroke:#fff;fill:none;stroke-width:2}
+  .md-akt{display:flex;flex-direction:column}
+  .md-akt ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;position:relative}
+  .md-akt ol::before{content:"";position:absolute;left:19px;top:18px;bottom:18px;width:2px;background:var(--line)}
+  .md-akt li{--c:#1f6fe0;display:flex;gap:12px;padding:9px 0;position:relative}
+  .md-akt li.bad{--c:#e5384a}.md-akt li.warn{--c:#ef8a10}.md-akt li.ok{--c:#17a46a}
+  .md-akt li>i{width:40px;height:40px;border-radius:12px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 14%,var(--surface));border:2px solid var(--surface);position:relative;z-index:1}
+  body.yon-masa.gunduz .md-akt li>i{background:color-mix(in srgb,var(--c) 13%,#fff)}
+  .md-akt li>i svg{width:19px;height:19px;stroke:var(--c);fill:none;stroke-width:2}
+  .md-akt li b{display:block;font-size:13.5px;color:var(--ink)}
+  .md-akt li small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .md-akt time{display:block;font-size:11.5px;color:var(--c);font-weight:600;margin-top:3px}
+  .md-bos{color:var(--muted);font-size:14px;margin:6px 0}
+  .md-r2{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px}
+  .md-rozet{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px}
+  .md-rozet.ok{background:color-mix(in srgb,#17a46a 14%,transparent);color:#17a46a}.md-rozet.warn{background:color-mix(in srgb,#ef8a10 15%,transparent);color:#d2760a}
+  .md-hl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .md-h{text-align:center}.md-h-c{position:relative;width:84px;height:84px;margin:0 auto 8px}
+  .md-h-c svg{width:100%;height:100%}.md-h-c circle{fill:none;stroke-width:7}.md-h-z{stroke:var(--line)}.md-h-d{stroke-linecap:round;transition:stroke-dasharray .6s}
+  .md-h-c>span{position:absolute;inset:0;display:grid;place-items:center}
+  .md-h-c>span svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:2}
+  .md-h b{display:block;font-size:19px;font-weight:800;color:var(--ink)}.md-h small{font-size:12px;color:var(--muted);font-weight:600}
+  .md-bg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+  .md-bg li{--c:#1f6fe0;display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--sunk)}
+  .md-bg li.bad{--c:#e5384a}.md-bg li.warn{--c:#ef8a10}
+  .md-bg li>i{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,transparent)}
+  .md-bg li>i svg{width:18px;height:18px;stroke:var(--c);fill:none;stroke-width:2}
+  .md-bg b{display:block;font-size:13.5px;color:var(--ink)}.md-bg small{font-size:12.5px;color:var(--muted)}
+  .md-bos-ok{display:flex;gap:12px;align-items:center;padding:14px;border-radius:12px;background:color-mix(in srgb,#17a46a 9%,transparent)}
+  .md-bos-ok>i{width:38px;height:38px;border-radius:11px;background:#17a46a;display:grid;place-items:center;flex:none}
+  .md-bos-ok>i svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2.2}
+  .md-bos-ok b{display:block;color:var(--ink);font-size:14px}.md-bos-ok small{font-size:12.5px;color:var(--muted)}
+  .md-hi{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .md-hi-b{--c:#1f6fe0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:14px 6px;border-radius:14px;background:var(--sunk);text-decoration:none;text-align:center;transition:transform .15s,background .15s}
+  .md-hi-b:hover{transform:translateY(-2px);background:color-mix(in srgb,var(--c) 10%,var(--sunk))}
+  .md-hi-b.kirmizi{--c:#e5384a}.md-hi-b.camgobegi{--c:#0ea5b7}.md-hi-b.mavi{--c:#1f6fe0}.md-hi-b.pembe{--c:#d6418f}.md-hi-b.mor{--c:#7c4ddb}.md-hi-b.lacivert{--c:#2f4fa8}
+  .md-hi-b>i{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--c)}
+  .md-hi-b>i svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}
+  .md-hi-b b{font-size:12.5px;color:var(--ink);font-weight:700}
+  .md-diger{columns:2 420px;column-gap:18px}.md-diger>*{break-inside:avoid;margin:0 0 18px}
+  @media (max-width:1380px){.md-r1{grid-template-columns:1fr}.md-akt ol{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.md-akt ol::before{display:none}.md-r2{grid-template-columns:1fr 1fr}.md-r2>:first-child{grid-column:1/-1}.md-kpi{grid-template-columns:repeat(2,1fr)}}
+  /* açık tema: mavi yan menü (tasarım örneğindeki gibi) */
+  body.yon-masa.gunduz .yan-menu{background:linear-gradient(180deg,#1747b5 0%,#0f2f80 100%);border-right:0}
+  body.yon-masa.gunduz .ym-marka,body.yon-masa.gunduz .ym-marka b{color:#fff}body.yon-masa.gunduz .ym-marka small{color:#bcd0f5}
+  body.yon-masa.gunduz .ym-grup{color:#9db8ea}
+  body.yon-masa.gunduz .ym-nav a{color:#e3ecfc}
+  body.yon-masa.gunduz .ym-nav a:hover{background:rgba(255,255,255,.1);color:#fff}
+  body.yon-masa.gunduz .ym-nav a[aria-current="page"]{background:rgba(255,255,255,.18);color:#fff;box-shadow:inset 3px 0 0 #fff}
+  body.yon-masa.gunduz .ym-kul{background:rgba(255,255,255,.1)}body.yon-masa.gunduz .ym-kul b{color:#fff}body.yon-masa.gunduz .ym-kul small{color:#bcd0f5}
+  body.yon-masa.gunduz .ym-cikis{color:#e3ecfc}body.yon-masa.gunduz .ym-cikis:hover{color:#fff;background:rgba(229,56,74,.35)}
+  body.yon-masa.gunduz .ym-nav em{box-shadow:none}
 </style>
 </head>
 <body>
@@ -4438,7 +4545,7 @@ function dashAd(){
 /* ===== Masaüstü yönetim düzeni (≥1100 px): sol menü, koyu lacivert tema, olay akışı. Telefonda hiçbiri görünmez. ===== */
 const MASA = matchMedia("(min-width:1100px)");
 try { MASA.addEventListener("change", () => render()); } catch(e){}
-function masaGunduz(){ try { return localStorage.getItem("bz1-masa-tema") === "gunduz"; } catch(e){ return false; } }
+function masaGunduz(){ try { return localStorage.getItem("bz1-masa-tema") !== "gece"; } catch(e){ return true; } }
 function masaTemaUygula(){
   const g = masaAktif() && masaGunduz();
   document.body.classList.toggle("gunduz", g);
@@ -4559,7 +4666,7 @@ function masaSesAc(deneme){
   MSES.acik = true; masaSesDurum();
   if (deneme) masaSes({soz:"Sesli uyarı açık."});
 }
-function masaSesDurum(){ const b = document.getElementById("masaSesBtn"); if (b){ b.classList.toggle("acik", MSES.acik); b.innerHTML = MSES.acik ? `${ic("ses")}Sesli uyarı açık` : `${ic("ses")}Ses kapalı`; } }
+function masaSesDurum(){ const b = document.getElementById("masaSesBtn"); if (b){ b.classList.toggle("acik", MSES.acik); if (b.classList.contains("md-yuv")){ b.title = MSES.acik ? "Sesli uyarı açık" : "Ses kapalı"; return; } b.innerHTML = MSES.acik ? `${ic("ses")}Sesli uyarı açık` : `${ic("ses")}Ses kapalı`; } }
 ["pointerdown","keydown"].forEach(t => window.addEventListener(t, () => { if (!MSES.acik && masaAktif()) masaSesAc(false); }, {passive:true}));
 /* Telefonda (uygulama açıkken) sesli arıza uyarısı: teknisyen, müdür ve amir ekranı.
    Yeni arıza gelince ve arıza çözülünce zil + sesli okuma. Masaüstünde bu işi gömülü harita yapar. */
@@ -4958,6 +5065,7 @@ function vDash(isler, ayar){
     T("#kontrol", "radar", "pembe", "Canlı Kontrol", "Merkezi")
   ].filter(Boolean);
   const h = new Date().getHours(), selam = h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
+  if (MASA.matches && !S.masaBolum) return vMasaAna({tech, tesis, L, yeni, isl, coz, icer: ic_, selam, isler, ayar});
   return `<section class="d-hero"><div class="d-ic">
     ${dUst(yeni)}
     <div class="d-kim"><span class="d-av">${ic("kul")}</span><div><b>${selam}, ${esc(dashAd())} 👋</b><small>Bizimevler 1 · ${tech ? "Teknik Servis" : tesis ? "Site Müdürlüğü" : "Yönetim"}</small></div></div>
@@ -5054,6 +5162,84 @@ function ozetKart(tech){
         <ul class="oz-l">${kat.map(([k, n], i) => `<li><i style="background:${RENK[i]}"></i><span>${esc(k)}</span><b>${n}</b></li>`).join("")}</ul></div>
       <div class="oz-yer"><h3>En çok arıza çıkan yerler</h3>${yer.map(([k, n]) => `<div class="oz-b"><span>${esc(k)}</span><em><i style="width:${Math.round(n / yMax * 100)}%"></i></em><b>${n}</b></div>`).join("")}</div>
     </div></section>`;
+}
+
+/* ===================== 🖥️ Masaüstü ana sayfa (Aralık 2026 tasarımı) =====================
+   Üst karşılama + 4 sayı kartı · Canlı site haritası (2D fotoğraf + blok durumları, istenirse 3D) + Son aktiviteler
+   · Sistem durumu halkaları · Bugün & duyurular · Hızlı işlemler · altında diğer kartlar (iki sütun) */
+const MD_KONUM = {A1:[891,76],A2:[958,220],A3:[1019,383],A4:[649,407],A5:[746,251],A6:[755,91],A7:[752,152],B2:[749,38],B3:[170,154],B4:[259,80],B5:[333,52],B6:[381,17],C1:[493,111],C2:[510,81],C3:[419,219],C4:[437,183],D1:[103,33],D2:[159,31],D3:[54,90],D4:[111,91],F1:[578,17],F2:[553,41]};
+function mdHalka(oran, renk, ust, alt, ikon){ const c = 2*Math.PI*30, d = Math.max(0, Math.min(1, oran))*c;
+  return `<div class="md-h"><div class="md-h-c"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" class="md-h-z"/><circle cx="38" cy="38" r="30" stroke="${renk}" stroke-dasharray="${d.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)" class="md-h-d"/></svg><span style="color:${renk}">${ic(ikon)}</span></div><b>${ust}</b><small>${alt}</small></div>`; }
+function vMasaAna(o){
+  const {tech, tesis, L, yeni, isl, coz, icer, selam, isler, ayar} = o;
+  const simdi = Date.now(), gun = 864e5;
+  const acikL = L.filter(a => (a.status === "bekliyor" || a.status === "onaylandi") && !arizaDegil(a));
+  /* blok durumları → harita iğneleri */
+  const BD = {}; acikL.forEach(a => { if (!a.block) return; const d = BD[a.block] || (BD[a.block] = {n:0, y:0, as:0}); d.n++; if (a.status === "bekliyor") d.y++; if (a.cat === "p_asansor" || a.cat === "asansor") d.as++; });
+  let kon = {}; try { kon = JSON.parse(localStorage.getItem("bz1-konum2")) || {}; } catch(e){}
+  const pin = b => { const p = kon[b] || MD_KONUM[b]; if (!p) return ""; const d = BD[b], st = !d ? "ok" : d.y ? "bad" : "warn";
+    const pos = `left:${(p[0]/1063*100).toFixed(2)}%;top:${(p[1]/661*100).toFixed(2)}%`;
+    return d ? `<a class="md-pin md-pin-b ${st}" style="${pos}" href="#panel" data-act="dFiltre" data-v="acik"><i>${d.y ? "!" : ic("wrench")}</i><span><b>${esc(b)} Blok</b><small>${d.n} arıza${d.as ? " · asansör" : ""}${d.y ? "" : " · işlemde"}</small></span></a>`
+      : `<span class="md-pin ok" style="${pos}"><i></i>${esc(b)}</span>`; };
+  const ac3d = masaHaritaAcik();
+  const harita = ac3d ? `<div id="masaHaritaYer" class="md-3d" style="height:${MH.h}px"></div>`
+    : `<div class="md-2d"><img src="harita-hd.jpg" alt="Site haritası" loading="lazy">${AYAR.bloklar.map(pin).join("")}
+        <div class="md-lej"><span><i class="ok"></i>Normal</span><span><i class="warn"></i>İşlemde</span><span><i class="bad"></i>Yeni arıza</span></div>
+        <button type="button" class="md-3d-b" data-act="masaHarita" data-v="1">${ic("building")}3D görünüm</button></div>`;
+  /* son aktiviteler */
+  const E = masaOlaylar().slice(0, 6), IKN = {yeni:"bad", talep:"mavi", isl:"warn", tamam:"ok"};
+  const zmn = t => { const x = new Date(t), b = new Date(); return x.toDateString() === b.toDateString() ? "Bugün · " + saatYaz(t) : x.toLocaleDateString("tr-TR", {day:"numeric", month:"short"}) + " · " + saatYaz(t); };
+  /* sistem durumu */
+  const asTop = ASANSOR.length; let asAriza = 0; try { asAriza = new Set(asWaListe().map(k => k.blok + "-" + (k.no || k.id))).size; } catch(e){}
+  const L30 = L.filter(a => a && a.status !== "iptal" && !arizaDegil(a) && simdi - (a.createdAt || 0) < 30*gun), bit = L30.filter(a => a.status === "tamamlandi" && a.completedAt);
+  const hizli = bit.filter(a => a.completedAt - a.createdAt <= gun).length;
+  /* bugün & duyurular */
+  const BG = [];
+  if (KSN.v && KSN.v.metin && simdi - (+KSN.v.ts || 0) < 36*36e5) BG.push(["bad", "lamba", "Planlı elektrik kesintisi", String(KSN.v.metin).slice(0, 90)]);
+  if (duyuruAktif()) BG.push(["warn", "shield", "Devriye iptal", (DUY_SEBEP[DUY.v.sebep] || "") + (DUY.v.not ? " · " + DUY.v.not : "")]);
+  try { tasKapiBildirim(2).filter(tasKapiAcik).slice(0, 2).forEach(t => BG.push(["mavi", "building", `${t.block ? t.block + " Blok · " : ""}Taşınma / tadilat`, String(t.desc || "").replace(/^⚠️ LİSTEDE YOK · |^Listede var, geldi · /, "").slice(0, 80)])); } catch(e){}
+  if (tech || tesis) try { takvimHesap().filter(x => x.sonraki && x.sonraki - simdi < 10*gun).slice(0, 3).forEach(x => { const k = Math.ceil((x.sonraki - simdi)/gun); BG.push([k < 0 ? "bad" : "warn", "wrench", x.ad, k < 0 ? `${-k} gün gecikti` : k === 0 ? "Bugün" : `${k} gün kaldı`]); }); } catch(e){}
+  /* hızlı işlemler */
+  const HI = [["#personel", "alert", "kirmizi", "Arıza Bildir"], ["#gorev", "clip", "camgobegi", "Görev Ver"], ["#devriye", "shield", "mavi", "Devriye"],
+    ["#tutanak", "tutanak", "pembe", "Olay Tutanağı"], ["#ik", "users", "mor", "Personel"], ["bizkontrol.html", "chart", "lacivert", "Raporlar"]];
+  const kartlar = [ozetKart(tech), malzemeKart(), vardiyaOnayKart(false), bakimStokKart(), tekrarKart(tech), asWaKart()].filter(x => x && x.trim());
+  const tarih = new Date().toLocaleDateString("tr-TR", {weekday:"long", day:"numeric", month:"long"});
+  return `<div class="md-ana">
+    <header class="md-bas"><div class="md-bas-y"><h1>${selam}, ${esc(dashAd())}!</h1><p>Siteniz bugün nasıl? · <b>${esc(tarih)}</b></p></div>
+      <div class="md-bas-s"><button type="button" class="md-yuv m-ses${MSES.acik ? " acik" : ""}" id="masaSesBtn" data-act="masaSes" title="${MSES.acik ? "Sesli uyarı açık" : "Ses kapalı"}">${ic("ses")}</button><button type="button" class="md-yuv" data-act="masaTema" title="${masaGunduz() ? "Koyu tema" : "Açık tema"}">${masaGunduz() ? "🌙" : "☀️"}</button>
+        <button class="md-yuv md-zil" data-act="dBildirim" aria-label="Bildirimler">${ic("bell")}${yeni ? `<em>${yeni}</em>` : ""}</button>
+        <span class="md-kim"><i>${ic("kul")}</i><span><b>${esc(dashAd())}</b><small>${tech ? "Teknik Servis" : tesis ? "Site Müdürü" : "Yönetim"}</small></span></span></div></header>
+    <div class="md-kpi">
+      <a class="md-k bad" href="#panel" data-act="dFiltre" data-v="yeni"><i>${ic("alert")}</i><span><small>Açık arıza</small><b>${yeni}</b></span>${yeni ? `<em>!</em>` : ""}</a>
+      <a class="md-k warn" href="#panel" data-act="dFiltre" data-v="isleniyor"><i>${ic("wrench")}</i><span><small>İşlemde</small><b>${isl}</b></span></a>
+      <a class="md-k ok" href="#panel" data-act="dFiltre" data-v="tamam"><i>${ic("check")}</i><span><small>Bugün çözülen</small><b>${coz}</b></span></a>
+      <a class="md-k mavi" href="#ik"><i>${ic("users")}</i><span><small>Şu an işte</small><b>${icer}</b></span><em class="md-git">Detay ${ic("sag")}</em></a>
+    </div>
+    <div class="md-r1">
+      <section class="md-kart md-harita"><div class="md-kb"><h2><span class="md-canli"></span>Canlı Site Haritası</h2>
+        <nav class="md-sek"><a href="#panel"${ac3d ? "" : ` class="on"`} data-act="masaHarita" data-v="0">${ic("pin")}Site haritası</a><a href="#panel"${ac3d ? ` class="on"` : ""} data-act="masaHarita" data-v="1">${ic("building")}3D canlı</a>${tech ? `<a href="kamera.html">${ic("kamera")}Kameralar</a>` : ""}<a href="#tesis">${ic("wrench")}Asansörler</a><a href="kontrol.html">${ic("radar")}Kontrol Merkezi</a></nav></div>
+        ${harita}</section>
+      <aside class="md-kart md-akt"><div class="md-kb"><h2>Son Aktiviteler</h2><a class="md-lnk" href="kontrol.html">Tümünü gör ${ic("sag")}</a></div>
+        ${E.length ? `<ol>${E.map(e => `<li class="${IKN[e.tur]}"><i>${e.ic ? `<svg viewBox="0 0 24 24" aria-hidden="true">${e.ic}</svg>` : ic("bell")}</i><div><b>${esc(e.b)}</b><small>${esc(e.m)}</small><time>${zmn(e.t)}</time></div></li>`).join("")}</ol>` : `<p class="md-bos">Son 3 günde yeni olay yok.</p>`}</aside>
+    </div>
+    <div class="md-r2">
+      <section class="md-kart"><div class="md-kb"><h2>Sistem Durumu</h2><span class="md-rozet ${asAriza || acikL.length > 10 ? "warn" : "ok"}">${asAriza ? asAriza + " asansör arızalı" : "Asansörler çalışıyor"}</span></div>
+        <div class="md-hl">
+          ${mdHalka(asTop ? (asTop - asAriza)/asTop : 1, asAriza ? "#e5384a" : "#17a46a", "%" + Math.round(asTop ? (asTop - asAriza)/asTop*100 : 100), "Asansörler", "wrench")}
+          ${mdHalka(L30.length ? bit.length/L30.length : 1, "#17a46a", "%" + Math.round(L30.length ? bit.length/L30.length*100 : 100), "Çözülen · 30 gün", "check")}
+          ${mdHalka(bit.length ? hizli/bit.length : 1, "#1f6fe0", "%" + Math.round(bit.length ? hizli/bit.length*100 : 100), "24 saatte çözüm", "cal")}
+          ${mdHalka(L30.length ? 1 - acikL.length/Math.max(L30.length, 1) : 1, acikL.length ? "#f08a1c" : "#17a46a", String(acikL.length), "Bekleyen iş", "alert")}
+        </div></section>
+      <section class="md-kart"><div class="md-kb"><h2>Bugün & Duyurular</h2>${tech || tesis ? `<a class="md-lnk" href="#tesis" data-act="tSekmeGit" data-v="takvim">Takvim ${ic("sag")}</a>` : ""}</div>
+        ${BG.length ? `<ul class="md-bg">${BG.slice(0, 4).map(([s, k, t, a]) => `<li class="${s}"><i>${ic(k)}</i><div><b>${esc(t)}</b><small>${esc(a)}</small></div></li>`).join("")}</ul>` : `<div class="md-bos md-bos-ok"><i>${ic("check")}</i><div><b>Bugün için not yok</b><small>Kesinti, taşınma ya da yaklaşan bakım görünmüyor</small></div></div>`}</section>
+      <section class="md-kart"><div class="md-kb"><h2>Hızlı İşlemler</h2></div>
+        <div class="md-hi">${HI.map(([h, k, r, t]) => `<a class="md-hi-b ${r}" href="${h}"><i>${ic(k)}</i><b>${t}</b></a>`).join("")}</div></section>
+    </div>
+    ${kartlar.length ? `<div class="md-diger">${kartlar.join("")}</div>` : ""}
+    ${isler ? `<section id="isler" class="d-bolum md-kart">${isler.includes('class="am"') ? "" : `<div class="md-kb"><h2>Arıza işleri</h2></div>`}${isler}</section>` : ""}
+    ${tech ? ayarBolum(ayar) : ""}
+  </div>
+  ${dAltNav(yeni, "ana")}`;
 }
 /* Masaüstü harita: teknisyende açık, yönetim/amirde kapalı başlar (tercih hatırlanır) */
 function masaHaritaAcik(){ let v = null; try { v = localStorage.getItem("bz1-masa-harita"); } catch(e){} return v ? v === "1" : store.isTech(); }
