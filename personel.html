@@ -1213,6 +1213,24 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 .am-k .am-bas{color:#0f1b2d!important}
 
 
+
+/* 📊 Son 30 gün özeti */
+.oz-ust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.oz-h{position:relative;display:grid;justify-items:center;text-align:center;gap:1px}
+.oz-h svg{width:92px;height:92px}
+.oz-z{fill:none;stroke:#e8eef6;stroke-width:9}.oz-d{fill:none;stroke-width:9;stroke-linecap:round}
+.oz-h>b{position:absolute;top:0;left:0;right:0;height:92px;display:grid;place-items:center;font:800 19px/1 var(--display);color:#10233f}
+.oz-h>span{font:700 13px var(--display);color:#10233f}.oz-h>small{font-size:11.5px;color:#5b6b82;line-height:1.25}
+.oz-alt{display:grid;gap:14px;margin-top:14px;padding-top:14px;border-top:1px solid #edf2f8}
+.oz-pasta{display:flex;align-items:center;gap:14px}.oz-p{flex:none}.oz-p>b{font-size:22px}
+.oz-p>span{position:absolute;top:56px;left:0;right:0;font:600 11px var(--body);color:#5b6b82}
+.oz-l{list-style:none;margin:0;padding:0;display:grid;gap:5px;flex:1;min-width:0}
+.oz-l li{display:flex;align-items:center;gap:8px;font-size:13.5px;color:#14243d}.oz-l i{flex:none;width:10px;height:10px;border-radius:3px}
+.oz-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oz-l b{font:800 13.5px var(--display)}
+.oz-yer h3{margin:0 0 8px;font:700 14px var(--display);color:#10233f}
+.oz-b{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 28px;align-items:center;gap:8px;font-size:13px;color:#14243d;margin-bottom:6px}
+.oz-b span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.oz-b em{height:8px;border-radius:99px;background:#edf2f8;overflow:hidden}.oz-b em i{display:block;height:100%;border-radius:99px;background:#f08a1c}
+.oz-b b{text-align:right;font:800 13px var(--display)}
 /* ===== 2026-12 sadeleştirme: sakin renkler, dikkat kartı, gruplu menü ===== */
 .d-tile b{max-width:100%}
 .d-tile small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
@@ -1478,6 +1496,22 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   body.yon-masa .d-kart.dk-tamam{display:flex;align-items:center;gap:14px;padding:14px 20px}body.yon-masa .dk-tamam b{color:#fff}
   body.yon-masa .dk-tamam .dk-ok{background:rgba(54,196,122,.15)}body.yon-masa .dk-tamam .dk-ok svg{stroke:#36c47a}
   body.yon-masa .mh-kapali{min-height:0}.mh-not{margin:0;color:#9db0cb;font-size:14px}
+
+  body.yon-masa .d-govde>.oz-kart{grid-column:1/-1;grid-row:2;order:-3;max-height:none !important;overflow:visible !important}
+  body.yon-masa .d-govde:has(>.oz-kart)>.d-harita{grid-row:3}
+  body.yon-masa .d-govde:has(>.oz-kart)>.m-akis{grid-row:3/5}
+  body.yon-masa .d-govde:has(>.oz-kart)>.d-canli{grid-row:4}
+  body.yon-masa .oz-kart{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);column-gap:28px}
+  body.yon-masa .oz-kart>.d-bas{grid-column:1/-1}
+  body.yon-masa .oz-alt{margin:0;padding:0 0 0 28px;border-top:0;border-left:1px solid var(--cam-k);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:36px;align-items:start}
+  body.yon-masa .oz-l{padding-right:4px}
+  body.yon-masa .oz-z{stroke:rgba(140,170,220,.15)}
+  body.yon-masa .oz-h>b,body.yon-masa .oz-h>span,body.yon-masa .oz-yer h3,body.yon-masa .oz-l li,body.yon-masa .oz-b{color:#e8eef8}
+  body.yon-masa .oz-h>small,body.yon-masa .oz-p>span{color:#9db0cb}
+  body.yon-masa .oz-b em{background:rgba(140,170,220,.15)}
+  body.yon-masa.gunduz .oz-z{stroke:#e8eef6}body.yon-masa.gunduz .oz-b em{background:#edf2f8}
+  body.yon-masa.gunduz .oz-h>b,body.yon-masa.gunduz .oz-h>span,body.yon-masa.gunduz .oz-yer h3,body.yon-masa.gunduz .oz-l li,body.yon-masa.gunduz .oz-b{color:#13243b}
+  body.yon-masa.gunduz .oz-h>small,body.yon-masa.gunduz .oz-p>span{color:#5b6b82}
   .ms-sakin{color:#9db0cb;font-weight:600;padding-left:6px}
   body.yon-masa.gunduz .dk-m{background:#f6f8fc;border-color:#e3ebf5;color:#13243b}body.yon-masa.gunduz .dk-m small,body.yon-masa.gunduz .mh-not{color:#5b6b82}
   body.yon-masa.gunduz .dk-tamam b{color:#13243b}body.yon-masa.gunduz .ms-sakin{color:#5b6b82}
@@ -4972,11 +5006,42 @@ function dikkatKart(tech, tesis){
   return `<section class="d-kart dk-kart"><div class="d-bas"><h2>Dikkat bekleyenler</h2><span class="dk-say">${M.length}</span></div>
     <div class="dk-l">${M.slice(0, 6).map(m => `<a class="dk-m ${m.s}" href="${m.href}"${m.act ? ` data-act="${m.act}" data-v="${m.v}"` : ""}><i>${ic(m.ik)}</i><span><b>${esc(m.t)}</b><small>${esc(m.a)}</small></span>${ic("sag", "dk-ok-ik")}</a>`).join("")}</div></section>`;
 }
+/* 📊 Son 30 gün özeti: halkalar (çözülme oranı, 24 saatte çözülen, açık) + konu halkası + en çok arıza çıkan yerler */
+function ozetKart(tech){
+  const simdi = Date.now(), gun = 864e5;
+  const L = ((tech ? S.all : IK.pers) || []).filter(a => a && a.status !== "iptal" && !arizaDegil(a) && simdi - (a.createdAt || 0) < 30*gun);
+  if (L.length < 3) return "";
+  const bit = L.filter(a => a.status === "tamamlandi" && a.completedAt);
+  const acikN = L.filter(a => a.status === "bekliyor" || a.status === "onaylandi").length;
+  const ort = bit.length ? bit.reduce((t, a) => t + Math.max(0, a.completedAt - a.createdAt), 0) / bit.length : 0;
+  const hizli = bit.filter(a => a.completedAt - a.createdAt <= gun).length;
+  const sureYaz = ms => { const dk = Math.round(ms / 6e4); return dk < 60 ? dk + " dk" : dk < 1440 ? Math.round(dk / 60) + " sa" : (dk / 1440).toFixed(1).replace(".", ",") + " gün"; };
+  const halka = (oran, renk, ust, alt, ek) => { const c = 2 * Math.PI * 30, d = Math.max(0, Math.min(1, oran)) * c;
+    return `<div class="oz-h"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" class="oz-z"/><circle cx="38" cy="38" r="30" stroke="${renk}" stroke-dasharray="${d.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 38 38)" class="oz-d"/></svg><b>${ust}</b><span>${alt}</span>${ek ? `<small>${ek}</small>` : ""}</div>`; };
+  const RENK = ["#2b7cd3", "#13958a", "#f08a1c", "#7a55d6", "#e5384a", "#94a3b8"];
+  const say = f => { const m = {}; L.forEach(a => { const k = f(a); m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  let kat = say(a => (catOf(a.cat) || {}).ad || "Diğer"); if (kat.length > 6) { const r = kat.slice(5).reduce((t, x) => t + x[1], 0); kat = [...kat.slice(0, 5), ["Diğer", r]]; }
+  const C = 2 * Math.PI * 30; let bas = 0;
+  const dilim = kat.map(([k, n], i) => { const u = n / L.length * C, x = `<circle cx="38" cy="38" r="30" stroke="${RENK[i]}" stroke-dasharray="${Math.max(0, u - 1.2).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-bas).toFixed(1)}" transform="rotate(-90 38 38)" class="oz-d"/>`; bas += u; return x; }).join("");
+  const yer = say(a => a.block ? a.block + " Blok" : (a.alan || "Ortak alan")).slice(0, 5), yMax = yer.length ? yer[0][1] : 1;
+  return `<section class="d-kart oz-kart"><div class="d-bas"><h2>Son 30 gün</h2><a class="d-link" href="bizkontrol.html">Raporlar ${ic("sag")}</a></div>
+    <div class="oz-ust">
+      ${halka(L.length ? bit.length / L.length : 0, "#17a46a", "%" + Math.round(L.length ? bit.length / L.length * 100 : 0), "Çözüldü", `${bit.length} / ${L.length} arıza`)}
+      ${halka(bit.length ? hizli / bit.length : 0, "#2b7cd3", ort ? sureYaz(ort) : "—", "Ort. çözüm", `%${bit.length ? Math.round(hizli / bit.length * 100) : 0}'i 24 saatte`)}
+      ${halka(L.length ? acikN / L.length : 0, acikN ? "#e5384a" : "#17a46a", acikN, "Açık", acikN ? "bekliyor / işlemde" : "hepsi kapandı")}
+    </div>
+    <div class="oz-alt">
+      <div class="oz-pasta"><div class="oz-h oz-p"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="30" class="oz-z"/>${dilim}</svg><b>${L.length}</b><span>arıza</span></div>
+        <ul class="oz-l">${kat.map(([k, n], i) => `<li><i style="background:${RENK[i]}"></i><span>${esc(k)}</span><b>${n}</b></li>`).join("")}</ul></div>
+      <div class="oz-yer"><h3>En çok arıza çıkan yerler</h3>${yer.map(([k, n]) => `<div class="oz-b"><span>${esc(k)}</span><em><i style="width:${Math.round(n / yMax * 100)}%"></i></em><b>${n}</b></div>`).join("")}</div>
+    </div></section>`;
+}
 /* Masaüstü harita: teknisyende açık, yönetim/amirde kapalı başlar (tercih hatırlanır) */
 function masaHaritaAcik(){ let v = null; try { v = localStorage.getItem("bz1-masa-harita"); } catch(e){} return v ? v === "1" : store.isTech(); }
 function vDashGovde(tech, tiles, son, isler, ayar, yeni){
   return `
     ${dikkatKart(tech, store.isTesis && store.isTesis())}
+    ${ozetKart(tech)}
     <section class="d-kart islem-kart">
       <div class="d-bas"><h2>İşlem Menüsü</h2>${tech ? `<a class="d-link" href="#panel" data-act="dFiltre" data-v="acik">Arıza listesi ${ic("sag")}</a>` : ""}</div>
       <div class="d-grid">${(MASA.matches || S.menuTum || tiles.length <= 9 ? tiles : tiles.slice(0, 9)).join("")}</div>
