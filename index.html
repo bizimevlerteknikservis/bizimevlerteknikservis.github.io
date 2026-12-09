@@ -1212,6 +1212,31 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 .am-ara input{background:transparent!important;color:var(--am-ink)!important;border:0!important;box-shadow:none!important}
 .am-k .am-bas{color:#0f1b2d!important}
 
+
+/* ===== 2026-12 sadeleştirme: sakin renkler, dikkat kartı, gruplu menü ===== */
+.d-grid .d-tile{--ic:#edf3fb;--sh:transparent;background:#fff;border:1px solid #e3ebf5;box-shadow:0 1px 2px rgba(20,50,100,.04)}
+.d-grid .d-tile i{box-shadow:none}
+.d-grid .d-tile i svg{stroke:#1f4f96}
+.d-grid .d-tile.kirmizi{--ic:#fdecee}.d-grid .d-tile.kirmizi i svg{stroke:#d22c3c}
+.d-tile b{max-width:100%}
+.d-tile small{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
+.d-grid .d-tile small:not(.n){display:none}   /* sabit alt yazılar kalabalık yapıyordu; sadece sayı içeren canlı bilgi kalır */
+.d-grid .d-tile small.n{color:#1f6fe0;font-weight:700}
+.d-s{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);box-shadow:none}
+.d-s.sifir strong{opacity:.55}.d-s.sifir svg{stroke:rgba(255,255,255,.55)}
+.dk-kart .d-bas{margin-bottom:8px}.dk-kart>.d-bas h2::before{background:#e5384a}
+.dk-say{min-width:28px;height:28px;padding:0 8px;border-radius:999px;display:grid;place-items:center;background:#fdecee;color:#c2283a;font:800 14px var(--display)}
+.dk-l{display:grid;gap:8px}
+.dk-m{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:14px;text-decoration:none;color:#14243d;background:#f6f8fc;border:1px solid #e6edf6}
+.dk-m>i{flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:#fff3e3}
+.dk-m>i svg{width:19px;height:19px;stroke:#c76a0a;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.dk-m.bad>i{background:#fdecee}.dk-m.bad>i svg{stroke:#d22c3c}
+.dk-m>span{flex:1;min-width:0;display:grid;gap:1px}.dk-m b{font:700 14.5px/1.25 var(--display)}.dk-m small{font-size:12.5px;color:#5b6b82;line-height:1.3}
+.dk-ok-ik{flex:none;width:18px;height:18px;stroke:#9aabc2;fill:none;stroke-width:2.2}
+.dk-tamam{display:flex;align-items:center;gap:14px}
+.dk-tamam .dk-ok{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#e6f6ed}
+.dk-tamam .dk-ok svg{width:22px;height:22px;stroke:#17a46a;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dk-tamam b{display:block;font:800 17px var(--display);color:#10233f}.dk-tamam small{color:#5b6b82;font-size:13px}
 </style>
 <style id="masaStil">
 /* ===== Masaüstü yönetim ve operasyon merkezi (sadece ≥1100 px, yönetim/teknisyen hesapları). Telefon görünümü bu bloktan etkilenmez. ===== */
@@ -1438,6 +1463,33 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   body.yon-masa:not(.gunduz) .d-harita .d-bas,body.yon-masa:not(.gunduz) .m-akis .d-bas,body.yon-masa:not(.gunduz) section.d-kart:first-child .d-bas{position:static;margin:0 0 12px;padding:0;background:none}
   body.yon-masa:not(.gunduz) .d-bas h2{font-size:18px;line-height:1.25}
 }
+
+  /* ===== 2026-12 sadeleştirme (masaüstü) ===== */
+  .ym-grup{margin:14px 14px 4px;font:700 11px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:#7f93b2}
+  .ym-grup:empty{margin:8px 14px;border-top:1px solid var(--cam-k)}
+  .ym-ik,.ym-ik.mavi,.ym-ik.kirmizi,.ym-ik.turuncu,.ym-ik.mor,.ym-ik.camgobegi,.ym-ik.yesil,.ym-ik.lacivert,.ym-ik.altin,.ym-ik.pembe,.ym-ik.gri{--ic:rgba(140,175,230,.10)}
+  .ym-ik svg{stroke:#a9bfdd}
+  .ym-nav a[aria-current="page"] .ym-ik{--ic:#2f7cf0}.ym-nav a[aria-current="page"] .ym-ik svg{stroke:#fff}
+  body.yon-masa .d-s{background:rgba(255,255,255,.035);border:1px solid var(--cam-k);box-shadow:none}
+  body.yon-masa .d-s.sifir strong{color:#8fa3c0}
+  body.yon-masa .d-govde>.dk-kart{grid-column:1/-1;grid-row:1;order:-4;max-height:none !important;overflow:visible !important}
+  body.yon-masa .d-govde:has(>.dk-kart)>.d-harita{grid-row:2}
+  body.yon-masa .d-govde:has(>.dk-kart)>.m-akis{grid-row:2/4}
+  body.yon-masa .d-govde:has(>.dk-kart)>.d-canli{grid-row:3}
+  body.yon-masa .dk-l{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  body.yon-masa .dk-m{background:rgba(255,255,255,.04);border-color:var(--cam-k);color:#e8eef8}
+  body.yon-masa .dk-m small,body.yon-masa .dk-tamam small{color:#9db0cb}
+  body.yon-masa .dk-m>i{background:rgba(240,164,58,.14)}body.yon-masa .dk-m>i svg{stroke:#f0a43a}
+  body.yon-masa .dk-m.bad>i{background:rgba(255,107,102,.14)}body.yon-masa .dk-m.bad>i svg{stroke:#ff6b66}
+  body.yon-masa .dk-say{background:rgba(255,107,102,.16);color:#ff8a85}
+  body.yon-masa .d-kart.dk-tamam{display:flex;align-items:center;gap:14px;padding:14px 20px}body.yon-masa .dk-tamam b{color:#fff}
+  body.yon-masa .dk-tamam .dk-ok{background:rgba(54,196,122,.15)}body.yon-masa .dk-tamam .dk-ok svg{stroke:#36c47a}
+  body.yon-masa .mh-kapali{min-height:0}.mh-not{margin:0;color:#9db0cb;font-size:14px}
+  .ms-sakin{color:#9db0cb;font-weight:600;padding-left:6px}
+  body.yon-masa.gunduz .ym-ik{--ic:#eef3fa}body.yon-masa.gunduz .ym-ik svg{stroke:#4a6385}
+  body.yon-masa.gunduz .ym-nav a[aria-current="page"] .ym-ik{--ic:#1f6fe0}body.yon-masa.gunduz .ym-nav a[aria-current="page"] .ym-ik svg{stroke:#fff}
+  body.yon-masa.gunduz .dk-m{background:#f6f8fc;border-color:#e3ebf5;color:#13243b}body.yon-masa.gunduz .dk-m small,body.yon-masa.gunduz .mh-not{color:#5b6b82}
+  body.yon-masa.gunduz .dk-tamam b{color:#13243b}body.yon-masa.gunduz .ms-sakin{color:#5b6b82}
 </style>
 </head>
 <body>
@@ -4363,30 +4415,35 @@ function yanMenuCiz(){
     <nav class="ym-nav">
       ${L("#panel", "home", "Ana Sayfa", v==="panel" && dash && !S.masaBolum, "masaBolum\" data-v=\"")}
       ${L("kontrol.html", "radar", "Canlı Kontrol")}
+      <p class="ym-grup">Arıza & Bakım</p>
       ${tech ? L("#panel", "alert", "Arıza Listesi", v==="panel" && dash && S.masaBolum==="isler", "masaBolum\" data-v=\"isler", yeni ? `<em>${yeni}</em>` : "") : L("#personel", "alert", "Arıza Bildir", v==="personel")}
       ${tech ? L("#personel", "clip", "Personel Bildirimi", v==="personel", "", "", "turuncu") : ""}
       ${L("#tesis", "wrench", tesis || tech ? "Tesis & Bakım" : "Asansör Takip", v==="tesis")}
-      ${L("#devriye", "shield", "Devriye", v==="devriye")}
-      ${L("#gorev", "clip", "Görev Ver", v==="gorev", "", "", "camgobegi")}
-      ${L("puantaj.html", "cal", "Puantaj")}
-      ${L("#izinler", "izin", "İzinler", v==="izinler")}
-      ${L("#tutanak", "tutanak", "Olay Tutanağı", v==="tutanak", "", "", "kirmizi")}
-      ${L("#sayac", "sayac", "Sayaç Okuma", v==="sayac", "", "", "camgobegi")}
-      ${msjYetki() ? L("#mesaj", "mesaj", "Mesajlar", v==="mesaj", "", "", "yesil") : ""}
-      ${tech || tesis ? L("#calisma", "broom", "Temizlik", v==="calisma") : ""}
-      ${L("#ik", "users", "Personel İşleri", v==="ik")}
-      ${L("#tasinma", "building", "Taşınma & Tadilat", v==="tasinma")}
       ${L("#servis", "tutanak", "Servis Raporları", v==="servis", "", "", "camgobegi")}
       ${L("#demirbas", "kutu", "Demirbaş & Zimmet", v==="demirbas", "", "", "altin")}
-      ${L("bizkontrol.html", "chart", "Raporlar")}
+      <p class="ym-grup">Ekip</p>
+      ${L("#gorev", "clip", "Görev Ver", v==="gorev", "", "", "camgobegi")}
+      ${msjYetki() ? L("#mesaj", "mesaj", "Mesajlar", v==="mesaj", "", "", "yesil") : ""}
+      ${L("#ik", "users", "Personel İşleri", v==="ik")}
+      ${L("puantaj.html", "cal", "Puantaj")}
+      ${L("#izinler", "izin", "İzinler", v==="izinler")}
+      ${tech || tesis ? L("#calisma", "broom", "Temizlik", v==="calisma") : ""}
+      <p class="ym-grup">Güvenlik & Site</p>
+      ${L("#devriye", "shield", "Devriye", v==="devriye")}
+      ${L("#tutanak", "tutanak", "Olay Tutanağı", v==="tutanak", "", "", "kirmizi")}
+      ${L("#tasinma", "building", "Taşınma & Tadilat", v==="tasinma")}
+      ${L("#sayac", "sayac", "Sayaç Okuma", v==="sayac", "", "", "camgobegi")}
       ${hsiYetkili() ? L("#halisaha", "lamba", "Saha Işıkları", v==="halisaha") : ""}
-      ${tech ? L("#kasa", "wallet", "Kasa & Gider", v==="kasa", "", "", "altin") : ""}
-      ${tech ? L("giris.html", "shield", "Giriş Kontrol") : ""}
-      ${tech ? L("sakin.html", "home", "Sakin Uygulaması") : ""}
-      ${tech ? L("isletme.html", "store", "İşletme Paneli") : ""}
-      ${tech ? L("muhasebe.html", "wallet", "Muhasebe") : ""}
-      ${tech ? L("kamera.html", "kamera", "Kamera Merkezi") : ""}
-      ${tech ? L("index.html#aidat", "wallet", "Aidat Ödeme (test)") : ""}
+      ${L("bizkontrol.html", "chart", "Raporlar")}
+      ${tech ? `<p class="ym-grup">Teknik araçlar</p>
+      ${L("kamera.html", "kamera", "Kamera Merkezi")}
+      ${L("#kasa", "wallet", "Kasa & Gider", v==="kasa", "", "", "altin")}
+      ${L("muhasebe.html", "wallet", "Muhasebe")}
+      ${L("giris.html", "shield", "Giriş Kontrol")}
+      ${L("sakin.html", "home", "Sakin Uygulaması")}
+      ${L("isletme.html", "store", "İşletme Paneli")}
+      ${L("index.html#aidat", "wallet", "Aidat Ödeme (test)")}` : ""}
+      <p class="ym-grup"></p>
       ${L("#panel", "gear", "Ayarlar", v==="panel" && dash && S.masaBolum==="ayarlar", "masaBolum\" data-v=\"ayarlar")}
     </nav>
     <div class="ym-kul"><span class="d-av">${ic("kul")}</span><div><b>${esc(dashAd())}</b><small>${tech ? "Teknisyen" : tesis ? "Tesis yetkilisi" : "Yönetim · Amir"}</small></div></div>
@@ -4424,6 +4481,8 @@ function masaSeritCiz(){
   const parca = L.length ? L.map(e => `<span class="ms-o"><time>${saatYaz(e.t)}</time>${IK_[e.tur]} ${esc(e.b.replace(" – ", " · "))} · ${AD[e.tur]}</span>`).join(`<i class="ms-ay">•</i>`) : `<span class="ms-o">Son 3 günde olay yok</span>`;
   if (el.dataset.k === parca) return; el.dataset.k = parca;
   const ic_ = el.querySelector(".ms-ic");
+  if (!L.length){ ic_.innerHTML = `<div class="ms-p ms-sakin">✓ Son 3 günde yeni olay yok · sistem izliyor</div>`; ic_.style.animation = "none"; return; }
+  ic_.style.animation = "";
   ic_.innerHTML = `<div class="ms-p">${parca}<i class="ms-ay">•</i></div><div class="ms-p" aria-hidden="true">${parca}<i class="ms-ay">•</i></div>`;
   requestAnimationFrame(() => { const w = ic_.firstElementChild.scrollWidth; ic_.style.animationDuration = Math.max(25, Math.round(w / 70)) + "s"; });
 }
@@ -4459,7 +4518,7 @@ function masaSesAc(deneme){
   MSES.acik = true; masaSesDurum();
   if (deneme) masaSes({soz:"Sesli uyarı açık."});
 }
-function masaSesDurum(){ const b = document.getElementById("masaSesBtn"); if (b){ b.classList.toggle("acik", MSES.acik); b.innerHTML = MSES.acik ? `${ic("ses")}Sesli uyarı açık` : `${ic("ses")}Sesi açmak için tıklayın`; } }
+function masaSesDurum(){ const b = document.getElementById("masaSesBtn"); if (b){ b.classList.toggle("acik", MSES.acik); b.innerHTML = MSES.acik ? `${ic("ses")}Sesli uyarı açık` : `${ic("ses")}Ses kapalı`; } }
 ["pointerdown","keydown"].forEach(t => window.addEventListener(t, () => { if (!MSES.acik && masaAktif()) masaSesAc(false); }, {passive:true}));
 /* Telefonda (uygulama açıkken) sesli arıza uyarısı: teknisyen, müdür ve amir ekranı.
    Yeni arıza gelince ve arıza çözülünce zil + sesli okuma. Masaüstünde bu işi gömülü harita yapar. */
@@ -4830,7 +4889,7 @@ function vDash(isler, ayar){
   const coz = L.filter(a => a.status==="tamamlandi" && !arizaDegil(a) && a.completedAt && ymd(new Date(a.completedAt))===bugun).length;
   const ic_ = ikIceride().length;
   const son = dashSon(L);
-  const T = (href, k, renk, ad, alt) => `<a class="d-tile ${renk}" href="${href}"><i>${ic(k)}</i><b>${ad}</b>${alt ? `<small>${alt}</small>` : ""}</a>`;
+  const T = (href, k, renk, ad, alt) => `<a class="d-tile ${renk}" href="${href}"><i>${ic(k)}</i><b>${ad}</b>${alt ? `<small${/\d/.test(String(alt).replace(/<[^>]*>/g, "")) ? ` class="n"` : ""}>${alt}</small>` : ""}</a>`;
   const tiles = [
     T("#devriye", "shield", "mavi", "Devriye", "QR okut"),
     T("#personel", "alert", "kirmizi", "Arıza Bildir"),
@@ -4847,7 +4906,7 @@ function vDash(isler, ayar){
     store.isTech() && T("isletme.html", "store", "turuncu", "İşletme Paneli", "Market · kuaför"),
     T("#ik", "users", "mor", "Personel", "İzin · Puantaj"),
     T("#gorev", "clip", "camgobegi", "Görev Ver"),
-    T("#tutanak", "tutanak", "kirmizi", "Olay Tutanağı", "Yaz · yazdır · PDF"),
+    T("#tutanak", "tutanak", "lacivert", "Olay Tutanağı", "Yaz · yazdır · PDF"),
     T("#sayac", "sayac", "camgobegi", "Sayaç Okuma", "Dükkân · market"),
     T("#demirbas", "kutu", "altin", "Demirbaş & Zimmet", dbTileAlt()),
     msjYetki() && (msjBaslat(), T("#mesaj", "mesaj", "yesil", "Mesajlar", msjYeniSay() ? msjYeniSay() + " yeni sohbet" : "Ekip sohbeti")),
@@ -4858,15 +4917,15 @@ function vDash(isler, ayar){
   const h = new Date().getHours(), selam = h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar";
   return `<section class="d-hero"><div class="d-ic">
     ${dUst(yeni)}
-    <div class="d-kim"><span class="d-av">${ic("kul")}</span><div><b>${selam}, ${esc(dashAd())} 👋</b><small>Bizimevler 1 ${tech ? "Teknik Servis Paneli" : "Yönetim Paneli"}</small></div></div>
-    <h1 class="masa-only">${MASA.matches && S.masaBolum==="isler" ? "Arıza Listesi" : MASA.matches && S.masaBolum==="ayarlar" ? "Ayarlar" : "Teknik Servis"}</h1>
-    <p class="masa-only">${tech ? "Gelen arızaları gör, durumlarını güncelle, sahayı tek ekrandan yönet." : "Personel, devriye ve arıza durumunu tek ekrandan takip et."}</p>
+    <div class="d-kim"><span class="d-av">${ic("kul")}</span><div><b>${selam}, ${esc(dashAd())} 👋</b><small>Bizimevler 1 · ${tech ? "Teknik Servis" : tesis ? "Site Müdürlüğü" : "Yönetim"}</small></div></div>
+    <h1 class="masa-only">${MASA.matches && S.masaBolum==="isler" ? "Arıza Listesi" : MASA.matches && S.masaBolum==="ayarlar" ? "Ayarlar" : tech ? "Teknik Servis" : tesis ? "Site Müdürlüğü Paneli" : "Yönetim Paneli"}</h1>
+    <p class="masa-only">${tech ? "Gelen arızaları gör, durumlarını güncelle, sahayı tek ekrandan yönet." : "Arıza, ekip ve güvenlik durumunu tek ekrandan takip edin."}</p>
     ${MASA.matches ? "" : dBugun(tech, tesis)}${kesintiKart()}
     <div class="d-say">
-      <a class="d-s kirmizi" href="#panel" data-act="dFiltre" data-v="yeni">${ic("alert")}<strong>${yeni}</strong><span>Açık arıza</span><em class="masa-only">Detay ${ic("sag")}</em></a>
-      <a class="d-s turuncu" href="#panel" data-act="dFiltre" data-v="isleniyor">${ic("wrench")}<strong>${isl}</strong><span>İşlemde</span><em class="masa-only">Detay ${ic("sag")}</em></a>
-      <a class="d-s yesil" href="#panel" data-act="dFiltre" data-v="tamam">${ic("check")}<strong>${coz}</strong><span>Bugün çözülen</span><em class="masa-only">Detay ${ic("sag")}</em></a>
-      <a class="d-s mavi" href="#ik">${ic("users")}<strong>${ic_}</strong><span>Şu an işte</span><em class="masa-only">Detay ${ic("sag")}</em></a>
+      <a class="d-s kirmizi${yeni ? "" : " sifir"}" href="#panel" data-act="dFiltre" data-v="yeni">${ic("alert")}<strong>${yeni}</strong><span>Açık arıza</span></a>
+      <a class="d-s turuncu${isl ? "" : " sifir"}" href="#panel" data-act="dFiltre" data-v="isleniyor">${ic("wrench")}<strong>${isl}</strong><span>İşlemde</span></a>
+      <a class="d-s yesil" href="#panel" data-act="dFiltre" data-v="tamam">${ic("check")}<strong>${coz}</strong><span>Bugün çözülen</span></a>
+      <a class="d-s mavi" href="#ik">${ic("users")}<strong>${ic_}</strong><span>Şu an işte</span></a>
     </div>
   </div></section>
   <div class="d-ic d-govde">`+vDashGovde(tech, tiles, son, isler, ayar, yeni);
@@ -4902,8 +4961,31 @@ function dUst(zil, zilAct){
     </div>
     ${havaHTML()}`;
 }
+/* 🎯 Dikkat kartı: ana sayfanın en üstünde "şu an ne bekliyor?" — yoksa tek satır "her şey yolunda" */
+function dikkatKart(tech, tesis){
+  const L = (tech ? S.all : IK.pers) || [], simdi = Date.now(), gun = 864e5, M = [];
+  const acik = L.filter(a => a.status === "bekliyor" && !arizaDegil(a));
+  const eski = acik.filter(a => simdi - (a.createdAt || simdi) > 2*gun);
+  if (eski.length) M.push({s:"bad", ik:"alert", t:`${eski.length} arıza 2 günden uzun süredir bekliyor`, a:`En eskisi ${Math.floor((simdi - Math.min(...eski.map(a => a.createdAt || simdi)))/gun)} gün önce bildirildi`, href:"#panel", act:"dFiltre", v:"yeni"});
+  else if (acik.length) M.push({s:"warn", ik:"alert", t:`${acik.length} yeni arıza bekliyor`, a:"Henüz kimse ilgilenmedi", href:"#panel", act:"dFiltre", v:"yeni"});
+  const uzun = L.filter(a => a.status === "onaylandi" && !arizaDegil(a) && simdi - (a.guncelTs || a.createdAt || simdi) > 5*gun);
+  if (uzun.length) M.push({s:"warn", ik:"wrench", t:`${uzun.length} iş 5 günden uzun süredir "işlemde"`, a:"Malzeme ya da firma mı bekleniyor? Notu güncelleyin", href:"#panel", act:"dFiltre", v:"isleniyor"});
+  const mlz = L.filter(a => a.cat === "p_malzeme" && a.status === "bekliyor");
+  if (mlz.length) M.push({s:"warn", ik:"clip", t:`${mlz.length} malzeme talebi onay bekliyor`, a:"Personel ihtiyaç bildirdi", href:"#panel", act:"dFiltre", v:"acik"});
+  if (tech || tesis) try { takvimHesap().filter(x => x.sonraki).forEach(x => { const k = Math.ceil((x.sonraki - simdi)/gun);
+    if (k < 0) M.push({s:"bad", ik:"wrench", t:`${x.ad}: ${-k} gün gecikti`, a:"Periyodik bakım zamanı geçti", href:"#tesis", act:"tSekmeGit", v:"takvim"});
+    else if (k <= 7) M.push({s:"warn", ik:"wrench", t:`${x.ad}: ${k === 0 ? "bugün" : k + " gün kaldı"}`, a:"Yaklaşan periyodik bakım", href:"#tesis", act:"tSekmeGit", v:"takvim"}); }); } catch(e){}
+  try { const kp = tasKapiBildirim(2).filter(tasKapiAcik).length; if (kp) M.push({s:"warn", ik:"building", t:`${kp} taşınma için kapı açılacak`, a:"Önümüzdeki 2 gün", href:"#tasinma"}); } catch(e){}
+  M.sort((a, b) => (a.s === "bad" ? 0 : 1) - (b.s === "bad" ? 0 : 1));
+  if (!M.length) return `<section class="d-kart dk-kart dk-tamam"><div class="dk-ok">${ic("check")}</div><div><b>Her şey yolunda</b><small>Bekleyen ya da geciken iş yok · ${saatYaz(simdi)}</small></div></section>`;
+  return `<section class="d-kart dk-kart"><div class="d-bas"><h2>Dikkat bekleyenler</h2><span class="dk-say">${M.length}</span></div>
+    <div class="dk-l">${M.slice(0, 6).map(m => `<a class="dk-m ${m.s}" href="${m.href}"${m.act ? ` data-act="${m.act}" data-v="${m.v}"` : ""}><i>${ic(m.ik)}</i><span><b>${esc(m.t)}</b><small>${esc(m.a)}</small></span>${ic("sag", "dk-ok-ik")}</a>`).join("")}</div></section>`;
+}
+/* Masaüstü harita: teknisyende açık, yönetim/amirde kapalı başlar (tercih hatırlanır) */
+function masaHaritaAcik(){ let v = null; try { v = localStorage.getItem("bz1-masa-harita"); } catch(e){} return v ? v === "1" : store.isTech(); }
 function vDashGovde(tech, tiles, son, isler, ayar, yeni){
   return `
+    ${dikkatKart(tech, store.isTesis && store.isTesis())}
     <section class="d-kart islem-kart">
       <div class="d-bas"><h2>İşlem Menüsü</h2>${tech ? `<a class="d-link" href="#panel" data-act="dFiltre" data-v="acik">Arıza listesi ${ic("sag")}</a>` : ""}</div>
       <div class="d-grid">${(MASA.matches || S.menuTum || tiles.length <= 9 ? tiles : tiles.slice(0, 9)).join("")}</div>
@@ -4916,13 +4998,14 @@ function vDashGovde(tech, tiles, son, isler, ayar, yeni){
     ${tekrarKart(tech)}
     ${asWaKart()}
     ${masaAkisKart()}
-    ${MASA.matches ? `<section class="d-kart d-harita m-canli"><div class="d-bas"><h2><i class="d-nokta"></i>Canlı Site Haritası</h2><span style="display:flex;gap:8px"><button type="button" class="d-link m-ses${MSES.acik ? " acik" : ""}" id="masaSesBtn" data-act="masaSes">${ic("ses")}${MSES.acik ? "Sesli uyarı açık" : "Sesi açmak için tıklayın"}</button><a class="d-link" href="kontrol.html">Tam ekran ${ic("sag")}</a></span></div><div id="masaHaritaYer" style="height:${MH.h}px"></div></section>` : `<a class="d-kart d-harita" href="#kontrol">
+    ${MASA.matches ? (masaHaritaAcik() ? `<section class="d-kart d-harita m-canli"><div class="d-bas"><h2><i class="d-nokta"></i>Canlı Site Haritası</h2><span style="display:flex;gap:8px"><button type="button" class="d-link m-ses${MSES.acik ? " acik" : ""}" id="masaSesBtn" data-act="masaSes">${ic("ses")}${MSES.acik ? "Sesli uyarı açık" : "Ses kapalı"}</button><button type="button" class="d-link" data-act="masaHarita" data-v="0">Gizle</button><a class="d-link" href="kontrol.html">Tam ekran ${ic("sag")}</a></span></div><div id="masaHaritaYer" style="height:${MH.h}px"></div></section>`
+      : `<section class="d-kart d-harita m-canli mh-kapali"><div class="d-bas"><h2><i class="d-nokta"></i>Canlı Site Haritası</h2><span style="display:flex;gap:8px"><button type="button" class="d-link" data-act="masaHarita" data-v="1">${ic("pin")}Haritayı göster</button><a class="d-link" href="kontrol.html">Kontrol Merkezi ${ic("sag")}</a></span></div><p class="mh-not">Harita gizli. Arıza, devriye ve kamera durumunu canlı görmek için açın ya da Kontrol Merkezi'ne geçin.</p></section>`) : `<a class="d-kart d-harita" href="#kontrol">
       <div class="d-bas"><h2><i class="d-nokta"></i><span class="masa-gizle">Canlı Site Haritası</span><span class="masa-only">Site Genel Görünüm</span></h2><span class="d-link">Canlı kontrolü aç ${ic("sag")}</span></div>
       <div class="d-foto" style="background-image:url(harita-hd.jpg)"><span>${ic("pin")}Bizimevler 1</span></div>
     </a>`}
     <a class="d-canli" href="#kontrol"><b>CANLI</b><span class="d-ayr"></span>${son ? `${ic("alert","d-ui")}<span class="d-m">${esc(son.m)}</span><time>${son.t}</time>` : `<span class="d-m" style="opacity:.75">Son 24 saatte yeni arıza bildirimi yok</span>`}<i class="d-ses">${ic("ses")}</i></a>
     ${isler ? `<section id="isler" class="d-bolum">${isler.includes('class="am"') ? "" : `<div class="d-bas"><h2>Arıza işleri</h2></div>`}${isler}</section>` : ""}
-    ${MASA.matches ? ayarBolum(ayar) : ""}
+    ${MASA.matches && (tech || S.masaBolum === "ayarlar") ? ayarBolum(ayar) : ""}
   </div>
   ${dAltNav(yeni, "ana")}`;
 }
@@ -4953,7 +5036,7 @@ function vIK(){
   const izinli = ((YI.v && YI.v.liste) || []).filter(z => z.bas <= bugunS && z.bit >= bugunS);
   const gel = (YI.gel || []).filter(a => a.createdAt > Date.now() - 20*36e5 && a.status !== "iptal");
   const grupAd = g => g==="guvenlik" ? "Güvenlik" : g==="bahce" ? "Bahçe" : "Temizlik";
-  const T = (href, k, renk, ad, alt) => `<a class="d-tile ${renk}" href="${href}"><i>${ic(k)}</i><b>${ad}</b>${alt ? `<small>${alt}</small>` : ""}</a>`;
+  const T = (href, k, renk, ad, alt) => `<a class="d-tile ${renk}" href="${href}"><i>${ic(k)}</i><b>${ad}</b>${alt ? `<small${/\d/.test(String(alt).replace(/<[^>]*>/g, "")) ? ` class="n"` : ""}>${alt}</small>` : ""}</a>`;
   return `<div class="d-bas geri-eski" style="margin:4px 0 12px"><a class="d-link" href="#panel">‹ Ana sayfa</a></div>
   <section class="d-kart"><div class="d-bas"><h2>Personel işleri</h2></div>
     <div class="d-grid">
@@ -8035,6 +8118,7 @@ document.addEventListener("click", async e => {
       if (ac){ masaSesAc(false); masaSes({soz: pDashKim() ? "Sesli uyarı açık. Uygulama açıkken size gelen görevler, talimatlar ve bildirdiğiniz arızaların durumu okunacak." : "Sesli arıza uyarısı açık. Uygulama açıkken yeni ve çözülen arızalar okunacak."}); toast("🔊 Sesli uyarı açık · uygulama açık ve ekran yanıkken çalışır"); }
       else { try { speechSynthesis.cancel(); } catch(err){} toast("🔇 Sesli uyarı kapalı"); }
       render(); return; }
+    else if (act==="masaHarita"){ e.preventDefault(); try { localStorage.setItem("bz1-masa-harita", b.dataset.v === "1" ? "1" : "0"); } catch(err){} render(); setTimeout(masaHaritaYerlestir, 50); return; }
     else if (act==="masaTema"){ e.preventDefault(); try { localStorage.setItem("bz1-masa-tema", masaGunduz() ? "gece" : "gunduz"); } catch(err){} render(); masaTemaUygula(); return; }
     else if (act==="masaSes"){ e.preventDefault(); masaSesAc(true); return; }
     else if (act==="icGit"){ e.preventDefault(); S.kaydirHedef = v; if (S.view !== "panel" || S.panelEski){ S.panelEski = false; location.hash = "#panel"; if (S.view === "panel") render(); } else kaydirHedefe(); return; }
