@@ -1495,12 +1495,12 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   body.yon-masa .dk-say{background:rgba(255,107,102,.16);color:#ff8a85}
   body.yon-masa .d-kart.dk-tamam{display:flex;align-items:center;gap:14px;padding:14px 20px}body.yon-masa .dk-tamam b{color:#fff}
   body.yon-masa .dk-tamam .dk-ok{background:rgba(54,196,122,.15)}body.yon-masa .dk-tamam .dk-ok svg{stroke:#36c47a}
-  body.yon-masa .mh-kapali{min-height:0}.mh-not{margin:0;color:#9db0cb;font-size:14px}
+  body.yon-masa .d-govde>.mh-kapali{min-height:0;align-self:start}.mh-not{margin:0;color:#9db0cb;font-size:14px}
 
-  body.yon-masa .d-govde>.oz-kart{grid-column:1/-1;grid-row:2;order:-3;max-height:none !important;overflow:visible !important}
-  body.yon-masa .d-govde:has(>.oz-kart)>.d-harita{grid-row:3}
-  body.yon-masa .d-govde:has(>.oz-kart)>.m-akis{grid-row:3/5}
-  body.yon-masa .d-govde:has(>.oz-kart)>.d-canli{grid-row:4}
+  body.yon-masa .d-govde>.oz-kart{grid-column:1/-1;grid-row:1;order:-4;max-height:none !important;overflow:visible !important}
+  body.yon-masa .d-govde:has(>.oz-kart)>.d-harita{grid-row:2}
+  body.yon-masa .d-govde:has(>.oz-kart)>.m-akis{grid-row:2/4}
+  body.yon-masa .d-govde:has(>.oz-kart)>.d-canli{grid-row:3}
   body.yon-masa .oz-kart{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.4fr);column-gap:28px}
   body.yon-masa .oz-kart>.d-bas{grid-column:1/-1}
   body.yon-masa .oz-alt{margin:0;padding:0 0 0 28px;border-top:0;border-left:1px solid var(--cam-k);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:36px;align-items:start}
@@ -5040,7 +5040,6 @@ function ozetKart(tech){
 function masaHaritaAcik(){ let v = null; try { v = localStorage.getItem("bz1-masa-harita"); } catch(e){} return v ? v === "1" : store.isTech(); }
 function vDashGovde(tech, tiles, son, isler, ayar, yeni){
   return `
-    ${dikkatKart(tech, store.isTesis && store.isTesis())}
     ${ozetKart(tech)}
     <section class="d-kart islem-kart">
       <div class="d-bas"><h2>İşlem Menüsü</h2>${tech ? `<a class="d-link" href="#panel" data-act="dFiltre" data-v="acik">Arıza listesi ${ic("sag")}</a>` : ""}</div>
