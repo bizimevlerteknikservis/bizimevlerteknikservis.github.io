@@ -127,7 +127,7 @@ table.t .sag{text-align:right}
 const SUNUCU = "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev";
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const ST = { veri:null, ts:0, hata:"", sekme:"canli", q:"", filtre:"ALL", grup:"ALL", ayIdx:0, gecmisTs:0 };
+const ST = { sec:null, veri:null, ts:0, hata:"", sekme:"canli", q:"", filtre:"ALL", grup:"ALL", ayIdx:0, gecmisTs:0 };
 let API = null;   // {oku(gecmis), test(c), testOku(no), ariza(kayitlar), rehber(liste)}
 function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 
@@ -163,7 +163,8 @@ function analiz(){
       else if (p === "1") d = "ok"; else if (p === "0") d = "kablo";
       else d = !taze && c.st ? (c.st === "offline" ? "kablo" : "ok") : "bil";
     }
-    return {...c, i, d, p, gk, nv, kanal, blok: nvrMi(c) ? "" : blokBul(c.ad)};
+    const iptal = !nvrMi(c) && !!(((ST.veri || {}).iptal || {})[gk + "|" + kanalNo(c.ch)]);
+    return {...c, i, d, p, gk, nv, kanal, iptal, blok: nvrMi(c) ? "" : blokBul(c.ad)};
   });
 }
 // 30 günlük geçmiş: yalnız bu rehber sürümüyle tutulmuş günler
@@ -176,7 +177,7 @@ const sureYaz = dk => dk < 60 ? dk + " dk" : dk < 1440 ? (dk / 60).toFixed(1).re
 
 /* ---------- çizim ---------- */
 function ciz(){
-  const A = analiz(), v = ST.veri || {}, n = v.nabiz;
+  const T0 = analiz(), A = T0.filter(x => !x.iptal), v = ST.veri || {}, n = v.nabiz; ST.iptalSay = T0.length - A.length;
   const dk = n && n.ts ? Math.round(((v.simdi || Date.now()) - n.ts) / 6e4) : null;
   $("#durum").innerHTML = !v.durum && !rehber() ? (ST.hata ? "⚠️ " + esc(ST.hata) : "Yükleniyor…")
     : `${kopruTaze() ? "● Canlı" : "⚠️ Köprü sessiz"} · son kontrol ${dk == null ? "—" : dk <= 0 ? "az önce" : dk + " dk önce"}${n && n.surum ? " · köprü " + esc(n.surum) : ""}${pingDizi() ? "" : rehber() && kopruTaze() ? " · ping yok (köprüyü güncelleyin)" : ""}`;
@@ -191,7 +192,7 @@ function ciz(){
   $("#tabs").innerHTML = T.map(([k, t]) => `<button class="tab ${ST.sekme === k ? "on" : ""}" data-sekme="${k}">${t}</button>`).join("");
   const ic = $("#icerik");
   if (!rehber()){ ic.innerHTML = ST.sekme === "rehber" ? rehberHtml() : `<div class="card bos">IP rehberi henüz yüklenmedi.<br><br><button class="btn" data-sekme="rehber">📥 Rehberi yükle</button></div>`; bagla(); return; }
-  ic.innerHTML = ST.sekme === "canli" ? canliHtml(A) : ST.sekme === "sorunlu" ? sorunluHtml(A) : ST.sekme === "rapor" ? raporHtml(A) : rehberHtml();
+  ic.innerHTML = ST.sekme === "canli" ? canliHtml(ST.filtre === "iptal" ? T0.filter(x => x.iptal) : A) : ST.sekme === "sorunlu" ? sorunluHtml(A) : ST.sekme === "rapor" ? raporHtml(A) : rehberHtml();
   bagla();
 }
 // Kök sebep: aynı blokta birden çok kamera aynı anda ağdan düştüyse tek uyarı
@@ -206,25 +207,30 @@ function teshis(A){
   if (ST.veri && ST.veri.nabiz && !kopruTaze()) U.unshift(`<div class="uyari warn"><span style="font-size:22px">💤</span><div><b>Kamera köprüsü 15 dakikadır haber vermiyor</b><small>Güvenlik odası bilgisayarı kapalı ya da uykuda olabilir. Aşağıdaki bilgiler eski.</small></div></div>`);
   return U.join("");
 }
-function kamSatir(x){ const N = NEDEN[x.d];
-  return `<div class="kam" data-kam="${x.i}"><i class="nok ${N[2]}"></i><div class="ic"><div class="ad">${nvrMi(x) ? "🗄️ " : ""}${esc(x.ad)}</div>
-    <div class="alt">${esc(x.ch)} · ${esc(grupKisa(x.g))}${x.d !== "ok" ? `<span class="rozet ${N[1]}">${N[0]}</span>` : ""}</div><div class="ip">${esc(x.ip)}${x.port && x.port !== "8000" ? `<span class="mut" style="font-size:11.5px"> · port ${esc(x.port)}</span>` : ""}</div></div>
+function kamSatir(x){ const N = NEDEN[x.d], secili = ST.sec && ST.sec.has(x.i);
+  return `<div class="kam" data-kam="${x.i}" style="${secili ? "outline:2px solid var(--accent);background:var(--accbg)" : ""}${x.iptal ? ";opacity:.7" : ""}">${ST.sec ? `<span style="font-size:20px">${secili ? "☑️" : "⬜"}</span>` : ""}<i class="nok ${N[2]}"></i><div class="ic"><div class="ad">${nvrMi(x) ? "🗄️ " : ""}${esc(x.ad)}</div>
+    <div class="alt">${esc(x.ch)} · ${esc(grupKisa(x.g))}${x.iptal ? `<span class="rozet r-bil">🚫 iptal</span>` : x.d !== "ok" ? `<span class="rozet ${N[1]}">${N[0]}</span>` : ""}</div><div class="ip">${esc(x.ip)}${x.port && x.port !== "8000" ? `<span class="mut" style="font-size:11.5px"> · port ${esc(x.port)}</span>` : ""}</div></div>
     <button class="btn gh sm" data-kopya="${esc(x.ip)}">Kopyala</button></div>`; }
 function suz(A){ const q = ST.q.trim().toLocaleLowerCase("tr-TR");
-  return A.filter(x => (ST.filtre === "ALL" ? true : ST.filtre === "sorun" ? x.d !== "ok" : x.d === ST.filtre)
+  return A.filter(x => (ST.filtre === "ALL" || ST.filtre === "iptal" ? true : ST.filtre === "sorun" ? x.d !== "ok" : x.d === ST.filtre)
     && (ST.grup === "ALL" || (ST.grup === "NVR" ? nvrMi(x) : x.g === ST.grup && !nvrMi(x)))
     && (!q || [x.ad, x.ip, x.ch, x.g, x.blok].some(s => String(s || "").toLocaleLowerCase("tr-TR").includes(q)))); }
 function canliHtml(A){
   const gr = [...new Set(A.filter(x => !nvrMi(x)).map(x => x.g))], sorun = A.filter(x => x.d !== "ok").length;
   const ch = (k, t, cls = "") => `<button class="chip ${cls} ${ST.grup === k ? "on" : ""}" data-grup="${esc(k)}">${esc(t)}</button>`;
   const L = suz(A).sort((a, b) => (a.d === "ok") - (b.d === "ok") || a.i - b.i);
-  return `<div class="card"><input class="ara" id="ara" value="${esc(ST.q)}" placeholder="Kamera no, blok, isim ya da IP ara (D3, 250, PTS, 7.13)…" autocomplete="off">
+  if (ST.filtre === "iptal" && !A.length) ST.filtre = "ALL";
+  return `<div class="card">${ST.filtre === "iptal" ? `<p class="mut" style="margin:0 0 8px;font-size:13px">🚫 Bunlar iptal edildi: sayılara, arızaya ve haritaya girmez. Geri almak için kameraya dokunun.</p>` : ""}<input class="ara" id="ara" value="${esc(ST.q)}" placeholder="Kamera no, blok, isim ya da IP ara (D3, 250, PTS, 7.13)…" autocomplete="off">
     <div class="chips">${ch("ALL", "Tüm gruplar")}${A.some(nvrMi) ? ch("NVR", "🗄️ Kayıt cihazları") : ""}${gr.map(g => ch(g, grupKisa(g))).join("")}
-    <button class="chip kirmizi ${ST.filtre === "sorun" ? "on" : ""}" data-kpi="sorun">Sorunlu · ${sorun}</button></div>
+    <button class="chip kirmizi ${ST.filtre === "sorun" ? "on" : ""}" data-kpi="sorun">Sorunlu · ${ST.filtre === "iptal" ? "—" : sorun}</button>
+    ${ST.iptalSay ? `<button class="chip ${ST.filtre === "iptal" ? "on" : ""}" data-kpi="iptal">🚫 İptal edilenler · ${ST.iptalSay}</button>` : ""}
+    <button class="chip ${ST.sec ? "on" : ""}" data-secmod>☑️ ${ST.sec ? "Seçimi bitir" : "Çoklu seç"}</button></div>
+    ${ST.sec ? `<div class="uyari acc" style="margin:8px 0 0;align-items:center"><div style="flex:1"><b>${ST.sec.size} kamera seçildi</b><small>Kameralara dokunarak seçin.</small></div>
+      ${ST.filtre === "iptal" ? `<button class="btn sm" data-topluiptal="geri" ${ST.sec.size ? "" : "disabled"}>↩️ Listeye geri al</button>` : `<button class="btn sm" data-topluiptal="iptal" style="background:var(--bad)" ${ST.sec.size ? "" : "disabled"}>🚫 İptal edildi, listeden çıkar</button>`}</div>` : ""}
     <div class="liste" id="liste">${L.slice(0, 400).map(kamSatir).join("") || `<div class="bos">Eşleşen kamera yok.</div>`}</div></div>`; }
 function sorunluHtml(A){
   const gn = gecmisGunler(); if (!gn.length) return `<div class="card bos">Geçmiş henüz birikmedi. Köprü 2.0 kurulduktan sonra her gün dolmaya başlar; ilk sonuçlar yarın görünür.</div>`;
-  const S = A.filter(x => !nvrMi(x)).map(x => ({x, ...istatistik(x.i, gn)})).filter(s => s.oran != null);
+  const S = A.filter(x => !nvrMi(x) && !x.iptal).map(x => ({x, ...istatistik(x.i, gn)})).filter(s => s.oran != null);
   const kotu = S.filter(s => s.dk > 0).sort((a, b) => b.dk - a.dk).slice(0, 10), oyn = S.filter(s => s.f >= 3).sort((a, b) => b.f - a.f).slice(0, 10);
   const satir = (s, ek) => `<div class="kam" data-kam="${s.x.i}"><i class="nok ${NEDEN[s.x.d][2]}"></i><div class="ic"><div class="ad">${esc(s.x.ad)}</div>
     <div class="bar" style="margin:6px 0 3px"><i style="width:${Math.max(2, (s.oran || 0) * 100)}%;background:${s.oran > .98 ? "var(--ok)" : s.oran > .9 ? "var(--warn)" : "var(--bad)"}"></i></div>
@@ -237,7 +243,7 @@ function sorunluHtml(A){
 function raporHtml(A){
   const tum = gecmisGunler(); if (!tum.length) return `<div class="card bos">Rapor için geçmiş henüz yok. Köprü 2.0 kurulduktan sonra günler birikir.</div>`;
   const aylar = [...new Set(tum.map(g => g.t.slice(0, 7)))].reverse(); if (ST.ayIdx >= aylar.length) ST.ayIdx = 0;
-  const ay = aylar[ST.ayIdx], gn = tum.filter(g => g.t.startsWith(ay)), kam = A.filter(x => !nvrMi(x));
+  const ay = aylar[ST.ayIdx], gn = tum.filter(g => g.t.startsWith(ay)), kam = A.filter(x => !nvrMi(x) && !x.iptal);
   const S = kam.map(x => ({x, ...istatistik(x.i, gn)})).filter(s => s.oran != null);
   let n = 0, d = 0; S.forEach(s => { const st = istatistik(s.x.i, gn); n += gn.reduce((t, g) => t + g.n, 0); d += st.dk / 5; });
   const genel = n ? 1 - d / n : null, hic = S.filter(s => s.dk === 0).length;
@@ -285,7 +291,9 @@ function detay(i){
     <div id="testSonuc"></div>
     <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button class="btn" data-test="${i}" style="flex:1">🔍 Şimdi test et</button>
-      ${!nvrMi(x) && x.d !== "ok" ? `<button class="btn gh" data-ariza="${i}" style="flex:1">🔧 Arıza aç</button>` : ""}</div>
+      ${!nvrMi(x) && x.d !== "ok" && !x.iptal ? `<button class="btn gh" data-ariza="${i}" style="flex:1">🔧 Arıza aç</button>` : ""}</div>
+    ${nvrMi(x) ? "" : x.iptal ? `<div class="uyari acc" style="margin-top:12px"><div style="flex:1"><b>🚫 Bu kamera iptal edildi</b><small>${esc((((ST.veri || {}).iptal || {})[x.gk + "|" + kanalNo(x.ch)] || {}).kim || "")} · sayılara ve arızaya girmiyor</small></div><button class="btn sm" data-iptal="${i}" data-kaldir="1">↩️ Geri al</button></div>`
+      : `<button class="btn gh" data-iptal="${i}" style="width:100%;margin-top:8px;color:var(--muted);font-size:13.5px">🚫 Bu kamera iptal edildi / söküldü · listeden çıkar</button>`}
   </div></div>`;
   try { history.replaceState(null, "", "#kam=" + encodeURIComponent(x.ip)); } catch(_){}
 }
@@ -319,6 +327,12 @@ async function arizaAc(i, btn){
   try { await API.ariza([{desc: `📹 Kamera çalışmıyor: ${x.ad.replace(/^\d+-\s*/, "")} · ${x.nv.ad.replace(/_/g, " ")} kayıt cihazı, kanal ${no} · ${neden} · IP ${x.ip} ${iz}`.slice(0, 480), block: x.blok}]); toast("🔧 Arıza kaydı açıldı"); btn.textContent = "✓ Açıldı"; }
   catch(e){ toast("Açılamadı: " + (e.message || e)); btn.disabled = false; }
 }
+async function iptalEt(L, kaldir){
+  if (!L.length) return;
+  if (!confirm(kaldir ? `${L.length} kamera listeye geri alınsın mı?` : `${L.length} kamera iptal edildi olarak işaretlensin mi?\n\nSayılara, arızaya ve haritaya girmez; istediğiniz zaman geri alabilirsiniz.\n\n${L.slice(0, 8).map(x => "• " + x.ad).join("\n")}${L.length > 8 ? "\n…" : ""}`)) return;
+  try { const j = await API.iptal(L.map(x => ({anahtarK: x.gk + "|" + kanalNo(x.ch), ad: x.ad, ip: x.ip, kaldir: !!kaldir})));
+    ST.veri.iptal = j.iptal || {}; ST.sec = null; $("#sheet").innerHTML = ""; toast(kaldir ? `↩️ ${L.length} kamera geri alındı` : `🚫 ${L.length} kamera listeden çıkarıldı`); ciz(); setTimeout(() => yukle(false), 1500); }
+  catch(e){ toast("Olmadı: " + (e.message || e) + (/bilinmeyen|tur/i.test(String(e.message)) ? " · postacı 6.5.1'i yükleyin" : "")); } }
 function kopyala(ip, b){ const bit = () => { if (!b) return; const t = b.textContent; b.textContent = "Kopyalandı ✓"; setTimeout(() => b.textContent = t, 1300); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ip).then(bit, () => { eskiKopya(ip); bit(); }); else { eskiKopya(ip); bit(); } }
 function eskiKopya(ip){ const ta = document.createElement("textarea"); ta.value = ip; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch(_){} ta.remove(); }
@@ -347,7 +361,12 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-test]"); if (t){ testEt(+t.dataset.test, t); return; }
   const z = e.target.closest("[data-ariza]"); if (z){ arizaAc(+z.dataset.ariza, z); return; }
   if (e.target.dataset && e.target.dataset.kapat){ $("#sheet").innerHTML = ""; try { history.replaceState(null, "", location.pathname); } catch(_){} return; }
-  const r = e.target.closest("[data-kam]"); if (r) detay(+r.dataset.kam);
+  const ip = e.target.closest("[data-iptal]"); if (ip){ const x = analiz().find(y => y.i === +ip.dataset.iptal); if (x) iptalEt([x], !!ip.dataset.kaldir); return; }
+  if (e.target.closest("[data-secmod]")){ ST.sec = ST.sec ? null : new Set(); ciz(); return; }
+  const ti = e.target.closest("[data-topluiptal]"); if (ti){ const A = analiz(); iptalEt(A.filter(x => ST.sec.has(x.i)), ti.dataset.topluiptal === "geri"); return; }
+  const r = e.target.closest("[data-kam]");
+  if (r && ST.sec && r.closest("#liste")){ const i = +r.dataset.kam; const x = analiz().find(y => y.i === i); if (x && !nvrMi(x)){ ST.sec.has(i) ? ST.sec.delete(i) : ST.sec.add(i); ciz(); } return; }
+  if (r) detay(+r.dataset.kam);
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#sheet").innerHTML = ""; });
 function hashAc(){ const m = location.hash.match(/kam=([^&]+)/); if (!m) return; const ip = decodeURIComponent(m[1]), x = analiz().find(y => y.ip === ip); if (x) detay(x.i); }
@@ -374,7 +393,7 @@ async function canli(){
     const r = await fetch(SUNUCU, {method:"POST", body: JSON.stringify({idToken, kod:"", ad:"Teknisyen", ...govde})});
     const j = await r.json().catch(() => ({})); if (!r.ok || j.hata) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
   API = { oku: g => istek({tur:"kameraOku", aktif:true, ...(g ? {gecmis:62} : {})}), test: c => istek({tur:"kameraTest", ...c}), testOku: no => istek({tur:"kameraTest", anahtarNo: no}),
-    ariza: L => istek({tur:"kameraAriza", kayitlar: L}), rehber: L => istek({tur:"kameraRehber", liste: L}) };
+    ariza: L => istek({tur:"kameraAriza", kayitlar: L}), rehber: L => istek({tur:"kameraRehber", liste: L}), iptal: L => istek({tur:"kameraIptal", liste: L}) };
   $("#girisForm").onsubmit = async e => { e.preventDefault(); $("#gHata").textContent = "";
     try { await au.signInWithEmailAndPassword(auth, $("#gEmail").value.trim(), $("#gSifre").value); } catch(_){ $("#gHata").textContent = "E-posta veya şifre hatalı."; } };
   au.onAuthStateChanged(auth, u => {
@@ -396,7 +415,7 @@ function demo(){
     gecmis[t] = {pv: ts, n: d ? 288 : 100, d: liste.map((c, i) => (i * 7 + d) % 23 === 0 ? 40 : i % 17 === 0 ? 6 : 0).join(","), f: liste.map((c, i) => i % 17 === 0 ? 3 : 0).join(",")}; }
   ST.veri = {durum:{nvr}, nabiz:{ts: Date.now() - 2*6e4, surum:"2.0.0"}, simdi: Date.now(), rehber:{ts, ad:"Demo", liste}, ping:{ts: Date.now() - 2*6e4, pv: ts, s: p}, gecmis};
   API = { oku: async () => ST.veri, test: async () => ({anahtarNo:"x"}), testOku: async () => ({test:{durum:"bitti", ping:4, ms:3, port:1, nvr:1, bitti:Date.now()}}),
-    ariza: async () => ({ok:true}), rehber: async L => { ST.veri.rehber = {ts: Date.now(), ad:"Demo", liste: L}; return {sayi: L.length}; } };
+    ariza: async () => ({ok:true}), iptal: async L => { const ip = {...(ST.veri.iptal || {})}; L.forEach(x => { if (x.kaldir) delete ip[x.anahtarK]; else ip[x.anahtarK] = {ad:x.ad, kim:"Demo", ts:Date.now()}; }); return {iptal: ip}; }, rehber: async L => { ST.veri.rehber = {ts: Date.now(), ad:"Demo", liste: L}; return {sayi: L.length}; } };
   $("#app").hidden = false; ciz(); hashAc();
 }
 if (window.FB_CONFIG) canli().catch(e => { console.error(e); $("#giris").hidden = false; $("#gHata").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; });
