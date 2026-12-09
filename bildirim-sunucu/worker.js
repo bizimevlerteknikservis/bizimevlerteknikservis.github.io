@@ -845,10 +845,46 @@ async function kameraYaz(env, sa, g, ip) {
     const rh = KAM_BELLEK.rehber;
     if (rh && rh.ts && +g.pv !== rh.ts && g.surum && /^2\./.test(String(g.surum))) cevap.rehber = { pv: rh.ts, L: (rh.liste || []).map(c => [c.ip, kamGrupKod(c.g), /^NVR/i.test(c.ch) ? 0 : parseInt(String(c.ch).replace(/\D/g, "")) || 0]) };
   } catch (e) {}
+  if (typeof g.p === "string" && +g.pv > 0) { try { cevap.toplu = await kamTopluKontrol(env, sa, g.p, +g.pv, simdi); } catch (e) { cevap.topluHata = String(e.message || e).slice(0, 80); } }
   if (simdi - (KAM_BELLEK.kapatTs || 0) >= 14 * 6e4) { try {
     if (!KAM_BELLEK.durum) KAM_BELLEK.durum = await rt(env, sa, "GET", "kamera/durum").catch(() => null);
     cevap.kapanan = await kamOtoKapat(env, sa, KAM_BELLEK.durum, simdi); } catch (e) { cevap.kapatHata = String(e.message || e).slice(0, 80); } }
   return cevap;
+}
+/* 6.6.0: Toplu kamera düşüşü bildirimi. Bir blokta ≥4 kamera ve bloğun ≥%25'i aynı anda düşerse (tek tek arıza değil,
+   switch / PoE / elektrik) teknisyene anında bildirim. Yanlış alarm olmasın diye iki ardışık raporda (≥3 dk) görülmeli.
+   Aynı olay için tekrar gönderilmez; blok düzelince "geri geldi" bildirimi gider. Durum: kamera/toplu {B4:{ilk, n, top, gonderildi}} */
+const kamBlokBul = ad => { const m = String(ad || "").toLocaleUpperCase("tr-TR").replace(/[İ]/g, "I").match(/(?:^|[^A-Z0-9])([A-F])\s*[-_.]?\s*0?([1-9])(?![0-9])/); return m ? m[1] + m[2] : ""; };
+async function kamTopluKontrol(env, sa, pS, pv, simdi) {
+  const rh = KAM_BELLEK.rehber; if (!rh || !Array.isArray(rh.liste) || rh.ts !== pv) return null;
+  const durum = KAM_BELLEK.durum && simdi - (KAM_BELLEK.durum.ts || 0) < 15 * 6e4 ? KAM_BELLEK.durum : null;
+  const iptal = await kamIptalOku(env, sa), NV = (durum && durum.nvr) || [], top = {}, dus = {};
+  rh.liste.forEach((c, i) => {
+    if (/^NVR/i.test(c.ch)) return;
+    const gk = kamGrupKod(c.g), no = parseInt(String(c.ch || "").replace(/\D/g, "")) || 0;
+    if (iptal[gk + "|" + no]) return;
+    const b = kamBlokBul(c.ad); if (!b) return;
+    const p = pS[i], nv = NV.find(x => kamGrupKod(x.ad) === gk), kanal = nv && nv.ok ? (nv.k || []).find(x => x[0] === no) : null;
+    const asagi = kanal ? (!kanal[2] && p !== "1") : p === "0";
+    top[b] = (top[b] || 0) + 1; if (asagi) (dus[b] = dus[b] || []).push(String(c.ad || c.ip).replace(/^\d+-\s*/, "").slice(0, 30));
+  });
+  const eski = (await rt(env, sa, "GET", "kamera/toplu").catch(() => null)) || {}, yeni = {}, olay = [];
+  const tel = async () => (await telefonlar(sa)).filter(t => t.rol === "teknisyen");
+  for (const [b, L] of Object.entries(dus)) {
+    if (!(L.length >= 4 && L.length / top[b] >= 0.25)) continue;
+    const e = eski[b] || {}, x = { ilk: e.ilk || simdi, n: L.length, top: top[b], gonderildi: e.gonderildi || 0 };
+    if (!x.gonderildi && simdi - x.ilk >= 3 * 6e4) {
+      try { await gonder(env, sa, await tel(), { title: `⚡ ${b} bloğunda ${L.length} kamera birden düştü`, body: kisa(`${top[b]} kameradan ${L.length}'i ağdan düştü. Tek tek arıza değil gibi: önce ${b} switch'ini, PoE adaptörünü ve elektriğini kontrol edin. (${L.slice(0, 5).join(", ")}${L.length > 5 ? "…" : ""})`, 220), tag: "kamtoplu-" + b }, "kamera.html"); x.gonderildi = simdi; olay.push(b); } catch (err) {}
+    }
+    yeni[b] = x;
+  }
+  for (const [b, e] of Object.entries(eski)) {
+    if (yeni[b] || !e || !e.gonderildi) continue;
+    const kalan = (dus[b] || []).length;
+    try { await gonder(env, sa, await tel(), { title: `✅ ${b} bloğunun kameraları geri geldi`, body: kalan ? `Toplu düşüş bitti; ${kalan} kamera hâlâ cevap vermiyor, Kamera Merkezi'nden bakın.` : `Düşen kameraların hepsi tekrar çalışıyor (${Math.round((simdi - (e.ilk || simdi)) / 6e4)} dk sürdü).`, tag: "kamtoplu-" + b }, "kamera.html"); olay.push(b + "+"); } catch (err) {}
+  }
+  if (JSON.stringify(eski) !== JSON.stringify(yeni)) await rt(env, sa, "PUT", "kamera/toplu", Object.keys(yeni).length ? yeni : null).catch(() => {});
+  return olay.length ? olay : undefined;
 }
 /* 6.5.1: İptal edilen (sökülmüş / kullanılmayan) kameralar: kamera/iptal {"D1|25": {ad, ts, kim}}.
    Kayıt cihazında kanal dursa bile durumdan çıkarılır → sayılara, arızaya, haritaya girmez. */
@@ -1408,7 +1444,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.5.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.6.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
