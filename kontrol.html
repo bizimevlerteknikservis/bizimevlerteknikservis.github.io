@@ -827,8 +827,12 @@ async function kamRhYukle(dosya){ if (!dosya) return;
   if (!window.KAM_REHBER){ ticker("Yüklemek için teknisyen olarak giriş yapın"); return; }
   try { const j = await window.KAM_REHBER(L); KAM.saglik = {...(KAM.saglik || {}), rehber:{ts:Date.now(), ad:"Teknisyen", liste:L}}; kamSaglikUygula(); ticker(`📥 ${j.sayi || L.length} kayıt yüklendi`); }
   catch(e){ ticker("Yüklenemedi: " + (e.message || e) + (/tur|bilinmeyen/i.test(String(e.message)) ? " · postacı 6.4.1'i yükleyin" : "")); } }
+// Kök sebep: aynı blokta 4+ kamera aynı anda düştüyse tek uyarı (switch / elektrik)
+function kamTeshis(){ const v = KAM.saglik; if (!v || !v.durum || !v.nabiz || (v.simdi || Date.now()) - v.nabiz.ts > 15*6e4) return "";
+  const B = {}, T = {}; (v.durum.nvr || []).forEach(n => n.k.forEach(c => { const b = kamBlok(n.ad, kamAdSade(c[1])); if (!b) return; T[b] = (T[b] || 0) + 1; if (!c[2]) (B[b] = B[b] || []).push(c); }));
+  return Object.entries(B).filter(([b, L]) => L.length >= 4 && L.length / T[b] >= .25).map(([b, L]) => `<div class="row" data-kamblok="${esc(b)}|${esc(b)} bloğu" style="cursor:pointer;border-color:var(--bad);margin-bottom:8px"><div><b style="color:var(--bad)">⚡ ${b} bloğunda ${L.length} kamera birden düştü</b><small style="display:block;color:var(--muted);font-size:12.5px">Tek tek arıza değil gibi: önce ${b} switch'ini / PoE / elektriği kontrol edin</small></div></div>`).join(""); }
 function kamKart(){ const L = kamListe();
-  return `<div class="card" id="kamKart"><h2>📹 Kamera sağlığı</h2>${kamSaglikHtml()}${kamRhHtml()}
+  return `<div class="card" id="kamKart"><h2>📹 Kamera sağlığı</h2>${kamTeshis()}${kamSaglikHtml()}${kamRhYetki() ? `<a class="act" href="kamera.html" style="display:block;margin-top:8px;padding:8px 12px;font-size:13.5px;text-align:center;text-decoration:none;font-weight:800">📹 Kamera Merkezi'ni aç →</a>` : ""}
     <button class="act" data-kamharita style="margin-top:12px;padding:7px 12px;font-size:13px;width:100%;text-align:left">📍 Haritadaki kameralar · ${L.length} ${KAM.haritaAcik ? "▴" : "▾"}</button>${!KAM.haritaAcik ? "" : `<div class="rows" style="margin-top:6px">${L.map(k => { const [t,c] = KAM_DURUM_AD[KAM.durum[k.no]] || KAM_DURUM_AD.bilinmiyor;
     return `<div class="row" data-kamgit="${k.no}" style="cursor:pointer"><div><b>📹 ${k.no} · ${esc(k.ad)}</b><small style="display:block;color:var(--muted);font-size:12.5px">${k.tip==="park"?"Yalnız çalışıyor mu takibi":k.tip==="izle"?"Takip · alarm yok":"Çevre · dışarıdan giriş"}</small></div><em style="color:${c}">${t}</em></div>`; }).join("")}</div>
     <p class="note">Satıra dokununca haritada gösterilir; yerini "Yerleri düzenle" ile taşıyın.</p>`}${LIVE.on ? "" : `<p class="note">Demo verisi.</p>`}</div>`; }

@@ -4301,6 +4301,7 @@ function ikIceride(){
   return Object.values(son).filter(m => m.tip==="giris" && Date.now() - m.ts < 18*36e5).sort((a,b)=>a.ts-b.ts);
 }
 const IC = {
+  kamera:'<rect x="2.5" y="7" width="13" height="10" rx="2"/><path d="m15.5 10.5 6-3v9l-6-3"/>',
   asansor:'<rect x="5" y="2.5" width="14" height="19" rx="2"/><path d="M12 2.5v19M8.5 8l1.5-1.8L11 8M13 6.2l1.5 1.8L16 6.2"/>',
   damla:'<path d="M12 2.8s6.5 7 6.5 11.7A6.5 6.5 0 0 1 5.5 14.5C5.5 9.8 12 2.8 12 2.8z"/><path d="M9 15a3 3 0 0 0 3 3"/>',
   simsek:'<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
@@ -4384,6 +4385,7 @@ function yanMenuCiz(){
       ${tech ? L("sakin.html", "home", "Sakin Uygulaması") : ""}
       ${tech ? L("isletme.html", "store", "İşletme Paneli") : ""}
       ${tech ? L("muhasebe.html", "wallet", "Muhasebe") : ""}
+      ${tech ? L("kamera.html", "kamera", "Kamera Merkezi") : ""}
       ${tech ? L("index.html#aidat", "wallet", "Aidat Ödeme (test)") : ""}
       ${L("#panel", "gear", "Ayarlar", v==="panel" && dash && S.masaBolum==="ayarlar", "masaBolum\" data-v=\"ayarlar")}
     </nav>
@@ -4836,6 +4838,7 @@ function vDash(isler, ayar){
     (store.isYetkili && store.isYetkili()) && T("#servis", "tutanak", "camgobegi", "Servis Raporları", srTileAlt()),
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
     tech && T("muhasebe.html", "wallet", "altin", "Muhasebe", "Aidat · kasa · banka"),
+    tech && T("kamera.html", "kamera", "mavi", "Kamera Merkezi", "IP · test · rapor"),
     tech && T("index.html#aidat", "wallet", "yesil", "Aidat Ödeme", "Sakin ekranı · test"),
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Saha Işıkları", "Halı saha · Tenis"),
     (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
@@ -6199,6 +6202,7 @@ function vPanel(){
     <a href="#calisma"><span>📅</span>Çalışma listesi</a>
     <a href="#izinler"><span>🏖️</span>İzinler</a>
     <a href="muhasebe.html"><span>💰</span>Muhasebe</a>
+    <a href="kamera.html"><span>📹</span>Kamera Merkezi</a>
     <a href="bizkontrol.html"><span>🤖</span>BİZKONTROL</a>
     <a href="puantaj.html"><span>🗓️</span>Puantaj</a>
     <a href="#gorev"><span>📌</span>Görev ver</a>

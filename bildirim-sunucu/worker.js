@@ -831,7 +831,84 @@ async function kameraYaz(env, sa, g, ip) {
     await rt(env, sa, "PUT", "kamera/durum", durum); KAM_BELLEK.durum = durum;
   }
   await rt(env, sa, "PUT", "kamera/nabiz", nabiz); KAM_BELLEK.nabiz = nabiz; KAM_BELLEK.ts = simdi;
-  return { ok: true };
+  // 6.5.0: köprü 2.x rehberdeki her IP'ye ping atar: p = "1101…" (rehber sırasıyla), pv = köprünün bildiği rehber sürümü
+  const cevap = { ok: true };
+  if (typeof g.p === "string" && /^[01]{1,600}$/.test(g.p) && +g.pv > 0) {
+    const ping = { ts: simdi, pv: +g.pv, s: g.p }; await rt(env, sa, "PUT", "kamera/ping", ping); KAM_BELLEK.ping = ping;
+    const gn = g.gun || {};
+    if (/^\d{4}-\d{2}-\d{2}$/.test(String(gn.t || "")) && +gn.n > 0) {
+      const sayi = x => String(x || "").split(",").slice(0, 600).map(v => Math.max(0, Math.min(999, parseInt(v) || 0))).join(",");
+      await rt(env, sa, "PUT", "kamera/gecmis/" + gn.t, { n: Math.min(999, +gn.n), d: sayi(gn.d), f: sayi(gn.f), pv: +g.pv });
+    }
+  }
+  try {   // rehber değiştiyse köprüye yenisini ver: [ip, grupKodu, kanal]
+    if (!KAM_BELLEK.rehberTs || simdi - KAM_BELLEK.rehberTs > 10 * 6e4) { KAM_BELLEK.rehber = await rt(env, sa, "GET", "kamera/rehber").catch(() => null); KAM_BELLEK.rehberTs = simdi; }
+    const rh = KAM_BELLEK.rehber;
+    if (rh && rh.ts && +g.pv !== rh.ts && g.surum && /^2\./.test(String(g.surum))) cevap.rehber = { pv: rh.ts, L: (rh.liste || []).map(c => [c.ip, kamGrupKod(c.g), /^NVR/i.test(c.ch) ? 0 : parseInt(String(c.ch).replace(/\D/g, "")) || 0]) };
+  } catch (e) {}
+  if (simdi - (KAM_BELLEK.kapatTs || 0) >= 14 * 6e4) { try {
+    if (!KAM_BELLEK.durum) KAM_BELLEK.durum = await rt(env, sa, "GET", "kamera/durum").catch(() => null);
+    cevap.kapanan = await kamOtoKapat(env, sa, KAM_BELLEK.durum, simdi); } catch (e) { cevap.kapatHata = String(e.message || e).slice(0, 80); } }
+  return cevap;
+}
+const kamGrupKod = s => { const m = String(s || "").toUpperCase().match(/([A-F])\s*0?([1-9])/); return m ? m[1] + m[2] : ""; };
+/* 6.5.0: Kamera geri geldiyse arızayı kendisi kapatır. Arıza açıklamasındaki [kam:NVR:kanal,kanal] etiketine bakar;
+   etiketteki tüm kanallar 30 dakikadır çalışıyorsa kaydı "tamamlandi" yapar, yazışmaya not düşer, teknisyene haber verir. */
+async function kamOtoKapat(env, sa, durum, simdi) {
+  if (!durum || !Array.isArray(durum.nvr) || simdi - (KAM_BELLEK.kapatTs || 0) < 14 * 6e4) return 0;
+  KAM_BELLEK.kapatTs = simdi;
+  const L = (await fsSorgu(sa, "appointments", [["kaynak", "EQUAL", "kamera"]], ["status", "desc", "createdAt"])).filter(a => a.status === "bekliyor" || a.status === "onaylandi");
+  const izler = (await rt(env, sa, "GET", "kamera/geri").catch(() => null)) || {}, yeni = {};
+  let kapanan = 0;
+  for (const a of L) {
+    const m = String(a.desc || "").match(/\[kam:([^:\]]+):([\d,]+)\]/); if (!m) continue;
+    const nv = durum.nvr.find(x => x.ad === m[1]); if (!nv || !nv.ok) continue;
+    const kanallar = m[2].split(",").map(Number).filter(Boolean);
+    const hepsi = kanallar.length && kanallar.every(no => { const c = nv.k.find(x => x[0] === no); return c && c[2]; });
+    if (!hepsi) continue;
+    const ilk = izler[a.id] || simdi; yeni[a.id] = ilk;
+    if (simdi - ilk < 30 * 6e4 || simdi - (a.createdAt || 0) < 30 * 6e4) continue;
+    const metin = `✅ ${kanallar.length > 1 ? kanallar.length + " kamera" : "Kamera"} 30 dakikadır çalışıyor; arıza kendiliğinden kapatıldı (kamera izleme).`;
+    const mm = { i: crypto.randomUUID().slice(0, 8), t: simdi, m: metin, a: "Kamera izleme", r: "Sistem", s: "ekip", u: "sistem", d: "tamamlandi" };
+    const alan = { status: "tamamlandi", completedAt: simdi, guncelTs: simdi, karan: "Kamera izleme", note: metin.slice(0, 160), sonMesajTs: simdi, sonMesajKim: "ekip", sonMesaj: kisa(metin, 120), sonMesajAd: "Kamera izleme", otoKapandi: true };
+    const ad0 = `projects/${sa.project_id}/databases/(default)/documents/appointments/${a.id}`;
+    const r = await fetch(`${fsKok(sa)}:commit`, { method: "POST", headers: { authorization: "Bearer " + await erisim(sa), "content-type": "application/json" },
+      body: JSON.stringify({ writes: [{ update: { name: ad0, fields: Object.fromEntries(Object.entries(alan).map(([k, v]) => [k, fsDeger(v)])) }, updateMask: { fieldPaths: Object.keys(alan) },
+        updateTransforms: [{ fieldPath: "mesajlar", appendMissingElements: { values: [fsDeger(mm)] } }], currentDocument: { exists: true } }] }) });
+    if (!r.ok) continue;
+    kapanan++; delete yeni[a.id];
+    try { const ad = String(a.desc || "").replace(/\[kam:[^\]]*\]/, "").replace(/^📹\s*/, "").trim();
+      await gonder(env, sa, (await telefonlar(sa)).filter(t => t.rol === "teknisyen"), { title: "✅ Kamera geri geldi · arıza kapandı", body: kisa(ad, 170), tag: "kamkapat-" + a.id }, "teknik.html#panel"); } catch (e) {}
+  }
+  await rt(env, sa, "PUT", "kamera/geri", yeni).catch(() => {});
+  return kapanan;
+}
+/* 6.5.0: Sahada "Test et": teknisyen ister → kamera/test/{anahtar}; güvenlik bilgisayarındaki nöbetçi (köprü 2.x) birkaç saniyede bir sorar,
+   ping + kayıt cihazı kontrolü yapar, sonucu yazar. Sayfa açıkken (kamera/aktif) nöbetçi daha sık sorar. */
+async function kameraTest(env, sa, g, ip) {
+  if (!hsSinir("kamTest" + ip, 30)) return { hata: "çok sık", kod: 429 };
+  const kim = await hsKim(env, sa, g); if (!kim || kim.rol !== "teknisyen") return { hata: "Sadece teknisyen", kod: 403 };
+  if (g.anahtarNo) { const v = await rt(env, sa, "GET", "kamera/test/" + String(g.anahtarNo).replace(/[^\w-]/g, "")).catch(() => null); return { ok: true, test: v }; }
+  const cip = /^\d{1,3}(\.\d{1,3}){3}$/.test(String(g.ip || "")) ? String(g.ip) : ""; if (!cip) return { hata: "IP geçersiz", kod: 400 };
+  const no = "T" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), simdi = Date.now();
+  await rt(env, sa, "PUT", "kamera/test/" + no, { ip: cip, ad: kmTemiz(g.ad, 60), gk: kmTemiz(g.gk, 4), ch: Math.max(0, Math.min(999, +g.ch || 0)), ts: simdi, durum: "bekliyor", kim: kmTemiz(kim.ad || "Teknisyen", 40) });
+  await rt(env, sa, "PUT", "kamera/aktif", simdi).catch(() => {});
+  return { ok: true, anahtarNo: no };
+}
+async function kameraIs(env, sa, g, ip) {   // nöbetçi soruyor: bekleyen test var mı?
+  if (!hsSinir("kamIs" + ip, 40)) return { hata: "çok sık", kod: 429 };
+  if (!env.CIHAZ_KAMERA || !(await esitMi(g.anahtar || "", env.CIHAZ_KAMERA))) return { hata: "anahtar", kod: 401 };
+  const simdi = Date.now();
+  if (g.sonuc && g.sonuc.no) {
+    const x = g.sonuc, no = String(x.no).replace(/[^\w-]/g, "");
+    await rt(env, sa, "PATCH", "kamera/test/" + no, { durum: "bitti", bitti: simdi, ping: Math.max(0, Math.min(9, +x.ping || 0)), ms: Math.max(0, Math.min(9999, +x.ms || 0)),
+      nvr: x.nvr === 1 ? 1 : x.nvr === 0 ? 0 : -1, port: x.port === 1 ? 1 : 0, not: kmTemiz(x.not, 120) });
+  }
+  const [T, aktif] = await Promise.all([rt(env, sa, "GET", "kamera/test").catch(() => null), rt(env, sa, "GET", "kamera/aktif").catch(() => 0)]);
+  const bekleyen = [], eski = {};
+  Object.entries(T || {}).forEach(([no, v]) => { if (!v) return; if (simdi - (v.ts || 0) > 36e5) eski[no] = null; else if (v.durum === "bekliyor" && simdi - v.ts < 3 * 6e4) bekleyen.push({ no, ip: v.ip, gk: v.gk || "", ch: v.ch || 0 }); });
+  if (Object.keys(eski).length) await rt(env, sa, "PATCH", "kamera/test", eski).catch(() => {});
+  return { ok: true, testler: bekleyen.slice(0, 5), aktif: simdi - (+aktif || 0) < 10 * 6e4 };
 }
 async function kameraOku(env, sa, g) {
   const kim = await hsKim(env, sa, g); if (!kim) return { hata: g._neden || "yetki", kod: 403 };
@@ -840,10 +917,13 @@ async function kameraOku(env, sa, g) {
     const [d, n] = await Promise.all([rt(env, sa, "GET", "kamera/durum").catch(() => null), rt(env, sa, "GET", "kamera/nabiz").catch(() => null)]);
     KAM_BELLEK.durum = d; KAM_BELLEK.nabiz = n; KAM_BELLEK.ts = Date.now();
   }
+  if (!KAM_BELLEK.pingTs || Date.now() - KAM_BELLEK.pingTs > 60e3) { KAM_BELLEK.ping = await rt(env, sa, "GET", "kamera/ping").catch(() => null); KAM_BELLEK.pingTs = Date.now(); }
   const cevap = { durum: KAM_BELLEK.durum, nabiz: KAM_BELLEK.nabiz, simdi: Date.now() };
-  if (kim.rol === "teknisyen") {   // IP rehberi yalnız teknisyene gider (iç ağ bilgisi)
+  if (kim.rol === "teknisyen") {   // IP rehberi, ping ve geçmiş yalnız teknisyene gider (iç ağ bilgisi)
     if (!KAM_BELLEK.rehberTs || Date.now() - KAM_BELLEK.rehberTs > 10 * 6e4) { KAM_BELLEK.rehber = await rt(env, sa, "GET", "kamera/rehber").catch(() => null); KAM_BELLEK.rehberTs = Date.now(); }
-    cevap.rehber = KAM_BELLEK.rehber || null;
+    cevap.rehber = KAM_BELLEK.rehber || null; cevap.ping = KAM_BELLEK.ping || null;
+    if (g.gecmis) cevap.gecmis = await rt(env, sa, "GET", "kamera/gecmis", undefined, '&orderBy="$key"&limitToLast=' + Math.max(1, Math.min(62, +g.gecmis || 31))).catch(() => null);
+    if (g.aktif && Date.now() - (KAM_BELLEK.aktifYaz || 0) > 60e3) { KAM_BELLEK.aktifYaz = Date.now(); await rt(env, sa, "PUT", "kamera/aktif", Date.now()).catch(() => {}); }
   }
   return cevap;
 }
@@ -1369,7 +1449,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.4.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera IP rehberi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.5.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1426,10 +1506,10 @@ export default {
       try { const r = await buzBaslat(env, sa6, g); return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
-    if (tur === "kamera" || tur === "kameraOku" || tur === "kameraAriza" || tur === "kameraRehber") {
+    if (tur === "kamera" || tur === "kameraOku" || tur === "kameraAriza" || tur === "kameraRehber" || tur === "kameraTest" || tur === "kameraIs") {
       let sa5; try { sa5 = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       const ip = req.headers.get("cf-connecting-ip") || "?";
-      try { const s = tur === "kamera" ? await kameraYaz(env, sa5, g, ip) : tur === "kameraAriza" ? await kameraAriza(env, sa5, g, ip) : tur === "kameraRehber" ? await kameraRehber(env, sa5, g, ip) : await kameraOku(env, sa5, g); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      try { const s = tur === "kamera" ? await kameraYaz(env, sa5, g, ip) : tur === "kameraAriza" ? await kameraAriza(env, sa5, g, ip) : tur === "kameraRehber" ? await kameraRehber(env, sa5, g, ip) : tur === "kameraTest" ? await kameraTest(env, sa5, g, ip) : tur === "kameraIs" ? await kameraIs(env, sa5, g, ip) : await kameraOku(env, sa5, g); return new Response(JSON.stringify(s), { status: s.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "tg" || tur === "tgFoto") {
