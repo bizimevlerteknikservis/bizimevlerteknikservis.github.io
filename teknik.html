@@ -7866,17 +7866,29 @@ function tasBaslat(){
   TS.un = store.listenTasinma(Date.now() - 2*864e5, L => { TS.kayit = L; if (S.view==="tasinma" || S.view==="devriye" || S.view==="gtasinma") setTimeout(render,0); });
 }
 function tasDurdur(){ if (TS.un) TS.un(); TS.un = null; TS.kayit = []; }
+/* 🔐 Taşınma (çıkış) kapanış adımları: giden sakinin site erişimi ve hesapları kapatılmadan iş bitmiş sayılmaz */
+const TAS_CIKIS = [["yuz","Yüz tanıma + kart kaydı iptal edildi"],["sayac","Son sayaç okuması alındı"],["bulut","Aidat / Bulut Pro hesabı kapatıldı (yönetim)"]];
+const tasCikisEksik = k => k.tur==="cikis" && !k.iptal ? TAS_CIKIS.filter(([m]) => !(k.cikisYap && k.cikisYap[m])).length : 0;
+function tasCikisListe(k, yonet){
+  const Y = k.cikisYap || {}, eksik = tasCikisEksik(k);
+  return `<div class="t-uyari ${eksik ? "kirmizi" : "yesil"}" style="margin:6px 0 0;padding:10px 12px">
+    <b>🔐 Kapanış adımları ${eksik ? `· ${eksik} eksik` : "· tamam ✓"}</b>
+    <div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${TAS_CIKIS.map(([m, ad]) => { const v = Y[m];
+      return yonet ? `<button class="pref" data-t="tasCikisMadde" data-id="${k.id}" data-v="${m}" aria-pressed="${!!v}" style="text-align:left;justify-content:flex-start">${v ? "✅" : "⬜"} ${ad}${v ? ` <small style="opacity:.7">· ${esc(v.kim || "")} ${new Date(v.ts).toLocaleDateString("tr-TR",{day:"numeric",month:"short"})}</small>` : ""}</button>`
+        : `<div>${v ? "✅" : "⬜"} ${ad}</div>`; }).join("")}</div></div>`;
+}
 function tasSatir(k, yonet){
   const tek = new Date(k.bas).toDateString() === new Date(k.bit).toDateString();
   const zaman = tek ? `${gunAdi(k.bas)} · ${saatOf(k.bas)}–${saatOf(k.bit)}` : `${gunAdi(k.bas)} → ${gunAdi(k.bit)} · her gün ${saatOf(k.bas)}–${saatOf(k.bit)}`;
   const gecikti = k.tur==="tadilat" && !k.bitti && Date.now() > k.bit;
   return `<article class="ticket" data-s="${k.iptal?"iptal":k.bitti?"tamamlandi":tasAktifBugun(k)?"onaylandi":"bekliyor"}">
-    <div class="t-head"><span class="t-no">${tasTur[k.tur]||k.tur}</span><span class="chip" data-s="${k.iptal?"iptal":gecikti?"bekliyor":"onaylandi"}">${k.iptal?"İptal":k.bitti?"Bitti":gecikti?"Süresi geçti":tasAktifBugun(k)?"Bugün":"Planlandı"}</span></div>
+    <div class="t-head"><span class="t-no">${tasTur[k.tur]||k.tur}</span>${tasCikisEksik(k) && Date.now() > k.bas ? `<span class="chip" data-s="bekliyor">🔐 Kapanış eksik</span>` : ""}<span class="chip" data-s="${k.iptal?"iptal":gecikti?"bekliyor":"onaylandi"}">${k.iptal?"İptal":k.bitti?"Bitti":gecikti?"Süresi geçti":tasAktifBugun(k)?"Bugün":"Planlandı"}</span></div>
     <div class="t-meta"><span>📍 <b>${esc(k.blok)} Blok · Daire ${esc(k.daire)}</b></span></div>
     <div class="t-meta"><span>🕒 ${zaman}</span></div>
     ${k.plaka||k.firma ? `<div class="t-meta">${k.plaka?`<span>🚛 <b>${esc(k.plaka)}</b></span>`:""}${k.firma?`<span>${esc(k.firma)}</span>`:""}</div>` : ""}
     ${k.asansor ? `<div class="t-uyari turuncu" style="margin:0;padding:8px 12px;font-size:14px">🛗 Asansör kullanılacak · koruma takılmalı</div>` : ""}
     ${k.not ? `<p class="t-desc">${esc(k.not)}</p>` : ""}
+    ${k.tur==="cikis" && !k.iptal ? tasCikisListe(k, yonet) : ""}
     ${yonet && !k.iptal && !k.bitti ? `<div class="actions">${k.tur==="tadilat"?`<button class="act" data-t="tasBitti" data-id="${k.id}">✓ Tadilat bitti</button>`:""}<button class="act danger" data-t="tasIptal" data-id="${k.id}">İptal et</button></div>` : ""}
     <small class="hint">Kaydeden: ${esc(k.by||"")}</small>
   </article>`;
@@ -7931,6 +7943,7 @@ function vTasinma(){
         <div class="list" style="margin-bottom:14px">${A.map(a => tasKapiSatir(a, true)).join("")}${B.map(a => tasKapiSatir(a, false)).join("")}</div>` : ""; })()}
     <section class="step"><h2><span>＋</span>Yeni kayıt</h2>
       <div class="prefs">${Object.entries(tasTur).map(([k,v])=>`<button class="pref" data-t="tsTur" data-v="${k}" aria-pressed="${f.tur===k}">${v}</button>`).join("")}</div>
+      ${f.tur==="cikis" ? `<div class="t-uyari kirmizi" style="margin:10px 0 0">🔐 Kayıttan sonra listede bu taşınmanın <b>kapanış adımları</b> görünür: yüz tanıma + kart iptali, son sayaç okuması, aidat / Bulut Pro hesabının kapatılması. Hepsi işaretlenene kadar açık kalır.</div>` : ""}
       <div class="grid2" style="margin-top:10px">
         <label class="f">Blok<select id="ts_blok"><option value="">Seçin</option>${AYAR.bloklar.map(b=>`<option ${f.blok===b?"selected":""}>${b}</option>`).join("")}</select></label>
         <label class="f">Daire no<input id="ts_daire" inputmode="numeric" maxlength="6" value="${esc(f.daire)}"></label>
@@ -7954,6 +7967,7 @@ function vTasinma(){
       <button class="cta" data-t="tsKaydet" style="margin-top:10px">${TS.kaydediliyor ? "Kaydediliyor…" : "Kaydet"}</button>
       <p class="hint">Kişi adı ve telefon yazmayın; güvenlik bu listeyi kapıda görür.</p>
     </section>
+    ${(() => { const E = L.filter(k => tasCikisEksik(k) && !tasAktifBugun(k) && k.bas < Date.now()); return E.length ? `<div class="group-h">🔐 Kapanışı eksik çıkışlar · <b style="color:var(--bad,#d63a35)">${E.length}</b></div><div class="list">${E.map(k=>tasSatir(k,true)).join("")}</div>` : ""; })()}
     ${geciken.length ? `<div class="group-h">⚠️ Süresi geçen tadilatlar</div><div class="list">${geciken.map(k=>tasSatir(k,true)).join("")}</div>` : ""}
     <div class="group-h">Bugün (${bugun.length})</div>
     ${bugun.length ? `<div class="list">${bugun.map(k=>tasSatir(k,true)).join("")}</div>` : `<div class="empty" style="padding:16px"><strong>Bugün taşınma ya da tadilat yok</strong></div>`}
@@ -8002,6 +8016,13 @@ document.addEventListener("click", async e => {
       toast("Kaydedildi"); TS.f = null; TS.denendi = false;
     } catch(err){ console.error(err); toast("Kaydedilemedi: " + (err.code || "tekrar deneyin")); }
     TS.kaydediliyor = false; render();
+  }
+  else if (t==="tasCikisMadde"){
+    const k = TS.kayit.find(x => x.id === id); if (!k) return;
+    const ky = tasKodYon(), Y = {...(k.cikisYap || {})}, m = b.dataset.v;
+    if (Y[m]) delete Y[m]; else Y[m] = {ts: Date.now(), kim: ky ? ky.ad : (store.kim ? store.kim() : "")};
+    k.cikisYap = Y; render();
+    try { await store.updateTasinma(id, {cikisYap: Y, ...(ky ? {sonKod: ky.kod} : {})}); } catch(err){ console.error(err); toast("Kaydedilemedi"); }
   }
   else if (t==="tasIptal" || t==="tasBitti"){
     if (b.dataset.onay !== "1"){ b.dataset.onay = "1"; b.textContent = "Emin misiniz? Tekrar basın"; return; }
