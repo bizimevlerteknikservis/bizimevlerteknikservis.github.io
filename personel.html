@@ -572,6 +572,18 @@ html.koyu .ad-tamam{background:rgba(54,196,122,.12);border-color:rgba(54,196,122
 html.koyu .ad-aylar>div.gec{background:rgba(255,107,102,.1);border-color:rgba(255,107,102,.35)}
 @media (max-width:380px){.ad-tutar{font-size:34px}.ad-uc b{font-size:13.5px}}
 .kvkk{font-size:12.5px;color:var(--muted);margin:12px 4px 0;line-height:1.45}
+.is-k{background:var(--surface,#fff);border:1px solid var(--line);border-radius:20px;padding:18px;margin:4px 0 14px;box-shadow:0 4px 14px rgba(20,50,100,.06)}
+.is-bas{display:flex;align-items:center;gap:14px}.is-bas>i{--c:#d6418f;width:56px;height:56px;flex:none;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 80%,#fff),var(--c))}
+.is-bas>i svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.is-bas b{display:block;font-size:19px;color:var(--ink)}.is-bas small{font-size:13px;color:var(--muted)}
+.is-bil{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.is-bil li{display:flex;gap:10px;align-items:center;font-size:14px;color:var(--ink)}.is-bil li span{color:var(--muted);min-width:92px;font-size:13px}
+.is-d{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.is-d a{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:14px;font-weight:800;text-decoration:none;color:#fff;font-size:15px}
+.is-d a svg{width:20px;height:20px;stroke:#fff;fill:none;stroke-width:2}.is-wa{background:#1fa855}.is-ara{background:var(--accent,#1f6fe0)}
+.is-yaz{margin-top:6px}.is-yaz label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:12px 0 6px}
+.is-yaz textarea{width:100%;min-height:96px;border:1px solid var(--line);border-radius:14px;padding:12px;font:inherit;font-size:15px;background:var(--sunk,#f4f7fb);color:var(--ink);resize:vertical;box-sizing:border-box}
+.is-bos{margin-top:14px;padding:12px 14px;border-radius:14px;background:color-mix(in srgb,#ef8a10 10%,transparent);font-size:13.5px;color:var(--ink);line-height:1.45}
 .dy-k{background:var(--surface,#fff);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:4px 0 16px;box-shadow:0 4px 14px rgba(20,50,100,.06)}
 .dy-ust{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 0;font-size:12.5px;color:var(--muted);font-weight:600}
 .dy-ust span{padding:3px 9px;border-radius:8px;background:color-mix(in srgb,#ef8a10 15%,transparent);color:#c46d06;font-weight:800;font-size:11px;letter-spacing:.04em}
@@ -4917,7 +4929,7 @@ function havaUyari(){
 /* Sakin sayfası (arıza bildir / bildirimlerim) üst bandında hava durumu */
 function sakinHavaCiz(){
   const el = document.getElementById("sakinHava"); if (!el) return;
-  const goster = ["randevu","randevularim","sitem","duyurular"].includes(S.view) && !document.body.classList.contains("dash");
+  const goster = ["randevu","randevularim","sitem","duyurular","isletme-market","isletme-kuafor"].includes(S.view) && !document.body.classList.contains("dash");
   const h = goster ? havaHTML() : "";
   el.innerHTML = h; el.hidden = !h;
   temaUygula();
@@ -4925,7 +4937,7 @@ function sakinHavaCiz(){
 /* Koyu mod: şimdilik sakin sayfasında (Arıza bildir / Bildirimlerim). Tercih bu telefonda saklanır. */
 function temaTercih(){ try { return localStorage.getItem("bz1-tema") || ""; } catch(e){ return ""; } }
 function temaUygula(){
-  const sakin = ["randevu","randevularim","aidat","sitem","duyurular"].includes(S.view) && !document.body.classList.contains("dash");
+  const sakin = ["randevu","randevularim","aidat","sitem","duyurular","isletme-market","isletme-kuafor"].includes(S.view) && !document.body.classList.contains("dash");
   const koyu = (sakin && temaTercih() === "koyu") || (document.body.classList.contains("yon-masa") && !document.body.classList.contains("gunduz"));
   document.documentElement.classList.toggle("koyu", koyu);
   const b = document.getElementById("temaBtn");
@@ -5238,6 +5250,30 @@ function ozetKart(tech){
     </div></section>`;
 }
 
+/* 🛒✂️ Site içi işletmeler: sakin sipariş/randevu mesajını yazar, işletmenin WhatsApp'ı hazır mesajla açılır ya da arar.
+   Sipariş/randevu bilgisi bizim sistemimizde tutulmaz. İşletme bilgilerini yalnızca teknik servis buraya girer. */
+const ISLETME = {
+  market: { ad:"Site Market", tur:"market", renk:"#d6418f", ikon:"store", tel:"", wa:"", saat:"", yer:"", not:"Sipariş verirken blok ve daire numaranızı yazmayı unutmayın.",
+    ipucu:"Ne istiyorsunuz? Örn: 2 ekmek, 1 lt süt, 10 yumurta", baslik:"Siparişiniz", dugme:"Sipariş ver", sablon:m => `Merhaba, Bizimevler 1 ${m.yer} için sipariş:\n${m.metin}` },
+  kuafor: { ad:"Site Kuaförü", tur:"kuafor", renk:"#7c4ddb", ikon:"makas", tel:"", wa:"", saat:"", yer:"", not:"",
+    ipucu:"Hangi gün ve saat? Hangi hizmet? Örn: Cumartesi 14:00, saç kesimi", baslik:"Randevu isteğiniz", dugme:"Randevu al", sablon:m => `Merhaba, Bizimevler 1 ${m.yer} sakiniyim. Randevu almak istiyorum:\n${m.metin}` }
+};
+function vIsletme(k){
+  const I = ISLETME[k]; if (!I) return "";
+  const SVx = {makas:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>'};
+  const ikon = SVx[I.ikon] ? `<svg viewBox="0 0 24 24">${SVx[I.ikon]}</svg>` : ic(I.ikon);
+  const telAra = String(I.tel || "").replace(/[^\d+]/g, ""), wa = String(I.wa || I.tel || "").replace(/\D/g, "").replace(/^0/, "90");
+  const bil = [["Çalışma saati", I.saat], ["Yeri", I.yer], ["Telefon", I.tel]].filter(x => x[1]);
+  return `<div class="isletme"><section class="is-k"><div class="is-bas"><i style="--c:${I.renk}">${ikon}</i><div><b>${esc(I.ad)}</b><small>Bizimevler 1 · site içi</small></div></div>
+    ${bil.length ? `<ul class="is-bil">${bil.map(([a, b]) => `<li><span>${a}</span>${esc(b)}</li>`).join("")}</ul>` : ""}
+    ${wa ? `<div class="is-yaz"><label for="isMetin">${I.baslik}</label><textarea id="isMetin" placeholder="${esc(I.ipucu)}" maxlength="600"></textarea>
+        <label for="isDaire">Blok / daire</label><textarea id="isDaire" style="min-height:0;height:48px" placeholder="Örn: B4 Blok, daire 12" maxlength="40"></textarea></div>
+      <div class="is-d"><a class="is-wa" href="#" data-act="isWa" data-v="${k}">${ic("mesaj" in IC ? "mesaj" : "bell")}${I.dugme}</a>${telAra ? `<a class="is-ara" href="tel:${esc(telAra)}">${ic("tel" in IC ? "tel" : "bell")}Ara</a>` : ""}</div>`
+      : telAra ? `<div class="is-d"><a class="is-ara" href="tel:${esc(telAra)}" style="grid-column:1/-1">Ara</a></div>`
+      : `<div class="is-bos">İşletmenin iletişim bilgileri ekleniyor. Eklendiğinde buradan doğrudan ${k === "market" ? "sipariş verebilecek" : "randevu alabilecek"}siniz.</div>`}
+    ${I.not ? `<p class="st-not">${esc(I.not)}</p>` : ""}</section>
+    <p class="st-not">Mesajınız doğrudan işletmeye gider; site yönetimi ve teknik servis görmez. <a class="kvkk-l" href="#sitem">← Sitem'e dön</a></p></div>`;
+}
 /* 📢 Duyurular: yönetimin resmi duyuruları (kodla yayınlanır; yalnızca yönetimin onayladığı metinler). En yeni en üstte. */
 const DUYURULAR = [
   { id:"ecrimisil-2027", tarih:"03.12.2026", etiket:"ÖNEMLİ", baslik:"2027 yılı ecrimisil ödeme planı",
@@ -5282,6 +5318,8 @@ function vSitem(){
       ${A("#randevu", "alert", "kirmizi", "Arıza bildir", "Dairenizdeki ya da ortak alandaki arızayı bildirin")}
       ${A("#randevularim", "clip", "mavi", "Bildirimlerim", "Arızanızın durumu ve teknisyen notları")}
       <a class="st-k canli turuncu" href="#duyurular"><i>${ic("bell")}</i><b>Duyurular</b><small>${esc(DUYURULAR[0] ? DUYURULAR[0].baslik : "Site yönetiminin duyuruları")}</small><em>${DUYURULAR.length ? "YENİ" : "AÇIK"}</em></a>
+      ${A("#isletme-market", "store", "pembe", "Site market", "Sipariş verin, kapınıza gelsin")}
+      <a class="st-k canli mor" href="#isletme-kuafor"><i>${ik("makas")}</i><b>Kuaför randevusu</b><small>Site içi kuaförden saat alın</small><em>AÇIK</em></a>
       <a class="st-k canli yesil" href="${BULUT_PRO()}" target="_blank" rel="noopener noreferrer"><i>${ic("wallet")}</i><b>Aidat öde</b><small>Borcunuzu görün ve ödeyin · Bulut Pro uygulaması</small><em>BULUT PRO</em></a>
     </div>
     <p class="st-bol">Yakında</p>
@@ -5291,8 +5329,6 @@ function vSitem(){
       ${Y("araba", "lacivert", "Araç kaydı", "Plakanızı kaydedin, girişte sorun yaşamayın")}
       ${Y("top", "yesil", "Rezervasyon", "Halı saha ve tenis kortu saatleri")}
       ${Y("anket", "camgobegi", "Anketler", "Site kararlarında fikrinizi bildirin")}
-      ${Y("store", "pembe", "Site market", "Sipariş verin, kapınıza gelsin")}
-      ${Y("makas", "mor", "Kuaför randevusu", "Site içi kuaförden saat alın")}
       ${Y("home", "mavi", "Daire hesabım", "Hane bilgileri ve tüm kayıtlarınız tek yerde")}
     </div>
     <p class="st-not">"Yakında" yazan bölümler hazırlanıyor. Açıldıklarında bu ekrandan kullanılabilecek; ek bir uygulama indirmeniz gerekmeyecek. <button type="button" class="kvkk-l" data-act="kvkkAc">KVKK Aydınlatma Metni</button></p>
@@ -8415,12 +8451,12 @@ document.addEventListener("change", async e => {
 function render(){
   syncForm();
   const keep = document.activeElement && document.activeElement.id;
-  $("#view").innerHTML = S.view==="duyurular" ? vDuyurular() : S.view==="sitem" ? vSitem() : S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : S.view==="aidat" && aidatGorunur() ? vAidat() : vRandevu();
+  $("#view").innerHTML = S.view.startsWith("isletme-") ? vIsletme(S.view.slice(8)) : S.view==="duyurular" ? vDuyurular() : S.view==="sitem" ? vSitem() : S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : S.view==="aidat" && aidatGorunur() ? vAidat() : vRandevu();
   if (S.kapanis) $("#view").insertAdjacentHTML("beforeend", kapanisSheet());
   yzsCiz();
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
-  document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim","aidat","duyurular","sitem"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
+  document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim","aidat","duyurular","isletme-market","isletme-kuafor","sitem"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
   $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Saha Işıkları" : (AYAR.ustYazi || "Teknik Servis");
   const personelMi = store.isTech() || (store.isYetkili && store.isYetkili());
   const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa","demirbas","servis"].includes(S.view);
@@ -8433,7 +8469,7 @@ function render(){
   document.body.classList.toggle("mb-ayarlar", masa && S.masaBolum==="ayarlar");
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
-  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", sitem:"Sitem", duyurular:"Duyurular", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
+  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", sitem:"Sitem", duyurular:"Duyurular", "isletme-market":"Site market", "isletme-kuafor":"Kuaför", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
     tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
@@ -8444,6 +8480,8 @@ function render(){
     : S.view==="randevularim" ? "Bildirimlerinin durumunu ve teknisyen notlarını buradan takip et."
     : S.view==="sitem" ? "Sitenizle ilgili tüm hizmetler tek yerde. Yeni bölümler sırayla açılıyor."
     : S.view==="duyurular" ? "Site yönetiminin resmi duyuruları."
+    : S.view==="isletme-market" ? "Sitenin marketinden sipariş verin, kapınıza gelsin."
+    : S.view==="isletme-kuafor" ? "Site içi kuaförden kolayca randevu alın."
     : S.view==="panel" ? (personelMi ? "Gelen arızaları gör, durumlarını güncelle." : "Teknisyen ve yönetim hesabıyla giriş yapın.")
     : S.view==="tesis" ? "Asansör, hidrofor, jeneratör, yangın ekipmanı, bakım takvimi ve stok."
     : S.view==="izinler" ? "Yıllık izin, rapor ve mazeretler · puantaja kendiliğinden işlenir."
@@ -8464,7 +8502,7 @@ function render(){
     : S.view==="personel" ? "Sahada gördüğün arızayı ya da ihtiyacın olan malzemeyi 15 saniyede bildir."
     : S.view==="devriye" ? "Noktaya geldiğinde QR'ı okut, turun kaydedilsin."
     : "Arızanı bildir, teknisyen en kısa sürede ilgilensin.";
-  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.tab===(S.view==="tesis"||S.view==="tasinma"?"panel":S.view==="duyurular"?"sitem":S.view) ? "page" : "false"));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.tab===(S.view==="tesis"||S.view==="tasinma"?"panel":S.view==="duyurular"||S.view.startsWith("isletme-")?"sitem":S.view) ? "page" : "false"));
   /* Teknisyen sekmesi sakinlere görünmez; sadece #panel adresinden açılır */
   const teknik = S.view==="panel" || S.view==="tesis" || S.view==="tasinma" || store.isTech();
   document.querySelector('nav.tabs a[data-tab="panel"]').hidden = !teknik;
@@ -8879,6 +8917,12 @@ document.addEventListener("click", async e => {
     else if (act==="yeni"){ S.sent = null; S.form.cat = null; S.form.issues = []; S.form.desc = ""; S.form.zaman = ""; S.dup = null; render(); scrollTo(0,0); }
     else if (act==="dupGonder"){ S.dupOk = S.dup && S.dup.id; S.dup = null; const g = document.querySelector(S.view === "personel" ? '[data-act="pGonder"]' : '[data-act="gonder"]'); if (g){ g.disabled = false; g.click(); } return; }
     else if (act==="dupVazgec"){ S.dup = null; if (S.view === "personel"){ S.p.cat = null; S.p.issues = []; S.p.desc = ""; S.p.foto = []; } else { S.form.cat = null; S.form.issues = []; S.form.desc = ""; } toast("Tamam, mevcut bildirim takip ediliyor"); render(); scrollTo(0,0); return; }
+    else if (act==="isWa"){ e.preventDefault(); const I = ISLETME[b.dataset.v]; if (!I) return;
+      const metin = ($("#isMetin") || {}).value || "", yer = (($("#isDaire") || {}).value || "").trim();
+      if (!metin.trim()) { toast("Önce ne istediğinizi yazın."); $("#isMetin").focus(); return; }
+      if (!yer) { toast("Blok ve daire numaranızı yazın."); $("#isDaire").focus(); return; }
+      const wa = String(I.wa || I.tel).replace(/\D/g, "").replace(/^0/, "90");
+      window.open("https://wa.me/" + wa + "?text=" + encodeURIComponent(I.sablon({metin: metin.trim(), yer})), "_blank", "noopener"); return; }
     else if (act==="yakinda"){ e.preventDefault(); toast(`${b.dataset.v || "Bu bölüm"} yakında açılacak. Hazır olunca buradan haber vereceğiz.`); return; }
     else if (act==="kvkkAc"){ e.preventDefault(); kvkkAc(); return; }
     else if (act==="gonder"){
@@ -9928,7 +9972,7 @@ function route(){
     if (n) noktaOkut(n); else toast("QR kodu tanınmadı");
     return;
   }
-  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat","sitem","duyurular"].includes(h) ? h : "randevu";
+  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat","sitem","duyurular","isletme-market","isletme-kuafor"].includes(h) ? h : "randevu";
   // B1 Teknik uygulamasında sakin arıza formu yok (amirler görmesin); teknisyen #randevu ile yine açabilir
   if (appDosya()==="teknik.html" && (S.view==="randevu"||S.view==="randevularim") && !store.isTech()){ S.view = "panel"; history.replaceState(null, "", location.pathname + "#panel"); }
   if (S.view !== "tesis"){ T.f = null; T.detay = null; }
