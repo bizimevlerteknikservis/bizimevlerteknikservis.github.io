@@ -5253,9 +5253,9 @@ function ozetKart(tech){
 /* 🛒✂️ Site içi işletmeler: sakin sipariş/randevu mesajını yazar, işletmenin WhatsApp'ı hazır mesajla açılır ya da arar.
    Sipariş/randevu bilgisi bizim sistemimizde tutulmaz. İşletme bilgilerini yalnızca teknik servis buraya girer. */
 const ISLETME = {
-  market: { ad:"Site Market", tur:"market", renk:"#d6418f", ikon:"store", tel:"", wa:"", saat:"", yer:"", not:"Sipariş verirken blok ve daire numaranızı yazmayı unutmayın.",
+  market: { ad:"Site Market", tur:"market", renk:"#d6418f", ikon:"store", tel:"+90 531 217 81 21", wa:"905312178121", saat:"", yer:"", not:"Sipariş verirken blok ve daire numaranızı yazmayı unutmayın.",
     ipucu:"Ne istiyorsunuz? Örn: 2 ekmek, 1 lt süt, 10 yumurta", baslik:"Siparişiniz", dugme:"Sipariş ver", sablon:m => `Merhaba, Bizimevler 1 ${m.yer} için sipariş:\n${m.metin}` },
-  kuafor: { ad:"Site Kuaförü", tur:"kuafor", renk:"#7c4ddb", ikon:"makas", tel:"", wa:"", saat:"", yer:"", not:"",
+  kuafor: { ad:"Site Kuaförü", tur:"kuafor", renk:"#7c4ddb", ikon:"makas", tel:"+90 552 697 24 20", wa:"905526972420", saat:"", yer:"", not:"",
     ipucu:"Hangi gün ve saat? Hangi hizmet? Örn: Cumartesi 14:00, saç kesimi", baslik:"Randevu isteğiniz", dugme:"Randevu al", sablon:m => `Merhaba, Bizimevler 1 ${m.yer} sakiniyim. Randevu almak istiyorum:\n${m.metin}` }
 };
 function vIsletme(k){
