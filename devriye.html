@@ -7919,6 +7919,13 @@ function vTasinma(){
       <h2 style="margin:0;font:600 22px/1.2 var(--display)">Taşınma & Tadilat</h2>
       ${tasKodYon() ? "" : `<a class="pill-btn" href="#panel" style="text-decoration:none;color:var(--ink)">${store.isTech() ? "← İş paneli" : "← Menü"}</a>`}</div>
     <div class="t-uyari" style="margin-bottom:14px">📋 <b>Kural:</b> Pazartesi–Cumartesi ${TAS_KURAL.bas}–${TAS_KURAL.bit} · <b>Pazar yasak</b></div>
+    ${S.hgAc ? `<section class="step" style="border:2px solid #17a46a"><h2><span>👋</span>Yeni sakine hoş geldin rehberi gönder</h2>
+        <p class="hint" style="margin:0 0 10px">Site kuralları, önemli numaralar, getirilecek belgeler ve ilk hafta yapılacaklar. <a href="hosgeldin.html" target="_blank" rel="noopener">Rehbere bak →</a></p>
+        <div class="grid2"><label class="f">Blok<select id="hg_blok"><option value="">Seçin (isteğe bağlı)</option>${AYAR.bloklar.map(b => `<option>${b}</option>`).join("")}</select></label>
+          <label class="f">Sakinin cep telefonu<input id="hg_tel" inputmode="tel" maxlength="16" placeholder="05xx xxx xx xx"></label></div>
+        <div class="grid2"><button class="cta" data-act="hgWa" style="background:#1fa855">WhatsApp ile gönder</button><button class="cta ghost" data-act="hgPaylas">Paylaş / kopyala</button></div>
+        <button class="pill-btn" data-act="hgKapat" style="margin-top:10px">Kapat</button></section>`
+      : `<button class="cta" data-act="hgAcBtn" style="margin-bottom:14px;background:#17a46a">👋 Yeni sakine hoş geldin rehberi gönder</button>`}
     ${(() => { const K = tasKapiBildirim(3, true), A = K.filter(tasKapiAcik), B = K.filter(a => !tasKapiAcik(a)).slice(0, 5);
       return K.length ? `<div class="group-h">🛡️ Güvenliğin kapıdan bildirdikleri${A.length ? ` · <b style="color:var(--bad,#d63a35)">${A.length} açık</b>` : ""}</div>
         <div class="list" style="margin-bottom:14px">${A.map(a => tasKapiSatir(a, true)).join("")}${B.map(a => tasKapiSatir(a, false)).join("")}</div>` : ""; })()}
@@ -8801,8 +8808,11 @@ document.addEventListener("click", async e => {
         telegramBildir(a); S.gt = {ok:true, tur:f.tur, blok:f.blok}; toast("Bildirildi"); }
       catch(e){ console.error(e); f.hata = (e && e.code === "permission-denied") ? "Gönderilemedi: kodunuz geçersiz ya da pasif." : "Gönderilemedi, internet bağlantınızı kontrol edin."; }
       S.sending = false; render(); return; }
+    else if (act==="hgAcBtn"){ S.hgAc = true; render(); return; }
+    else if (act==="hgKapat"){ S.hgAc = false; render(); return; }
     else if (act==="hgWa" || act==="hgPaylas"){
-      const url = new URL("hosgeldin.html" + (b.dataset.v ? "?blok=" + encodeURIComponent(b.dataset.v) : ""), location.href).href;
+      const hgBlok = b.dataset.v || ((document.getElementById("hg_blok")||{}).value || "");
+      const url = new URL("hosgeldin.html" + (hgBlok ? "?blok=" + encodeURIComponent(hgBlok) : ""), location.href).href;
       const msg = `Bizimevler 1'e hoş geldiniz! 🏡 Site kuralları, önemli numaralar ve ilk hafta yapılacaklar bu rehberde:\n${url}`;
       if (act==="hgWa"){ let t = ((document.getElementById("hg_tel")||{}).value || "").replace(/\D/g, "");
         if (t.length === 10 && t[0] === "5") t = "90" + t; else if (t.length === 11 && t[0] === "0") t = "9" + t;
