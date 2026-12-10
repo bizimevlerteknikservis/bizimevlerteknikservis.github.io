@@ -1745,9 +1745,9 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 
 <nav class="d-alt ic-alt" id="icAlt" aria-label="Ana menü"></nav>
 <nav class="tabs" aria-label="Bölümler"><div class="in">
+  <a href="#sitem" data-tab="sitem"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Sitem</a>
   <a href="#randevu" data-tab="randevu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Arıza bildir</a>
   <a href="#randevularim" data-tab="randevularim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Bildirimlerim</a>
-  <a href="#sitem" data-tab="sitem"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Sitem</a>
   <a href="#aidat" data-tab="aidat" hidden><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Aidat</a>
   <a href="#panel" data-tab="panel" hidden><svg viewBox="0 0 24 24"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Teknisyen</a>
 </div></nav>
@@ -8499,7 +8499,7 @@ function render(){
     alt.innerHTML = `<div class="d-alt-ic"><a href="#panel" data-act="icGit" data-v="ust">${ic("home")}<span>Ana Sayfa</span></a><a href="bizkontrol.html">${ic("chart")}<span>Raporlar</span></a><a href="#panel" data-act="icGit" data-v="${tech ? "isler" : "ayarlar"}">${ic("bell")}<span>Bildirimler</span></a><a href="#panel" data-act="icGit" data-v="ayarlar">${ic("gear")}<span>Ayarlar</span></a></div>`; }
   $("#heroSub").textContent = S.view==="aidat" ? "Borcunuzu görün, havale ile ödeyin, dekontunuzu bildirin."
     : S.view==="randevularim" ? "Bildirimlerinin durumunu ve teknisyen notlarını buradan takip et."
-    : S.view==="sitem" ? "Sitenizle ilgili tüm hizmetler tek yerde. Yeni bölümler sırayla açılıyor."
+    : S.view==="sitem" ? "Hoş geldiniz! Sitenizle ilgili tüm hizmetler tek yerde."
     : S.view==="duyurular" ? "Site yönetiminin resmi duyuruları."
     : S.view==="isletme-market" ? "Sitenin marketinden sipariş verin, kapınıza gelsin."
     : S.view==="isletme-kuafor" ? "Site içi kuaförden kolayca randevu alın."
@@ -10006,7 +10006,7 @@ function route(){
     if (n) noktaOkut(n); else toast("QR kodu tanınmadı");
     return;
   }
-  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat","sitem","duyurular","isletme-market","isletme-kuafor"].includes(h) ? h : "randevu";
+  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat","sitem","duyurular","isletme-market","isletme-kuafor"].includes(h) ? h : (appDosya()==="index.html" ? "sitem" : "randevu");   // sakin sitesi Sitem ile açılır
   // B1 Teknik uygulamasında sakin arıza formu yok (amirler görmesin); teknisyen #randevu ile yine açabilir
   if (appDosya()==="teknik.html" && (S.view==="randevu"||S.view==="randevularim") && !store.isTech()){ S.view = "panel"; history.replaceState(null, "", location.pathname + "#panel"); }
   if (S.view !== "tesis"){ T.f = null; T.detay = null; }
