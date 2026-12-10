@@ -1619,7 +1619,7 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   .md-akt li small{display:block;font-size:12.5px;color:var(--muted);margin-top:1px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .md-akt time{display:block;font-size:11.5px;color:var(--c);font-weight:600;margin-top:3px}
   .md-bos{color:var(--muted);font-size:14px;margin:6px 0}
-  .md-r2{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px}
+  .md-r2{display:grid;grid-template-columns:1.1fr 1.3fr 1fr;gap:18px}
   .md-rozet{font-size:12px;font-weight:700;padding:5px 10px;border-radius:20px}
   .md-rozet.ok{background:color-mix(in srgb,#17a46a 14%,transparent);color:#17a46a}.md-rozet.warn{background:color-mix(in srgb,#ef8a10 15%,transparent);color:#d2760a}
   .md-hl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -1659,6 +1659,28 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
   .md-ana{min-width:0;overflow-x:clip}
   .md-diger .oz-ust{display:none}.md-diger .oz-alt{border-top:0;margin-top:0;padding-top:0}
   html:has(body.yon-masa){overflow-x:hidden}
+  .md-r2{align-items:stretch}.md-r2>.md-kart{display:flex;flex-direction:column}
+  .md-alt-b{display:flex;align-items:center;gap:7px;margin:4px 0 8px;font-size:12.5px;font-weight:800;letter-spacing:.03em;color:var(--muted);text-transform:uppercase}
+  .md-alt-b svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2}
+  .md-alt-b small{text-transform:none;font-weight:600;letter-spacing:0;opacity:.8}.md-alt-b .md-lnk{margin-left:auto;text-transform:none;letter-spacing:0}
+  .md-alt-b em{font-style:normal;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#e5384a;color:#fff;font-size:11.5px;line-height:20px;text-align:center}
+  .md-dk .md-alt-b:not(:first-of-type){margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+  .md-rozet.bad{background:color-mix(in srgb,#e5384a 14%,transparent);color:#e5384a}
+  .md-dl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+  .md-dl li{--c:#ef8a10;display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:12px;background:var(--sunk);border-left:3px solid var(--c)}
+  .md-dl li.bad{--c:#e5384a}
+  .md-dl li>i{width:34px;height:34px;flex:none;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 15%,transparent);font-style:normal;font-size:17px}
+  .md-dl li>i.md-say{font:800 13px system-ui;color:var(--c)}
+  .md-dl li>div{flex:1;min-width:0}.md-dl b{display:block;font-size:13.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .md-dl small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .md-ok{color:#17a46a;font-weight:700}.md-mahsur{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;background:#e5384a;color:#fff;vertical-align:1px}
+  .md-dl-b{flex:none;border:0;border-radius:10px;padding:7px 10px;font:700 12px system-ui;cursor:pointer;background:#17a46a;color:#fff}.md-dl-b.tamam{background:color-mix(in srgb,#17a46a 15%,transparent);color:#17a46a}
+  .md-dl-tum{margin-top:8px;border:0;background:none;padding:0;cursor:pointer;font-family:inherit}
+  .md-dl-bos{display:flex;align-items:center;gap:8px;margin:0;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,#17a46a 9%,transparent);color:var(--ink);font-size:13px;font-weight:600}
+  .md-dl-bos svg{width:17px;height:17px;stroke:#17a46a;fill:none;stroke-width:2.4;flex:none}
+  .md-bugun{margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+  .md-hl{margin-bottom:16px}.md-r2 .md-h-c{width:74px;height:74px}.md-r2 .md-h small{display:block;font-size:11.5px;line-height:1.3}
+  .md-diger:has(>:only-child){columns:auto}
   .md-diger{columns:2 420px;column-gap:18px}.md-diger>*{break-inside:avoid;margin:0 0 18px}
   @media (max-width:1380px){.md-r1{grid-template-columns:1fr}.md-akt ol{display:grid;grid-template-columns:1fr 1fr;column-gap:20px}.md-akt ol::before{display:none}.md-r2{grid-template-columns:1fr 1fr}.md-r2>:first-child{grid-column:1/-1}.md-kpi{grid-template-columns:repeat(2,1fr)}}
   /* açık tema: mavi yan menü (tasarım örneğindeki gibi) */
@@ -5286,10 +5308,15 @@ function vMasaAna(o){
   if (duyuruAktif()) BG.push(["warn", "shield", "Devriye iptal", (DUY_SEBEP[DUY.v.sebep] || "") + (DUY.v.not ? " · " + DUY.v.not : "")]);
   try { tasKapiBildirim(2).filter(tasKapiAcik).slice(0, 2).forEach(t => BG.push(["mavi", "building", `${t.block ? t.block + " Blok · " : ""}Taşınma / tadilat`, String(t.desc || "").replace(/^⚠️ LİSTEDE YOK · |^Listede var, geldi · /, "").slice(0, 80)])); } catch(e){}
   if (tech || tesis) try { takvimHesap().filter(x => x.sonraki && x.sonraki - simdi < 10*gun).slice(0, 3).forEach(x => { const k = Math.ceil((x.sonraki - simdi)/gun); BG.push([k < 0 ? "bad" : "warn", "wrench", x.ad, k < 0 ? `${-k} gün gecikti` : k === 0 ? "Bugün" : `${k} gün kaldı`]); }); } catch(e){}
+  /* takip gerektirenler: açık asansör + tekrar eden */
+  let asL = []; try { asL = asWaListe(); } catch(e){}
+  const once = t => gunOnce(t) === 0 ? "bugün" : gunOnce(t) + " gün önce";
+  let trS = []; try { trS = [...tekrarListe(tech).map(o => ({n:o.n, b:`${esc(o.yer)} — ${esc(catOf(o.cat).ad)}`, a:`Son bildirim ${once(o.son)}${o.acik ? " · şu an açık" : ""}`})),
+    ...((store.isTech() || (store.isTesis && store.isTesis())) && T.kayitGeldi ? kronikler() : []).map(([eid, n]) => ({n, b:`🛗 ${esc(asAd(eid))}`, a:`${KRONIK_GUN} günde ${n} kez arızalandı · firmayla kalıcı çözüm konuşulmalı`}))].sort((a, b) => b.n - a.n); } catch(e){}
   /* hızlı işlemler */
   const HI = [["#personel", "alert", "kirmizi", "Arıza Bildir"], ["#gorev", "clip", "camgobegi", "Görev Ver"], ["#devriye", "shield", "mavi", "Devriye"],
     ["#tutanak", "tutanak", "pembe", "Olay Tutanağı"], ["#ik", "users", "mor", "Personel"], ["bizkontrol.html", "chart", "lacivert", "Raporlar"]];
-  const kartlar = [ozetKart(tech), malzemeKart(), vardiyaOnayKart(false), bakimStokKart(), tekrarKart(tech), asWaKart()].filter(x => x && x.trim());
+  const kartlar = [ozetKart(tech), malzemeKart(), vardiyaOnayKart(false), bakimStokKart()].filter(x => x && x.trim());
   const tarih = new Date().toLocaleDateString("tr-TR", {weekday:"long", day:"numeric", month:"long"});
   return `<div class="md-ana">
     <header class="md-bas"><div class="md-bas-y"><h1>${selam}, ${esc(dashAd())}!</h1><p>Siteniz bugün nasıl? · <b>${esc(tarih)}</b></p></div>
@@ -5313,12 +5340,20 @@ function vMasaAna(o){
       <section class="md-kart"><div class="md-kb"><h2>Sistem Durumu</h2><span class="md-rozet ${asAriza || acikL.length > 10 ? "warn" : "ok"}">${asAriza ? asAriza + " asansör arızalı" : "Asansörler çalışıyor"}</span></div>
         <div class="md-hl">
           ${mdHalka(asTop ? (asTop - asAriza)/asTop : 1, asAriza ? "#e5384a" : "#17a46a", "%" + Math.round(asTop ? (asTop - asAriza)/asTop*100 : 100), "Asansörler", "wrench")}
-          ${mdHalka(L30.length ? bit.length/L30.length : 1, "#17a46a", "%" + Math.round(L30.length ? bit.length/L30.length*100 : 100), "Çözülen · 30 gün", "check")}
+          ${mdHalka(L30.length ? bit.length/L30.length : 1, "#17a46a", "%" + Math.round(L30.length ? bit.length/L30.length*100 : 100), "30 günde çözülen", "check")}
           ${mdHalka(bit.length ? hizli/bit.length : 1, "#1f6fe0", "%" + Math.round(bit.length ? hizli/bit.length*100 : 100), "24 saatte çözüm", "cal")}
           ${mdHalka(L30.length ? 1 - acikL.length/Math.max(L30.length, 1) : 1, acikL.length ? "#f08a1c" : "#17a46a", String(acikL.length), "Bekleyen iş", "alert")}
-        </div></section>
-      <section class="md-kart"><div class="md-kb"><h2>Bugün & Duyurular</h2>${tech || tesis ? `<a class="md-lnk" href="#tesis" data-act="tSekmeGit" data-v="takvim">Takvim ${ic("sag")}</a>` : ""}</div>
-        ${BG.length ? `<ul class="md-bg">${BG.slice(0, 4).map(([s, k, t, a]) => `<li class="${s}"><i>${ic(k)}</i><div><b>${esc(t)}</b><small>${esc(a)}</small></div></li>`).join("")}</ul>` : `<div class="md-bos md-bos-ok"><i>${ic("check")}</i><div><b>Bugün için not yok</b><small>Kesinti, taşınma ya da yaklaşan bakım görünmüyor</small></div></div>`}</section>
+        </div>
+        <div class="md-bugun"><p class="md-alt-b">${ic("cal")}Bugün${tech || tesis ? `<a class="md-lnk" href="#tesis" data-act="tSekmeGit" data-v="takvim">Takvim ${ic("sag")}</a>` : ""}</p>
+        ${BG.length ? `<ul class="md-bg">${BG.slice(0, 3).map(([s, k, t, a]) => `<li class="${s}"><i>${ic(k)}</i><div><b>${esc(t)}</b><small>${esc(a)}</small></div></li>`).join("")}</ul>` : `<p class="md-dl-bos">${ic("check")}Kesinti, taşınma ya da yaklaşan bakım yok</p>`}</div></section>
+      <section class="md-kart md-dk"><div class="md-kb"><h2>Takip Gerektirenler</h2>${asL.length + trS.length ? `<span class="md-rozet ${asL.length ? "bad" : "warn"}">${asL.length + trS.length} konu</span>` : ""}</div>
+        <p class="md-alt-b">${ic("wrench")}Açık asansör arızaları${asL.length ? ` <em class="bad">${asL.length}</em>` : ""}</p>
+        ${asL.length ? `<ul class="md-dl">${asL.slice(0, 3).map(k => `<li class="bad"><i><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;stroke:#e5384a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7.5 9.5 9 8l1.5 1.5M13.5 14.5 15 16l1.5-1.5"/></svg></i><div><b>${esc(k.blok)} Blok${k.no && k.no !== "?" ? " · " + esc(k.no) + ". asansör" : ""}${k.mahsur ? ` <span class="md-mahsur">Mahsur</span>` : ""}</b><small>${esc(String(k.ariza || "Asansör arızalı").slice(0, 70))} · ${saatYaz(k.ts)}${k.bildirildi ? ` · <span class="md-ok">✓ firmaya bildirildi</span>` : ""}</small></div><button class="md-dl-b${k.bildirildi ? " tamam" : ""}" data-act="asWa" data-v="${k.tip}:${esc(k.id)}" title="${k.bildirildi ? "Tekrar gönder" : "Gruba gönder"}">📲 ${k.bildirildi ? "Tekrar" : "Gönder"}</button></li>`).join("")}</ul>${asL.length > 3 ? `<a class="md-lnk md-dl-tum" href="#tesis">+${asL.length - 3} asansör daha ${ic("sag")}</a>` : ""}`
+          : `<p class="md-dl-bos">${ic("check")}Tüm asansörler çalışıyor</p>`}
+        <p class="md-alt-b">${ic("alert")}Tekrar eden arızalar <small>son 30 gün</small></p>
+        ${trS.length ? `<ul class="md-dl">${trS.slice(0, S.trAcik ? 8 : 3).map(t => `<li class="warn"><i class="md-say">${t.n}×</i><div><b>${t.b}</b><small>${t.a}</small></div></li>`).join("")}</ul>${trS.length > 3 ? `<button type="button" class="md-lnk md-dl-tum" data-act="trTum">${S.trAcik ? "Daha az göster" : `+${trS.length - 3} konu daha`} ${ic("sag")}</button>` : ""}`
+          : `<p class="md-dl-bos">${ic("check")}Tekrar eden arıza yok</p>`}
+      </section>
       <section class="md-kart md-ekip"><div class="md-kb"><h2>Şu An Görevde</h2><a class="md-lnk" href="#ik">Puantaj ${ic("sag")}</a></div>
         ${(() => { const G = {guvenlik:["Güvenlik","mavi","shield"], temizlik:["Temizlik","yesil","broom"], bahce:["Bahçe","yesil","lamba"]};
           const P = ikIceride(); if (!P.length) return `<div class="md-bos md-bos-ok md-bos-n"><i>${ic("users")}</i><div><b>Mesaide kimse görünmüyor</b><small>Personel QR ile giriş yaptıkça burada listelenir</small></div></div>`;
