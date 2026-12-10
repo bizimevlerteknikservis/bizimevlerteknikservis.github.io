@@ -5225,6 +5225,11 @@ function ozetKart(tech){
     </div></section>`;
 }
 
+/* Aidat: borç ve ödeme sitemizde tutulmaz; sakin, yönetimin muhasebe programı Bulut Yönetim'in resmi "Bulut Pro" uygulamasına yönlendirilir.
+   Adresler sabittir (yalnızca resmi mağaza sayfaları). */
+const BULUT_PRO = () => /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  ? "https://apps.apple.com/tr/app/id6448960108"
+  : "https://play.google.com/store/apps/details?id=com.bulutyonetim.mobile.pro";
 /* 🏠 Sitem (sakin ana menüsü): sakin uygulamasının bölümleri. Çalışanlar açık; altyapısı hazırlanmakta olanlar "Yakında" ile kilitli.
    (Örnek veri sakine asla gösterilmez: kilitli bölümler yalnızca ne geleceğini anlatır.) */
 function vSitem(){
@@ -5241,6 +5246,7 @@ function vSitem(){
     <div class="st-izg">
       ${A("#randevu", "alert", "kirmizi", "Arıza bildir", "Dairenizdeki ya da ortak alandaki arızayı bildirin")}
       ${A("#randevularim", "clip", "mavi", "Bildirimlerim", "Arızanızın durumu ve teknisyen notları")}
+      <a class="st-k canli yesil" href="${BULUT_PRO()}" target="_blank" rel="noopener noreferrer"><i>${ic("wallet")}</i><b>Aidat öde</b><small>Borcunuzu görün ve ödeyin · Bulut Pro uygulaması</small><em>BULUT PRO</em></a>
     </div>
     <p class="st-bol">Yakında</p>
     <div class="st-izg">
