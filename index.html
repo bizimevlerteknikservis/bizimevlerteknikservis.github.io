@@ -8795,7 +8795,7 @@ document.addEventListener("click", async e => {
       if (!f.blok){ f.hata = "Bloğu seçin"; render(); return; }
       if (!k || !k.kod){ f.hata = "Önce güvenlik kodunuzu girin"; render(); return; }
       const turAd = {giris:"Taşınma (giriş)", cikis:"Taşınma (çıkış)", tadilat:"Tadilat"}[f.tur];
-      const desc = [f.kayit==="kayitsiz" ? "⚠️ LİSTEDE YOK" : "Listede var, geldi", turAd, f.plaka ? "Plaka: " + f.plaka.trim().toLocaleUpperCase("tr") : "", f.firma ? "Firma: " + f.firma.trim() : "", (f.not||"").trim()].filter(Boolean).join(" · ").slice(0, 480);
+      const desc = [f.kayit==="kayitsiz" ? "⚠️ LİSTEDE YOK" : "Listede var, geldi", turAd, f.plaka ? "Plaka: " + f.plaka.trim().toLocaleUpperCase("tr") : "", f.firma ? "Firma: " + f.firma.trim() : "", (f.not||"").trim(), f.tur === "cikis" ? "🔐 Yapılacak: yüz tanıma + kart kaydı iptali, son sayaç okuması, aidat/Bulut Pro hesabı kapatma" : ""].filter(Boolean).join(" · ").slice(0, 480);
       S.sending = true; render();
       try { const a = await store.create({src:"personel", kod:k.kod, rol:"Güvenlik", cat:"p_tasinma", issues:[turAd], desc, name:k.ad, phone:"", block:f.blok, kat: f.daire ? "Daire " + String(f.daire).trim() : "", alan:"", flat: String(f.daire||"").trim().slice(0,6), fotoSayi:0});
         telegramBildir(a); S.gt = {ok:true, tur:f.tur, blok:f.blok}; toast("Bildirildi"); }
