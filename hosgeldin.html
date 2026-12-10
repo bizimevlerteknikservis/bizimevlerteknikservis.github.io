@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1747b5">
+<meta name="robots" content="noindex">
+<title>Bizimevler 1'e Hoş Geldiniz</title>
+<link rel="icon" href="icons/sakin-192.png">
+<style>
+  /* Yeni sakin karşılama rehberi. Kişisel bilgi içermez: yalnızca ?blok=B4 ile bloğa özel satırlar gösterilir.
+     ⚠️ "YONETIM_EKLEYECEK" yazan yerler yönetimden bilgi gelince doldurulacak. */
+  :root{--ink:#13243b;--muted:#5d6f86;--line:#e3e9f2;--bg:#f2f5fa;--card:#fff;--mavi:#1f6fe0;--yesil:#17a46a;--turuncu:#ef8a10;--kirmizi:#e5384a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+  .ust{background:linear-gradient(160deg,#1747b5,#0f2f80 70%);color:#fff;padding:calc(26px + env(safe-area-inset-top)) 20px 64px;position:relative;overflow:hidden}
+  .ust::after{content:"";position:absolute;inset:0;background:url(harita-hd.jpg) center/cover;opacity:.16;mix-blend-mode:luminosity}
+  .ust>*{position:relative;z-index:1;max-width:640px;margin-left:auto;margin-right:auto}
+  .marka{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.06em;font-size:13px;opacity:.9}
+  .marka i{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-style:normal;font-size:18px}
+  h1{margin:18px 0 6px;font-size:30px;line-height:1.15}
+  .ust p{margin:0;font-size:15.5px;line-height:1.5;opacity:.92}
+  .blokrozet{display:inline-flex;align-items:center;gap:6px;margin-top:14px;padding:7px 12px;border-radius:12px;background:rgba(255,255,255,.16);font-weight:700;font-size:14px}
+  main{max-width:640px;margin:-40px auto 0;padding:0 14px calc(40px + env(safe-area-inset-bottom));position:relative;z-index:2}
+  .k{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px;box-shadow:0 6px 18px rgba(20,50,100,.07)}
+  .k h2{margin:0 0 12px;font-size:17px;display:flex;align-items:center;gap:10px}
+  .k h2 b{width:34px;height:34px;flex:none;border-radius:11px;display:grid;place-items:center;font-size:18px;background:#eef3fb}
+  .k p{margin:0 0 8px;font-size:14.5px;line-height:1.55}
+  ul.m{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:9px}
+  ul.m li{display:flex;gap:10px;font-size:14.5px;line-height:1.45}
+  ul.m li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mavi);flex:none;margin-top:7px}
+  ul.m li b{font-weight:700}
+  .eks{display:inline-block;padding:1px 7px;border-radius:6px;background:#fff3e0;color:#b36200;font-size:12.5px;font-weight:700;border:1px dashed #f0b46b}
+  .liste{display:flex;flex-direction:column;gap:8px}
+  .liste label{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:14px;background:var(--bg);cursor:pointer;font-size:14.5px;line-height:1.4}
+  .liste input{width:22px;height:22px;flex:none;accent-color:var(--yesil);margin:0}
+  .liste label.ok{background:#e8f7ef}.liste label.ok span{text-decoration:line-through;color:var(--muted)}
+  .liste a{color:var(--mavi);font-weight:700}
+  .ilerleme{height:8px;border-radius:5px;background:var(--line);overflow:hidden;margin:2px 0 14px}.ilerleme i{display:block;height:100%;background:var(--yesil);width:0;transition:width .3s}
+  .tel{display:grid;gap:8px}
+  .tel a,.tel div{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--bg);text-decoration:none;color:var(--ink)}
+  .tel b{display:block;font-size:14.5px}.tel small{font-size:12.5px;color:var(--muted)}
+  .tel em{margin-left:auto;font-style:normal;font-weight:800;font-size:13px;color:#fff;background:var(--yesil);padding:8px 12px;border-radius:10px;white-space:nowrap}
+  .tel i{font-style:normal;font-size:20px;width:26px;text-align:center}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px;border-radius:14px;background:var(--mavi);color:#fff;font-weight:800;text-decoration:none;font-size:15px;margin-top:10px}
+  .btn.kirmizi{background:var(--kirmizi)}.btn.ac{background:#eef3fb;color:var(--mavi)}
+  .adim{counter-reset:a;display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+  .adim li{counter-increment:a;display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.45}
+  .adim li::before{content:counter(a);width:24px;height:24px;flex:none;border-radius:50%;background:var(--mavi);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+  .alt{text-align:center;font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.5}
+  .alt a{color:var(--muted)}
+  .taslak{background:#fff8ec;border:1px dashed #f0b46b;color:#7a4a00;border-radius:14px;padding:10px 14px;font-size:13px;margin-bottom:14px;line-height:1.45}
+</style>
+</head>
+<body>
+<header class="ust">
+  <div class="marka"><i>🏢</i>BİZİMEVLER 1 · AVCILAR</div>
+  <h1>Hoş geldiniz! 👋</h1>
+  <p id="karsilama">Yeni evinizde mutlu günler dileriz. Sitede yaşamayı kolaylaştıracak her şey bu sayfada. Telefonunuza kaydetmeyi unutmayın.</p>
+  <div class="blokrozet" id="blokRozet" hidden>📍 <span></span></div>
+</header>
+<main>
+  <div class="taslak" id="taslakNot">📝 <b>Taslak:</b> <span class="eks">turuncu</span> yazan bilgiler yönetim tarafından eklenecek.</div>
+
+  <section class="k">
+    <h2><b>✅</b>İlk hafta yapılacaklar</h2>
+    <div class="ilerleme"><i id="ilerleme"></i></div>
+    <div class="liste" id="liste">
+      <label><input type="checkbox" data-k="bulut"><span><b>Bulut Pro'yu indirin</b>, aidat hesabınızı görün. <a id="bulutLink" href="#" target="_blank" rel="noopener noreferrer">İndir →</a></span></label>
+      <label><input type="checkbox" data-k="abone"><span><b>Elektrik, su ve doğalgaz aboneliğini</b> kendi adınıza alın. Taşındığınız günkü sayaç değerlerini fotoğraflayın.</span></label>
+      <label><input type="checkbox" data-k="plaka"><span><b>Araç plakanızı</b> yönetime bildirin.</span></label>
+      <label><input type="checkbox" data-k="kart"><span><b>Kapı kartı / interkom</b> kaydınızı yaptırın. <span class="eks">nereden alınır — yönetim ekleyecek</span></span></label>
+      <label><input type="checkbox" data-k="ekran"><span>Bu sayfayı ve <a href="index.html">site uygulamasını</a> <b>ana ekranınıza ekleyin</b>. Arıza, duyuru, market ve kuaför oradan.</span></label>
+    </div>
+  </section>
+
+  <section class="k">
+    <h2><b>📞</b>Önemli numaralar</h2>
+    <div class="tel">
+      <div><i>🛡️</i><span><b>Güvenlik</b><small>7/24</small></span><em style="background:#f0b46b">Yönetim ekleyecek</em></div>
+      <div><i>🏢</i><span><b>Yönetim ofisi</b><small>Çalışma saatleri yönetim ekleyecek</small></span><em style="background:#f0b46b">Yönetim ekleyecek</em></div>
+      <a href="tel:+905312178121"><i>🛒</i><span><b>Site Market</b><small>Sipariş: uygulamadan ya da WhatsApp</small></span><em>Ara</em></a>
+      <a href="tel:+905526972420"><i>✂️</i><span><b>Site Kuaförü</b><small>Randevu: uygulamadan ya da WhatsApp</small></span><em>Ara</em></a>
+      <a href="tel:112"><i>🚑</i><span><b>Acil çağrı</b><small>Ambulans, itfaiye, polis</small></span><em style="background:var(--kirmizi)">112</em></a>
+    </div>
+  </section>
+
+  <section class="k">
+    <h2><b>🔧</b>Bir şey bozulursa</h2>
+    <ol class="adim">
+      <li><span>Site uygulamasını açın, <b>Arıza bildir</b>'e dokunun.</span></li>
+      <li><span>Ne bozuldu, nerede: seçin ve kısaca yazın (fotoğraf ekleyebilirsiniz).</span></li>
+      <li><span>Gönderin. Durumunu <b>Bildirimlerim</b>'den takip edersiniz; teknisyen ilgilenince haber gelir.</span></li>
+    </ol>
+    <a class="btn" href="index.html">🔧 Arıza bildir</a>
+  </section>
+
+  <section class="k">
+    <h2><b>📋</b>Site kuralları (özet)</h2>
+    <ul class="m">
+      <li><span><b>Tadilat saatleri:</b> <span class="eks">yönetim ekleyecek</span>. Tadilat ve taşınmadan önce yönetime haber verin.</span></li>
+      <li><span><b>Sessizlik saatleri:</b> <span class="eks">yönetim ekleyecek</span></span></li>
+      <li><span><b>Evcil hayvanlar:</b> <span class="eks">yönetim ekleyecek</span></span></li>
+      <li><span><b>Otopark:</b> <span class="eks">yönetim ekleyecek</span></span></li>
+      <li><span>Ortak alanlara (merdiven, koridor, sığınak) eşya bırakmayın; yangın çıkışları her zaman açık kalmalı.</span></li>
+      <li><span>Balkondan halı, örtü silkelemeyin; aşağıdaki komşuların balkonuna düşer.</span></li>
+    </ul>
+    <p style="margin-top:10px;font-size:13px;color:var(--muted)">Kuralların tamamı sitenin Yönetim Planı'nda yer alır.</p>
+  </section>
+
+  <section class="k">
+    <h2><b>♻️</b>Çöp ve geri dönüşüm</h2>
+    <ul class="m">
+      <li><span><b>Çöp toplama saatleri:</b> <span class="eks">yönetim ekleyecek</span></span></li>
+      <li><span><b>Çöp odası:</b> <span id="copYer"><span class="eks">yönetim ekleyecek</span></span></span></li>
+      <li><span>Kâğıt, plastik, cam ve metali geri dönüşüm kutularına ayırın. Pil ve elektronik atıkları güvenliğe teslim edin.</span></li>
+      <li><span>Büyük eşyaları (koltuk, dolap) çöp odasına bırakmayın; teslim için yönetime haber verin.</span></li>
+    </ul>
+  </section>
+
+  <section class="k">
+    <h2><b>🆘</b>Deprem ve acil durum</h2>
+    <ul class="m">
+      <li><span><b>Toplanma alanı:</b> <span class="eks">yönetim ekleyecek</span></span></li>
+      <li><span><b>Sığınak:</b> <span class="eks">yönetim ekleyecek</span></span></li>
+      <li><span>Yangın ya da deprem anında <b>asansörü kullanmayın</b>, merdivenleri kullanın.</span></li>
+      <li><span>Bir deprem çantası hazırlayın: su, el feneri, düdük, ilaçlar, önemli evrakların fotokopisi.</span></li>
+    </ul>
+    <a class="btn ac" href="https://www.afad.gov.tr" target="_blank" rel="noopener noreferrer">AFAD hazırlık bilgileri →</a>
+  </section>
+
+  <section class="k">
+    <h2><b>🏪</b>Site içi hizmetler</h2>
+    <ul class="m">
+      <li><span><b>Site Market</b>: uygulamadan sipariş verin, kapınıza gelsin.</span></li>
+      <li><span><b>Site Kuaförü</b>: uygulamadan randevu alın.</span></li>
+      <li><span><b>Duyurular</b>: kesinti, bakım ve yönetim duyuruları uygulamadaki <b>Sitem → Duyurular</b>'da.</span></li>
+      <li><span><b>Aidat</b>: Bulut Pro uygulamasından görüp ödeyebilirsiniz.</span></li>
+    </ul>
+    <a class="btn" href="index.html#sitem">🏠 Sitem'i aç</a>
+  </section>
+
+  <p class="alt">Bizimevler 1 Sitesi Yönetimi<br>Bu sayfa kişisel bilgi içermez. <a href="index.html#randevu">KVKK aydınlatma metni</a> uygulamadaki formların altındadır.</p>
+</main>
+<script>
+(function(){
+  /* blok: yalnızca bilinen blok kodları kabul edilir (bağlantıya kişisel veri konmaz) */
+  var BLOKLAR = ["A1","A2","A3","A4","A5","A6","A7","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","E","F1","F2"];
+  var b = (new URLSearchParams(location.search).get("blok") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (BLOKLAR.indexOf(b) >= 0) { var r = document.getElementById("blokRozet"); r.hidden = false; r.querySelector("span").textContent = b + " Blok sakinimiz"; }
+  /* Bulut Pro: resmi mağaza sayfaları */
+  var ios = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  document.getElementById("bulutLink").href = ios ? "https://apps.apple.com/tr/app/id6448960108" : "https://play.google.com/store/apps/details?id=com.bulutyonetim.mobile.pro";
+  /* yapılacaklar listesi: yalnızca bu telefonda hatırlanır */
+  var KEY = "bz1-hosgeldin", d = {};
+  try { d = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  var kutular = document.querySelectorAll("#liste input");
+  function guncelle(){ var n = 0; kutular.forEach(function(k){ k.closest("label").classList.toggle("ok", k.checked); if (k.checked) n++; });
+    document.getElementById("ilerleme").style.width = (n / kutular.length * 100) + "%"; }
+  kutular.forEach(function(k){ k.checked = !!d[k.dataset.k]; k.addEventListener("change", function(){ d[k.dataset.k] = k.checked; try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {} guncelle(); }); });
+  guncelle();
+  if (!document.querySelector(".eks")) document.getElementById("taslakNot").hidden = true;
+})();
+</script>
+</body>
+</html>

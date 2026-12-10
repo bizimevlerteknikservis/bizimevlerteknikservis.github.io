@@ -6195,6 +6195,12 @@ document.addEventListener("click", async e => {
 function gtForm(){
   const f = S.gt;
   if (!f) return `<button class="cta" data-act="gtAc" style="margin-bottom:14px">➕ Taşınma / tadilat bildir</button>`;
+  if (f.ok && f.tur === "giris") return `<div class="t-uyari yesil" style="margin-bottom:10px">✓ Bildirildi. Teknisyen ve yönetim haberdar edildi.</div>
+    <section class="step" style="border:2px solid #17a46a"><h2><span>👋</span>Yeni sakine hoş geldin rehberi</h2>
+      <p class="hint" style="margin:0 0 10px">Site kuralları, önemli numaralar, çöp saatleri ve ilk hafta yapılacaklar. Sakinin kişisel bilgisi bağlantıda yer almaz.</p>
+      <label class="f">Sakinin cep telefonu (WhatsApp)<input id="hg_tel" inputmode="tel" maxlength="16" placeholder="05xx xxx xx xx"></label>
+      <div class="grid2"><button class="cta" data-act="hgWa" data-v="${esc(f.blok || "")}" style="background:#1fa855">WhatsApp ile gönder</button><button class="cta ghost" data-act="hgPaylas" data-v="${esc(f.blok || "")}">Paylaş / kopyala</button></div>
+      <button class="pill-btn" data-act="gtAc" style="margin-top:10px">Yeni bildirim</button></section>`;
   if (f.ok) return `<div class="t-uyari yesil" style="margin-bottom:14px">✓ Bildirildi. Teknisyen ve yönetim haberdar edildi. <button class="pill-btn" data-act="gtAc" style="margin-left:6px">Yeni bildirim</button></div>`;
   return `<section class="step" style="border:2px solid #2b7cd3"><h2><span>🚚</span>Taşınma / tadilat bildir</h2>
     <div class="prefs">${[["giris","🚚 Taşınma (giriş)"],["cikis","🚚 Taşınma (çıkış)"],["tadilat","🔨 Tadilat"]].map(([k,a])=>`<button class="pref" data-act="gtTur" data-v="${k}" aria-pressed="${f.tur===k}">${a}</button>`).join("")}</div>
@@ -8784,9 +8790,19 @@ document.addEventListener("click", async e => {
       const desc = [f.kayit==="kayitsiz" ? "⚠️ LİSTEDE YOK" : "Listede var, geldi", turAd, f.plaka ? "Plaka: " + f.plaka.trim().toLocaleUpperCase("tr") : "", f.firma ? "Firma: " + f.firma.trim() : "", (f.not||"").trim()].filter(Boolean).join(" · ").slice(0, 480);
       S.sending = true; render();
       try { const a = await store.create({src:"personel", kod:k.kod, rol:"Güvenlik", cat:"p_tasinma", issues:[turAd], desc, name:k.ad, phone:"", block:f.blok, kat: f.daire ? "Daire " + String(f.daire).trim() : "", alan:"", flat: String(f.daire||"").trim().slice(0,6), fotoSayi:0});
-        telegramBildir(a); S.gt = {ok:true}; toast("Bildirildi"); }
+        telegramBildir(a); S.gt = {ok:true, tur:f.tur, blok:f.blok}; toast("Bildirildi"); }
       catch(e){ console.error(e); f.hata = (e && e.code === "permission-denied") ? "Gönderilemedi: kodunuz geçersiz ya da pasif." : "Gönderilemedi, internet bağlantınızı kontrol edin."; }
       S.sending = false; render(); return; }
+    else if (act==="hgWa" || act==="hgPaylas"){
+      const url = new URL("hosgeldin.html" + (b.dataset.v ? "?blok=" + encodeURIComponent(b.dataset.v) : ""), location.href).href;
+      const msg = `Bizimevler 1'e hoş geldiniz! 🏡 Site kuralları, önemli numaralar ve ilk hafta yapılacaklar bu rehberde:\n${url}`;
+      if (act==="hgWa"){ let t = ((document.getElementById("hg_tel")||{}).value || "").replace(/\D/g, "");
+        if (t.length === 10 && t[0] === "5") t = "90" + t; else if (t.length === 11 && t[0] === "0") t = "9" + t;
+        if (!/^905\d{9}$/.test(t)){ toast("Geçerli bir cep telefonu yazın (05xx…)"); return; }
+        window.open("https://wa.me/" + t + "?text=" + encodeURIComponent(msg), "_blank", "noopener"); return; }
+      if (navigator.share){ try { await navigator.share({title:"Bizimevler 1'e hoş geldiniz", text:msg}); } catch(e){} return; }
+      try { await navigator.clipboard.writeText(msg); toast("Bağlantı kopyalandı"); } catch(e){ prompt("Bağlantıyı kopyalayın:", url); }
+      return; }
     else if (act==="gelAc"){ S.gel = {ac:true, sebep:"", not:""}; render(); return; }
     else if (act==="gelKapat"){ S.gel = null; render(); return; }
     else if (act==="gelSebep"){ syncForm(); S.gel.sebep = b.dataset.v; S.gel.hata = ""; render(); return; }
