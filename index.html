@@ -5318,6 +5318,7 @@ function vSitem(){
       ${A("#randevu", "alert", "kirmizi", "Arıza bildir", "Dairenizdeki ya da ortak alandaki arızayı bildirin")}
       ${A("#randevularim", "clip", "mavi", "Bildirimlerim", "Arızanızın durumu ve teknisyen notları")}
       <a class="st-k canli turuncu" href="#duyurular"><i>${ic("bell")}</i><b>Duyurular</b><small>${esc(DUYURULAR[0] ? DUYURULAR[0].baslik : "Site yönetiminin duyuruları")}</small><em>${DUYURULAR.length ? "YENİ" : "AÇIK"}</em></a>
+      <a class="st-k canli lacivert" href="hosgeldin.html"><i>${ic("home")}</i><b>Site rehberi</b><small>Kurallar, önemli numaralar, yeni taşınanlar için yapılacaklar</small><em>AÇIK</em></a>
       ${A("#isletme-market", "store", "pembe", "Site market", "Sipariş verin, kapınıza gelsin")}
       <a class="st-k canli mor" href="#isletme-kuafor"><i>${ik("makas")}</i><b>Kuaför randevusu</b><small>Site içi kuaförden saat alın</small><em>AÇIK</em></a>
       <a class="st-k canli yesil" href="${BULUT_PRO()}" target="_blank" rel="noopener noreferrer"><i>${ic("wallet")}</i><b>Aidat öde</b><small>Borcunuzu görün ve ödeyin · Bulut Pro uygulaması</small><em>BULUT PRO</em></a>
@@ -6201,6 +6202,13 @@ function gtForm(){
       <label class="f">Sakinin cep telefonu (WhatsApp)<input id="hg_tel" inputmode="tel" maxlength="16" placeholder="05xx xxx xx xx"></label>
       <div class="grid2"><button class="cta" data-act="hgWa" data-v="${esc(f.blok || "")}" style="background:#1fa855">WhatsApp ile gönder</button><button class="cta ghost" data-act="hgPaylas" data-v="${esc(f.blok || "")}">Paylaş / kopyala</button></div>
       <button class="pill-btn" data-act="gtAc" style="margin-top:10px">Yeni bildirim</button></section>`;
+  if (f.ok && f.tur === "cikis") return `<div class="t-uyari yesil" style="margin-bottom:10px">✓ Bildirildi. Teknisyen ve yönetim haberdar edildi.</div>
+    <section class="step" style="border:2px solid #e5384a"><h2><span>🔐</span>Çıkış yapan sakin: unutmayın</h2>
+      <ul style="margin:0 0 10px;padding-left:18px;line-height:1.6;font-size:14.5px">
+        <li><b>${esc(f.blok || "")}${f.blok ? " Blok" : ""}</b> için <b>yüz tanıma ve kart kaydını</b> iptal ettirin. Taşınan kişi siteye girmeye devam edemesin.</li>
+        <li>Teknik servisten <b>son sayaç okumasını</b> isteyin (yeni gelenle tüketim tartışması olmasın).</li>
+        <li>Yönetime bildirin: aidat ve Bulut Pro hesabı kapatılsın.</li></ul>
+      <button class="pill-btn" data-act="gtAc">Yeni bildirim</button></section>`;
   if (f.ok) return `<div class="t-uyari yesil" style="margin-bottom:14px">✓ Bildirildi. Teknisyen ve yönetim haberdar edildi. <button class="pill-btn" data-act="gtAc" style="margin-left:6px">Yeni bildirim</button></div>`;
   return `<section class="step" style="border:2px solid #2b7cd3"><h2><span>🚚</span>Taşınma / tadilat bildir</h2>
     <div class="prefs">${[["giris","🚚 Taşınma (giriş)"],["cikis","🚚 Taşınma (çıkış)"],["tadilat","🔨 Tadilat"]].map(([k,a])=>`<button class="pref" data-act="gtTur" data-v="${k}" aria-pressed="${f.tur===k}">${a}</button>`).join("")}</div>
