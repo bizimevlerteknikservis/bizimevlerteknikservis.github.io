@@ -611,6 +611,16 @@ html.koyu .ad-aylar>div.gec{background:rgba(255,107,102,.1);border-color:rgba(25
 @keyframes sbAnten{50%{fill:#ffd166}}
 .sb-dalga{opacity:0}.sb-k.konusuyor .sb-dalga{animation:sbDalga 1.4s infinite}
 @keyframes sbDalga{0%{opacity:.8;transform:scale(.9)}100%{opacity:0;transform:scale(1.35)}}
+.dy-sss{margin:14px 12px 0;padding:14px;border-radius:16px;background:var(--sunk,#f3f6fb)}
+.dy-sss-b{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.dy-sss h3{margin:0;font-size:16px;color:var(--ink)}
+.dy-sss-hep{border:0;border-radius:12px;padding:8px 12px;background:linear-gradient(135deg,#1f6fe0,#5b4fe0);color:#fff;font:800 13px system-ui;cursor:pointer;white-space:nowrap}
+.dy-q{background:var(--surface,#fff);border:1px solid var(--line);border-radius:14px;margin-top:8px;overflow:hidden}
+.dy-q summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 14px;cursor:pointer;font-weight:700;font-size:14.5px;color:var(--ink);line-height:1.35}
+.dy-q summary::-webkit-details-marker{display:none}.dy-q summary span{flex:1}
+.dy-q summary i{font-style:normal;font-size:22px;color:var(--muted);transition:transform .2s}.dy-q[open] summary i{transform:rotate(90deg)}
+.dy-q p{margin:0;padding:0 14px 10px;font-size:14px;line-height:1.6;color:var(--ink)}
+.dy-q-ses{margin:0 14px 12px;border:1px solid color-mix(in srgb,#5b4fe0 35%,transparent);background:color-mix(in srgb,#5b4fe0 8%,transparent);color:#4a3fd0;border-radius:10px;padding:7px 11px;font:700 13px system-ui;cursor:pointer}
+.dy-sss .dy-not{margin:10px 2px 0 !important}
 .dy-k{background:var(--surface,#fff);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin:4px 0 16px;box-shadow:0 4px 14px rgba(20,50,100,.06)}
 .dy-ust{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 0;font-size:12.5px;color:var(--muted);font-weight:600}
 .dy-ust span{padding:3px 9px;border-radius:8px;background:color-mix(in srgb,#ef8a10 15%,transparent);color:#c46d06;font-weight:800;font-size:11px;letter-spacing:.04em}
@@ -5341,9 +5351,13 @@ function sbOku(){
 }
 function sbDur(){ SB.oynuyor = false; SB.tok = (SB.tok || 0) + 1; try { speechSynthesis.cancel(); } catch(e){} sbCiz(); }
 function sesBotKapat(){ sbDur(); if (SB.el) SB.el.remove(); SB.el = null; }
-function sesBotAc(id){
-  const d = DUYURULAR.find(x => x.id === id); if (!d || !d.sesli) return;
-  sesBotKapat(); Object.assign(SB, {d, i:0, oynuyor:false, bitti:false});
+function sesBotAc(id, o){
+  o = o || {};
+  const d0 = DUYURULAR.find(x => x.id === id); if (!d0) return;
+  const liste = o.sss ? (o.tek ? [d0.sss[o.i]] : d0.sss).map(q => ({b:q.s, g:q.g, s:q.s + " " + q.k})) : d0.sesli;
+  if (!liste || !liste.length) return;
+  const d = {...d0, sesli:liste, baslik: o.sss ? (o.tek ? "Soru-cevap" : "Sık sorulan sorular") + " · " + d0.baslik : d0.baslik};
+  sesBotKapat(); Object.assign(SB, {d, i:(o.sss && !o.tek) ? (o.i || 0) : 0, oynuyor:false, bitti:false});
   const destek = !!window.speechSynthesis;
   const el = document.createElement("div"); el.className = "sb-ort"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "Sesli anlatım");
   el.innerHTML = `<div class="sb-k"><div class="sb-ust"><div class="sb-bot">${SESBOT_SVG}</div><div><b>Bizim Asistan</b><small>${esc(d.baslik)}</small></div><button type="button" class="sb-kapat" data-sb="kapat" aria-label="Kapat">✕</button></div>
@@ -5378,10 +5392,45 @@ const DUYURULAR = [
     not:"E Blok: aylık 14.634 TL (2027 payı 11.300 TL + 2026 farkı 3.334 TL)",
     link:"https://bizimevlersitesi.com/Ecrimisil_Duyuru_2027.pdf", linkYazi:"Detaylı bilgilendirmeyi aç (PDF)",
     imza:"Bizimevler 1 Sitesi Yönetim Kurulu",
+    /* Sık sorulan sorular: tamamı Yönetim Kurulu'nun 03.12.2026 tarihli 10 sayfalık bilgilendirmesinden (s = soru, g = cevap, k = seslendirme) */
+    sss:[
+      {s:"Ecrimisil nedir?", g:"Kamuya ait bir taşınmazın kullanımı karşılığında idarenin belirlediği işgal bedelidir; kira niteliği taşımaz. Bedel idare tarafından sonradan hesaplanıp tebliğ edildiği için yıl başında kesin bilinemez, işletme projesinde tahmini olarak yer alır.",
+        k:"Ecrimisil, kamuya ait bir taşınmazın kullanımı karşılığında idarenin belirlediği işgal bedelidir. Kira niteliği taşımaz. Bedel, idare tarafından sonradan hesaplanıp tebliğ edildiği için yıl başında kesin olarak bilinemez. Bu yüzden işletme projesinde tahmini olarak yer alır."},
+      {s:"Hangi alanlar için ödüyoruz?", g:"Site çevre duvarı içinde kalan ve Avcılar Belediyesi'ne ait park alanı (8.850 m²) ile Begonya ve Amber sokakları (9.640 m²). Toplam 18.490 m². Belediye bu alanlar için 2015'ten beri ecrimisil tahakkuk ettirmektedir.",
+        k:"Site çevre duvarı içinde kalan ve Avcılar Belediyesine ait park alanı için, ve Begonya ile Amber sokakları için ödüyoruz. Park alanı 8 bin 850, yollar 9 bin 640 metrekare. Toplam 18 bin 490 metrekare. Belediye bu alanlar için 2015 yılından bu yana ecrimisil tahakkuk ettirmektedir."},
+      {s:"Ben o parkı ya da yolları kullanmıyorum, neden ödüyorum?", g:"Kat Mülkiyeti Kanunu md. 20'ye göre kat malikleri ortak giderlere katılır; ortak yer ve tesislerden yararlanmaya ihtiyaç bulunmadığı ileri sürülerek gider payından kaçınılamaz. Ecrimisil sitenin ortak giderleri arasındadır.",
+        k:"Kat Mülkiyeti Kanununun 20. maddesine göre, kat malikleri ortak giderlere katılmak zorundadır. Ortak yer ve tesislerden yararlanmaya ihtiyaç olmadığı söylenerek gider payından kaçınılamaz. Ecrimisil de sitemizin ortak giderleri arasındadır."},
+      {s:"Bedel neden bu kadar arttı?", g:"Uzun yıllar düşük seyreden bedel, Belediye Kıymet Takdir Komisyonu'nun 2023 ve 2026'da yaptığı yeni değerlemelerle büyük ölçüde arttı. Ara yıllarda resmi yeniden değerleme oranıyla güncellendi. Aylık bedel (indirimsiz): 2021'de 14.349 TL, 2022'de 16.946 TL, 2023'te 282.500 TL, 2024'te 434.655 TL, 2025'te 625.598 TL, 2026'da 1.942.000 TL.",
+        k:"Uzun yıllar düşük tutarlarda seyreden bedel, Belediye Kıymet Takdir Komisyonunun 2023 ve 2026 yıllarında yaptığı yeni değerlemelerle büyük ölçüde arttı. Ara yıllarda ise resmi yeniden değerleme oranıyla güncellendi. İndirimsiz aylık bedel, 2022 yılında 16 bin 946 lira iken, 2023 yılında 282 bin 500 liraya, 2026 yılında ise 1 milyon 942 bin liraya çıktı."},
+      {s:"Yönetim itiraz etti mi? Dava ne oldu?", g:"Evet. Yönetim 2023 artışına itiraz edip İstanbul 9. İdare Mahkemesi'nde dava açtı (2023/2497 E.). Mahkemenin bilirkişi heyeti 16.04.2024 tarihli raporunda: 18.490 m²'nin kullanımının ecrimisil gerektirdiğini; bedelin emlak vergi değerinin %3'ü alt sınırına uygun olduğunu ve Yargıtay içtihatlarına göre bu sınırın altında belirlenemeyeceğini; heyetin hesapladığı bedelin (1.726.105 TL) Belediyenin talep ettiğinden (1.695.000 TL) yüksek olduğunu tespit etti.",
+        k:"Evet. Yönetimimiz 2023 yılındaki artışa itiraz etti ve İstanbul 9. İdare Mahkemesinde dava açtı. Mahkemenin görevlendirdiği bilirkişi heyeti, 2024 Nisan tarihli raporunda şunları tespit etti. Birincisi, 18 bin 490 metrekarelik alanın kullanımı ecrimisil gerektiriyor. İkincisi, bedel, emlak vergi değerinin yüzde 3'ü olan alt sınıra uygun, ve Yargıtay içtihatlarına göre bu sınırın altında belirlenemiyor. Üçüncüsü, heyetin hesapladığı bedel, Belediyenin istediği tutardan bile yüksek çıktı."},
+      {s:"%35 indirim nedir?", g:"6009 sayılı Kanun uyarınca itiraz edilmeyen ecrimisil bedeline %20, peşin ödemeye %15 olmak üzere toplam %35 indirim uygulanıyor. Yönetim ödemeleri süresinde yaparak bu indirimi kesintisiz sağlıyor. 2026'da aylık 1.942.000 TL yerine 1.262.300 TL ödeniyor: aylık 679.700 TL, yıllık 8.156.400 TL tasarruf.",
+        k:"6009 sayılı Kanuna göre, itiraz edilmeyen ecrimisil bedeline yüzde 20, peşin ödemeye de yüzde 15 olmak üzere, toplam yüzde 35 indirim uygulanıyor. Yönetimimiz ödemeleri zamanında yaparak bu indirimi kesintisiz alıyor. Bu sayede 2026 yılında, aylık 1 milyon 942 bin lira yerine, 1 milyon 262 bin 300 lira ödeniyor. Yıllık tasarruf yaklaşık 8 milyon 156 bin lira."},
+      {s:"\"2026 farkı\" nedir, neden 2027'de ödüyoruz?", g:"2026 işletme projesinde %25,49 artış öngörülerek aidatlara aylık 785.966 TL yansıtılmıştı. Belediye ise 04.09.2026'da tebliğ ettiği ihbarnameyle yeni bedel belirledi; %35 indirimle aylık 1.262.300 TL. Aradaki aylık 476.334 TL'lik fark (yıllık 5.716.008 TL), 2027 yılında 12 aya bölünerek tahakkuk ettirilecek. Bu kısım yalnızca 2027'de alınır.",
+        k:"2026 yılı işletme projesinde, önceki yıla göre yüzde 25 civarında artış öngörülmüş ve aidatlara aylık 785 bin 966 lira yansıtılmıştı. Ancak Belediye, 2026 Eylül ayında tebliğ ettiği ihbarnameyle yeni bir bedel belirledi. Bu bedel, yüzde 35 indirimle aylık 1 milyon 262 bin 300 liraya denk geliyor. Aradaki aylık 476 bin 334 liralık fark, 2027 yılında 12 aya bölünerek alınacak. Bu fark yalnızca 2027 yılında alınır."},
+      {s:"Benim dairem ne kadar ödeyecek?", g:"Aylık ilave tutar (yıllık toplam):\n• 4+1 (A01–A07, F01–F02): 3.650 TL (43.800 TL) · 2026'da 1.255–1.445 TL idi\n• 3+1 (B02–B06, C01–C04): 3.200 TL (38.400 TL) · 2026'da 995–1.195 TL idi\n• 2+1 (C01–C04, D01–D04, F01–F02): 2.300 TL (27.600 TL) · 2026'da 620–880 TL idi\n• 1+1 (D01–D04): 1.500 TL (18.000 TL) · 2026'da 370–500 TL idi\n• E Blok: 14.634 TL\nHer tutarın yaklaşık %22,8'i yalnızca 2027'de alınacak 2026 farkıdır.",
+        k:"Dört artı bir dairelerde aylık 3 bin 650 lira, yıllık 43 bin 800 lira. 2026 yılında bu daireler ayda bin 255 ile bin 445 lira arasında ödüyordu. Üç artı bir dairelerde aylık 3 bin 200 lira, yıllık 38 bin 400 lira. İki artı bir dairelerde aylık 2 bin 300 lira, yıllık 27 bin 600 lira. Bir artı bir dairelerde aylık bin 500 lira, yıllık 18 bin lira. E Blok için aylık 14 bin 634 lira. Her tutarın yaklaşık yüzde 23'ü, yalnızca 2027 yılında alınacak olan 2026 farkıdır."},
+      {s:"Tutarlar daireler arasında nasıl paylaştırıldı?", g:"Yönetim Planı md. 16/c uyarınca bu nitelikteki giderlerin dağıtım şekline yönetim karar verir. Ecrimisil, Yönetim Kurulu kararıyla daire büyüklüğü (brüt alan) esas alınarak dağıtıldı; aynı tipteki tüm daireler için tek bir tutar belirlendi.",
+        k:"Sitemizin Yönetim Planının 16. maddesine göre, bu tür giderlerin nasıl dağıtılacağına yönetim karar verir. Ecrimisil, Yönetim Kurulu kararıyla, dairelerin brüt büyüklüğü esas alınarak dağıtıldı. Aynı tipteki bütün daireler için tek bir tutar belirlendi."},
+      {s:"2027 tutarları kesin mi?", g:"Hayır, öngörüdür. Belediye 2027 bedelini henüz belirlemedi. 2026 bedeline %27,83 resmi yeniden değerleme oranının uygulanacağı ve %35 indirimin süreceği varsayılarak aylık 1.614.000 TL hesaplandı; 2026 farkıyla birlikte 2027'de aylık 2.090.334 TL toplanacak. Belediye farklı bir bedel belirlerse paylar yeniden hesaplanacak ve kat malikleri ayrıca bilgilendirilecek.",
+        k:"Hayır, bunlar öngörüdür. Belediye 2027 bedelini henüz belirlemedi. 2026 bedeline yüzde 27,83 oranında resmi yeniden değerleme uygulanacağı ve yüzde 35 indirimin süreceği varsayılarak hesaplandı. Belediye farklı bir bedel belirlerse paylar yeniden hesaplanacak ve kat maliklerimiz ayrıca bilgilendirilecek."},
+      {s:"Ne zamana kadar ödeyeceğiz? Her yıl olacak mı?", g:"Tutarın 2026 farkı kısmı (yaklaşık %22,8) yalnızca 2027'de alınacak. Ecrimisilin kendisi ise Belediye tahakkuk ettirdiği sürece sitenin ortak giderleri arasında yer alır ve her yıl Belediyenin belirlediği bedele göre hesaplanır. Yönetim kalıcı bir çözüm için çalışmalarını sürdürüyor.",
+        k:"Tutarın yaklaşık yüzde 23'ünü oluşturan 2026 farkı, yalnızca 2027 yılında alınacak. Ecrimisilin kendisi ise, Belediye tahakkuk ettirdiği sürece sitenin ortak giderleri arasında kalır ve her yıl Belediyenin belirlediği bedele göre hesaplanır. Yönetimimiz kalıcı bir çözüm bulunması için çalışmalarını sürdürüyor."},
+      {s:"Ne zaman başlıyor, nasıl ödeyeceğim?", g:"Ocak 2027'den itibaren aylık aidatlara ilave bedel olarak yansıtılacak; aidatınızla birlikte ödersiniz. Aidatınızı ve ödemenizi Bulut Pro uygulamasından görebilirsiniz.",
+        k:"Ocak 2027'den itibaren aylık aidatlarınıza ilave bedel olarak yansıtılacak. Yani ayrıca bir ödeme yapmazsınız, aidatınızla birlikte ödersiniz. Aidatınızı ve ödemenizi Bulut Pro uygulamasından görebilirsiniz."},
+      {s:"Bu tutarlar onaylandı mı?", g:"Bu esaslarla hazırlanan 2027 yılı işletme projesi, Kat Mülkiyeti Kanunu md. 37 uyarınca kat maliklerinin onayına sunulacak.",
+        k:"Bu esaslarla hazırlanan 2027 yılı işletme projesi, Kat Mülkiyeti Kanununun 37. maddesi gereğince kat maliklerinin onayına sunulacak."},
+      {s:"Yönetim kalıcı çözüm için ne yapıyor?", g:"Yönetim, ecrimisilin bütçeye etkisine kalıcı bir çözüm bulunması için çalışıyor. Kasım 2026'da İstanbul Milletvekili Sayın Seyithan İzsiz sitede ağırlandı ve konu kat maliklerinin katılımıyla kendisine aktarıldı. Milletvekilleri ve ilgili bakanlıklar nezdinde görüşmeler devam ediyor.",
+        k:"Yönetimimiz, ecrimisilin bütçemiz üzerindeki etkisine kalıcı bir çözüm bulunması için çalışıyor. Kasım 2026'da İstanbul Milletvekili Sayın Seyithan İzsiz sitemizde ağırlandı ve konu kat maliklerimizin katılımıyla kendisine aktarıldı. Milletvekilleri ve ilgili bakanlıklar nezdinde görüşmeler devam ediyor."},
+      {s:"Sitenin gecikmiş borcu var mı?", g:"Hayır. Bilgilendirmeye göre sitenin kamu kurumlarına ve firmalara vadesi gecikmiş herhangi bir borcu yok; site hizmetleri eksiksiz sürdürülüyor.",
+        k:"Hayır. Sitemizin kamu kurumlarına ve firmalara vadesi geçmiş herhangi bir borcu bulunmuyor. Site hizmetleri eksiksiz olarak sürdürülüyor."},
+      {s:"Belgeleri nerede görebilirim, sorum varsa kime sorarım?", g:"Belediye ihbarnameleri (2023, 2025, 2026), 2024 bakiye raporu ve bilirkişi raporu bilgilendirmenin eklerindedir (Ek-1 – Ek-5). Detaylı bilgilendirmeyi aşağıdaki düğmeden açabilirsiniz. Sorularınız için Yönetim ofisi: 0212 405 10 12.",
+        k:"Belediyenin ihbarnameleri, 2024 bakiye raporu ve bilirkişi raporu, bilgilendirme dosyasının eklerinde yer alıyor. Dosyayı aşağıdaki düğmeden açabilirsiniz. Sorularınız için yönetim ofisini, 0 212, 405, 10, 12 numaralı telefondan arayabilirsiniz."}
+    ],
     /* Sesli anlatım: yalnızca duyurudaki bilgiler. g = ekranda görünen, s = seslendirilen (rakamlar okunuşa göre yazıldı) */
     sesli:[
       {b:"Merhaba", g:"Merhaba, ben Bizim Asistan. 3 Aralık 2026 tarihli ecrimisil duyurusunu sizin için kısaca anlatacağım.", s:"Merhaba, ben Bizim Asistan. 3 Aralık 2026 tarihli ecrimisil duyurusunu sizin için kısaca anlatacağım."},
-      {b:"Ecrimisil nedir?", g:"Ecrimisil, kamuya ait bir alanın kullanımı karşılığında idarenin istediği bedeldir. Sitemiz için bu bedel Belediye ihbarnameleriyle bildirilmiştir.", s:"Ecrimisil, kamuya ait bir alanın kullanımı karşılığında idarenin istediği bedeldir. Sitemiz için bu bedel, Belediye ihbarnameleriyle bildirilmiştir."},
+      {b:"Ecrimisil nedir?", g:"Ecrimisil, kamuya ait bir taşınmazın kullanımı karşılığında idarenin belirlediği işgal bedelidir. Sitemizde bu alanlar, site çevre duvarı içinde kalan ve Avcılar Belediyesi'ne ait park alanı ile Begonya ve Amber sokaklarıdır (toplam 18.490 m²).", s:"Ecrimisil, kamuya ait bir taşınmazın kullanımı karşılığında idarenin belirlediği işgal bedelidir. Sitemizde bu alanlar, site çevre duvarı içinde kalan ve Avcılar Belediyesine ait park alanı ile Begonya ve Amber sokaklarıdır. Toplam alan 18 bin 490 metrekaredir."},
       {b:"Ne değişiyor?", g:"Ocak 2027'den itibaren bu bedel, aylık aidatlarınıza ilave bedel olarak yansıtılacak.", s:"Ocak 2027'den itibaren bu bedel, aylık aidatlarınıza ilave bedel olarak yansıtılacak."},
       {b:"4+1 ve 3+1 daireler", g:"4+1 daireler: aylık 3.650 TL (2027 payı 2.820 TL + 2026 farkı 830 TL).\n3+1 daireler: aylık 3.200 TL (2027 payı 2.470 TL + 2026 farkı 730 TL).", s:"Dört artı bir dairelerde aylık ilave tutar, 3 bin 650 liradır. Bunun 2 bin 820 lirası 2027 payı, 830 lirası 2026 farkıdır. Üç artı bir dairelerde aylık tutar, 3 bin 200 liradır. 2 bin 470 lirası 2027 payı, 730 lirası 2026 farkıdır."},
       {b:"2+1 ve 1+1 daireler", g:"2+1 daireler: aylık 2.300 TL (2027 payı 1.780 TL + 2026 farkı 520 TL).\n1+1 daireler: aylık 1.500 TL (2027 payı 1.160 TL + 2026 farkı 340 TL).", s:"İki artı bir dairelerde aylık tutar, 2 bin 300 liradır. 1780 lirası 2027 payı, 520 lirası 2026 farkıdır. Bir artı bir dairelerde aylık tutar, bin 500 liradır. Bin 160 lirası 2027 payı, 340 lirası 2026 farkıdır."},
@@ -5399,6 +5448,9 @@ function vDuyurular(){
     ${d.resim ? `<a class="dy-res" href="${esc(d.resim)}" target="_blank" rel="noopener"><img src="${esc(d.resim)}" alt="${esc(d.baslik)} duyurusu" loading="lazy"></a>` : ""}
     ${d.tablo ? `<table class="dy-tab"><thead><tr><th>Daire tipi</th><th>Aylık ilave</th></tr></thead><tbody>${d.tablo.map(([a, b, c]) => `<tr><td>${esc(a)}<small>${esc(b)}</small></td><td>${esc(c)}</td></tr>`).join("")}</tbody></table>` : ""}
     ${d.not ? `<p class="dy-not">${esc(d.not)}</p>` : ""}
+    ${d.sss ? `<section class="dy-sss"><div class="dy-sss-b"><h3>❓ Sık sorulan sorular</h3><button type="button" class="dy-sss-hep" data-act="dySss" data-v="${esc(d.id)}" data-i="0">🔊 Hepsini dinle</button></div>
+      ${d.sss.map((q, i) => `<details class="dy-q"><summary><span>${esc(q.s)}</span><i>›</i></summary><p>${esc(q.g).replace(/\n/g, "<br>")}</p><button type="button" class="dy-q-ses" data-act="dySss" data-v="${esc(d.id)}" data-i="${i}" data-tek="1">🔊 Bu cevabı dinle</button></details>`).join("")}
+      <p class="dy-not">Cevaplar Yönetim Kurulu'nun 03.12.2026 tarihli bilgilendirmesinden alınmıştır.</p></section>` : ""}
     ${d.link ? `<a class="dy-btn" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${ic("clip")}${esc(d.linkYazi || "Detaylar")}</a>` : ""}
     ${d.imza ? `<p class="dy-imza">${esc(d.imza)}</p>` : ""}</article>`).join("")}
     <p class="st-not"><a class="kvkk-l" href="#sitem">← Sitem'e dön</a></p></div>`;
@@ -9080,6 +9132,7 @@ document.addEventListener("click", async e => {
     else if (act==="dupGonder"){ S.dupOk = S.dup && S.dup.id; S.dup = null; const g = document.querySelector(S.view === "personel" ? '[data-act="pGonder"]' : '[data-act="gonder"]'); if (g){ g.disabled = false; g.click(); } return; }
     else if (act==="dupVazgec"){ S.dup = null; if (S.view === "personel"){ S.p.cat = null; S.p.issues = []; S.p.desc = ""; S.p.foto = []; } else { S.form.cat = null; S.form.issues = []; S.form.desc = ""; } toast("Tamam, mevcut bildirim takip ediliyor"); render(); scrollTo(0,0); return; }
     else if (act==="dySes"){ e.preventDefault(); sesBotAc(b.dataset.v); return; }
+    else if (act==="dySss"){ e.preventDefault(); sesBotAc(b.dataset.v, {sss:true, i:+b.dataset.i || 0, tek:b.dataset.tek === "1"}); return; }
     else if (act==="isWa"){ e.preventDefault(); const I = ISLETME[b.dataset.v]; if (!I) return;
       const metin = ($("#isMetin") || {}).value || "", yer = (($("#isDaire") || {}).value || "").trim();
       if (!metin.trim()) { toast("Önce ne istediğinizi yazın."); $("#isMetin").focus(); return; }
