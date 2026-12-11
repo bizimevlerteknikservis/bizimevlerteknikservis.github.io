@@ -645,6 +645,7 @@ html.koyu .ad-aylar>div.gec{background:rgba(255,107,102,.1);border-color:rgba(25
 .st-k.canli em{background:color-mix(in srgb,#17a46a 15%,transparent);color:#13864f}
 .st-k.mavi{--c:#1f6fe0}.st-k.kirmizi{--c:#e5384a}.st-k.yesil{--c:#17a46a}.st-k.turuncu{--c:#ef8a10}.st-k.mor{--c:#7c4ddb}.st-k.pembe{--c:#d6418f}.st-k.camgobegi{--c:#0ea5b7}.st-k.altin{--c:#c99112}.st-k.lacivert{--c:#2f4fa8}
 .st-not{margin:16px 4px 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+nav.tabs .tab-2s{display:block;line-height:1.1;text-align:center;font-size:.92em}
 .kvkk-l{border:0;background:none;padding:0;font:inherit;font-weight:700;color:var(--accent);text-decoration:underline;cursor:pointer}
 .kvkk-ort{position:fixed;inset:0;z-index:9999;background:rgba(8,16,32,.55);display:flex;align-items:flex-end;justify-content:center}
 .kvkk-k{background:var(--surface,#fff);color:var(--ink,#13243b);width:min(640px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.3)}
@@ -1782,7 +1783,7 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 
 <nav class="d-alt ic-alt" id="icAlt" aria-label="Ana menü"></nav>
 <nav class="tabs" aria-label="Bölümler"><div class="in">
-  <a href="#sitem" data-tab="sitem"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>Sitem</a>
+  <a href="#sitem" data-tab="sitem"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg><span class="tab-2s">Bizimevler 1<br>Sitesi</span></a>
   <a href="#randevu" data-tab="randevu"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg>Arıza bildir</a>
   <a href="#randevularim" data-tab="randevularim"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Bildirimlerim</a>
   <a href="#aidat" data-tab="aidat" hidden><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h3"/></svg>Aidat</a>
@@ -5295,7 +5296,7 @@ function vAracBasvuru(){
   const f = ARB.f;
   if (ARB.tamam) return `<div class="isletme"><section class="is-k" style="text-align:center"><div style="font-size:46px">✅</div><h2 style="margin:6px 0">Başvurunuz alındı</h2>
     <p class="hint" style="font-size:14.5px;line-height:1.55"><b>${esc(arbPlakaBicim(f.plaka))}</b> plakalı aracınız için başvurunuz yönetime iletildi. Yönetim dairenizde kayıtlı numarayı arayarak doğrulama yapabilir. Onaylandıktan sonra plakanız site girişindeki plaka tanıma sistemine eklenir.</p>
-    <a class="cta" href="#sitem" style="display:block;margin-top:14px;text-decoration:none;text-align:center">Sitem'e dön</a></section></div>`;
+    <a class="cta" href="#sitem" style="display:block;margin-top:14px;text-decoration:none;text-align:center">Ana sayfaya dön</a></section></div>`;
   return `<div class="isletme"><section class="is-k">
     <div class="t-uyari" style="margin:0 0 12px">🔒 Güvenliğiniz için başvuru, dairenin <b>yönetimde kayıtlı telefonunun son 4 hanesiyle</b> doğrulanır ve yönetim onayından sonra geçerli olur.</div>
     <div class="grid2"><label class="f">Blok<select data-arb="blok"><option value="">Seçin</option>${AYAR.bloklar.map(b => `<option${f.blok===b?" selected":""}>${b}</option>`).join("")}<option${f.blok==="E1"?" selected":""}>E1</option></select></label>
@@ -5314,7 +5315,7 @@ function vAracBasvuru(){
     ${ARB.hata ? `<div class="t-uyari kirmizi" style="margin-top:12px">${esc(ARB.hata)}</div>` : ""}
     <button class="cta" data-act="arbGonder" style="margin-top:14px" ${ARB.yuk ? "disabled" : ""}>${ARB.yuk ? "Gönderiliyor…" : "Başvuruyu gönder"}</button>
     <p class="st-not">Plaka ve ruhsat bilgileriniz yalnızca site giriş kontrolü için kullanılır. <button type="button" class="kvkk-l" data-act="kvkkAc">KVKK Aydınlatma Metni</button></p></section>
-    <p class="st-not"><a class="kvkk-l" href="#sitem">← Sitem'e dön</a></p></div>`;
+    <p class="st-not"><a class="kvkk-l" href="#sitem">← Ana sayfaya dön</a></p></div>`;
 }
 document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.arb; if (k) ARB.f[k] = e.target.value; });
 document.addEventListener("change", async e => {
@@ -5359,7 +5360,7 @@ function vIsletme(k){
       : telAra ? `<div class="is-d"><a class="is-ara" href="tel:${esc(telAra)}" style="grid-column:1/-1">Ara</a></div>`
       : `<div class="is-bos">İşletmenin iletişim bilgileri ekleniyor. Eklendiğinde buradan doğrudan ${k === "market" ? "sipariş verebilecek" : "randevu alabilecek"}siniz.</div>`}
     ${I.not ? `<p class="st-not">${esc(I.not)}</p>` : ""}</section>
-    <p class="st-not">Mesajınız doğrudan işletmeye gider; site yönetimi ve teknik servis görmez. <a class="kvkk-l" href="#sitem">← Sitem'e dön</a></p></div>`;
+    <p class="st-not">Mesajınız doğrudan işletmeye gider; site yönetimi ve teknik servis görmez. <a class="kvkk-l" href="#sitem">← Ana sayfaya dön</a></p></div>`;
 }
 /* 🤖 Bizim Asistan: duyuruları sesli anlatan robot (tarayıcının kendi Türkçe sesi, Web Speech API; ek ücret yok, veri dışarı gitmez).
    Her bölüm ayrı okunur (Chrome uzun metinde susabildiği için). Ekran: bölüm başlığı + metin + ilerleme. */
@@ -5503,7 +5504,7 @@ function vDuyurular(){
       <p class="dy-not">Cevaplar Yönetim Kurulu'nun 03.12.2026 tarihli bilgilendirmesinden alınmıştır.</p></section>` : ""}
     ${d.link ? `<a class="dy-btn" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${ic("clip")}${esc(d.linkYazi || "Detaylar")}</a>` : ""}
     ${d.imza ? `<p class="dy-imza">${esc(d.imza)}</p>` : ""}</article>`).join("")}
-    <p class="st-not"><a class="kvkk-l" href="#sitem">← Sitem'e dön</a></p></div>`;
+    <p class="st-not"><a class="kvkk-l" href="#sitem">← Ana sayfaya dön</a></p></div>`;
 }
 /* Aidat: borç ve ödeme sitemizde tutulmaz; sakin, yönetimin muhasebe programı Bulut Yönetim'in resmi "Bulut Pro" uygulamasına yönlendirilir.
    Adresler sabittir (yalnızca resmi mağaza sayfaları). */
@@ -8721,7 +8722,7 @@ function render(){
   document.body.classList.toggle("mb-ayarlar", masa && S.masaBolum==="ayarlar");
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
-  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", sitem:"Sitem", duyurular:"Duyurular", "isletme-market":"Site market", "isletme-kuafor":"Kuaför", aracbasvuru:"Araç kaydı", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
+  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", sitem:"Bizimevler 1 Sitesi", duyurular:"Duyurular", "isletme-market":"Site market", "isletme-kuafor":"Kuaför", aracbasvuru:"Araç kaydı", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
     tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
