@@ -5319,7 +5319,7 @@ function vSitem(){
       ${A("#randevularim", "clip", "mavi", "Bildirimlerim", "Arızanızın durumu ve teknisyen notları")}
       <a class="st-k canli turuncu" href="#duyurular"><i>${ic("bell")}</i><b>Duyurular</b><small>${esc(DUYURULAR[0] ? DUYURULAR[0].baslik : "Site yönetiminin duyuruları")}</small><em>${DUYURULAR.length ? "YENİ" : "AÇIK"}</em></a>
       <a class="st-k canli lacivert" href="hosgeldin.html"><i>${ic("home")}</i><b>Site rehberi</b><small>Kurallar, önemli numaralar, yeni taşınanlar için yapılacaklar</small><em>AÇIK</em></a>
-      ${A("#isletme-market", "store", "pembe", "Site market", "Sipariş verin, kapınıza gelsin")}
+      ${A("#isletme-market", "store", "pembe", "Site market", "WhatsApp'tan sipariş verin")}
       <a class="st-k canli mor" href="#isletme-kuafor"><i>${ik("makas")}</i><b>Kuaför randevusu</b><small>Site içi kuaförden saat alın</small><em>AÇIK</em></a>
       <a class="st-k canli yesil" href="${BULUT_PRO()}" target="_blank" rel="noopener noreferrer"><i>${ic("wallet")}</i><b>Aidat öde</b><small>Borcunuzu görün ve ödeyin · Bulut Pro uygulaması</small><em>BULUT PRO</em></a>
     </div>
@@ -8522,7 +8522,7 @@ function render(){
     : S.view==="randevularim" ? "Bildirimlerinin durumunu ve teknisyen notlarını buradan takip et."
     : S.view==="sitem" ? "Hoş geldiniz! Sitenizle ilgili tüm hizmetler tek yerde."
     : S.view==="duyurular" ? "Site yönetiminin resmi duyuruları."
-    : S.view==="isletme-market" ? "Sitenin marketinden sipariş verin, kapınıza gelsin."
+    : S.view==="isletme-market" ? "Sitenin marketine WhatsApp'tan sipariş verin."
     : S.view==="isletme-kuafor" ? "Site içi kuaförden kolayca randevu alın."
     : S.view==="panel" ? (personelMi ? "Gelen arızaları gör, durumlarını güncelle." : "Teknisyen ve yönetim hesabıyla giriş yapın.")
     : S.view==="tesis" ? "Asansör, hidrofor, jeneratör, yangın ekipmanı, bakım takvimi ve stok."

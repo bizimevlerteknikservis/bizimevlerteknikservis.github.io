@@ -9,7 +9,7 @@
 <link rel="icon" href="icons/sakin-192.png">
 <style>
   /* Yeni sakin karşılama rehberi. Kişisel bilgi içermez: yalnızca ?blok=B4 ile bloğa özel satırlar gösterilir.
-     ⚠️ "YONETIM_EKLEYECEK" yazan yerler yönetimden bilgi gelince doldurulacak. */
+*/
   :root{--ink:#13243b;--muted:#5d6f86;--line:#e3e9f2;--bg:#f2f5fa;--card:#fff;--mavi:#1f6fe0;--yesil:#17a46a;--turuncu:#ef8a10;--kirmizi:#e5384a}
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
@@ -30,7 +30,6 @@
   ul.m li{display:flex;gap:10px;font-size:14.5px;line-height:1.45}
   ul.m li::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--mavi);flex:none;margin-top:7px}
   ul.m li b{font-weight:700}
-  .eks{display:inline-block;padding:1px 7px;border-radius:6px;background:#fff3e0;color:#b36200;font-size:12.5px;font-weight:700;border:1px dashed #f0b46b}
   .liste{display:flex;flex-direction:column;gap:8px}
   .liste label{display:flex;align-items:flex-start;gap:12px;padding:12px;border-radius:14px;background:var(--bg);cursor:pointer;font-size:14.5px;line-height:1.4}
   .liste input{width:22px;height:22px;flex:none;accent-color:var(--yesil);margin:0}
@@ -49,14 +48,13 @@
   .adim li::before{content:counter(a);width:24px;height:24px;flex:none;border-radius:50%;background:var(--mavi);color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
   .alt{text-align:center;font-size:12.5px;color:var(--muted);margin-top:18px;line-height:1.5}
   .alt a{color:var(--muted)}
-  .taslak{background:#fff8ec;border:1px dashed #f0b46b;color:#7a4a00;border-radius:14px;padding:10px 14px;font-size:13px;margin-bottom:14px;line-height:1.45}
 </style>
 </head>
 <body>
 <header class="ust">
   <div class="marka"><i>🏢</i>BİZİMEVLER 1 · AVCILAR</div>
   <h1>Hoş geldiniz! 👋</h1>
-  <p id="karsilama">Yeni evinizde mutlu günler dileriz. Sitede yaşamayı kolaylaştıracak her şey bu sayfada. Telefonunuza kaydetmeyi unutmayın.</p>
+  <p id="karsilama">Yeni evinizde mutlu günler dileriz. Sitede yaşamayı kolaylaştıracak bilgiler bu sayfada; dilediğiniz zaman site uygulamasındaki Sitem → Site rehberi'nden tekrar açabilirsiniz.</p>
   <div class="blokrozet" id="blokRozet" hidden>📍 <span></span></div>
 </header>
 <main>
@@ -71,7 +69,7 @@
       <label><input type="checkbox" data-k="adres"><span><b>Yeni adresinizi e-Devlet'ten bildirin</b> (adres değişikliği). <a href="https://www.turkiye.gov.tr" target="_blank" rel="noopener noreferrer">e-Devlet →</a></span></label>
       <label><input type="checkbox" data-k="plaka"><span><b>Araç plakanızı</b> yönetime bildirin.</span></label>
       <label><input type="checkbox" data-k="kart"><span><b>Site giriş-çıkışı için yüz tanıma ve kart kaydınızı</b> yaptırın. Yönetim ofisine başvurun.</span></label>
-      <label><input type="checkbox" data-k="ekran"><span>Bu sayfayı ve <a href="index.html">site uygulamasını</a> <b>ana ekranınıza ekleyin</b>. Arıza, duyuru, market ve kuaför oradan.</span></label>
+      <label><input type="checkbox" data-k="ekran"><span><a href="index.html">Site uygulamasını</a> açıp <b>telefonunuzun ana ekranına ekleyin</b> (tarayıcı menüsü → "Ana ekrana ekle"). Arıza bildirimi, duyurular, market, kuaför ve bu rehber uygulamadaki <b>Sitem</b> sekmesinde.</span></label>
     </div>
   </section>
 
@@ -91,8 +89,8 @@
     <div class="tel">
       <a href="tel:+902124051012"><i>🏢</i><span><b>Yönetim ofisi</b><small>0212 405 10 12</small></span><em>Ara</em></a>
       <a href="tel:+905459439533"><i>🔧</i><span><b>Teknik servis</b><small>0545 943 95 33</small></span><em>Ara</em></a>
-      <a href="tel:+905312178121"><i>🛒</i><span><b>Site Market</b><small>Sipariş: uygulamadan ya da WhatsApp</small></span><em>Ara</em></a>
-      <a href="tel:+905526972420"><i>✂️</i><span><b>Site Kuaförü</b><small>Randevu: uygulamadan ya da WhatsApp</small></span><em>Ara</em></a>
+      <a href="tel:+905312178121"><i>🛒</i><span><b>Site Market</b><small>0531 217 81 21</small></span><em>Ara</em></a>
+      <a href="tel:+905526972420"><i>✂️</i><span><b>Site Kuaförü</b><small>0552 697 24 20</small></span><em>Ara</em></a>
       <a href="tel:112"><i>🚑</i><span><b>Acil çağrı</b><small>Ambulans, itfaiye, polis</small></span><em style="background:var(--kirmizi)">112</em></a>
     </div>
   </section>
@@ -101,10 +99,10 @@
     <h2><b>🔧</b>Bir şey bozulursa</h2>
     <ol class="adim">
       <li><span>Site uygulamasını açın, <b>Arıza bildir</b>'e dokunun.</span></li>
-      <li><span>Ne bozuldu, nerede: seçin ve kısaca yazın (fotoğraf ekleyebilirsiniz).</span></li>
-      <li><span>Gönderin. Durumunu <b>Bildirimlerim</b>'den takip edersiniz; teknisyen ilgilenince haber gelir.</span></li>
+      <li><span>Ne bozuldu, nerede: seçin ve kısaca yazın.</span></li>
+      <li><span>Gönderin. Durumunu <b>Bildirimlerim</b>'den takip edersiniz. Bildirimlere izin verirseniz teknisyen ilgilendiğinde telefonunuza haber gelir.</span></li>
     </ol>
-    <a class="btn" href="index.html">🔧 Arıza bildir</a>
+    <a class="btn" href="index.html#randevu">🔧 Arıza bildir</a>
   </section>
 
   <section class="k">
@@ -120,8 +118,8 @@
   <section class="k">
     <h2><b>♻️</b>Çöp ve geri dönüşüm</h2>
     <ul class="m">
-      <li><span>Kâğıt, plastik, cam ve metali geri dönüşüm kutularına ayırın. Pil ve elektronik atıkları güvenliğe teslim edin.</span></li>
-      <li><span>Büyük eşyaları (koltuk, dolap) çöp odasına bırakmayın; teslim için yönetime haber verin.</span></li>
+      <li><span>Kâğıt, plastik, cam ve metali geri dönüşüm kutularına ayırın.</span></li>
+      <li><span>Koltuk, dolap gibi büyük eşyalar için önce yönetim ofisine danışın.</span></li>
     </ul>
   </section>
 
@@ -139,15 +137,15 @@
   <section class="k">
     <h2><b>🏪</b>Site içi hizmetler</h2>
     <ul class="m">
-      <li><span><b>Site Market</b>: uygulamadan sipariş verin, kapınıza gelsin.</span></li>
-      <li><span><b>Site Kuaförü</b>: uygulamadan randevu alın.</span></li>
-      <li><span><b>Duyurular</b>: kesinti, bakım ve yönetim duyuruları uygulamadaki <b>Sitem → Duyurular</b>'da.</span></li>
+      <li><span><b>Site Market</b>: uygulamadan WhatsApp ile sipariş verin.</span></li>
+      <li><span><b>Site Kuaförü</b>: uygulamadan WhatsApp ile randevu alın.</span></li>
+      <li><span><b>Duyurular</b>: yönetimin resmi duyuruları uygulamadaki <b>Sitem → Duyurular</b>'da.</span></li>
       <li><span><b>Aidat</b>: Bulut Pro uygulamasından görüp ödeyebilirsiniz.</span></li>
     </ul>
     <a class="btn" href="index.html#sitem">🏠 Sitem'i aç</a>
   </section>
 
-  <p class="alt">Bizimevler 1 Sitesi Yönetimi<br>Bu sayfa kişisel bilgi içermez. <a href="index.html#randevu">KVKK aydınlatma metni</a> uygulamadaki formların altındadır.</p>
+  <p class="alt">Bizimevler 1 Sitesi Yönetimi<br>Bu sayfa kişisel bilgi içermez. KVKK aydınlatma metni site uygulamasında, <a href="index.html#randevu">arıza bildirim formunun</a> altındadır.</p>
 </main>
 <script>
 (function(){
