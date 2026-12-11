@@ -411,7 +411,7 @@ function aylikGelirGider(n=6){
 }
 
 /* ================= sekmeler ================= */
-const SEKME = [["kasa","📊 Özet"],["daire","🏠 Daireler"],["banka","🏦 Banka"],["gider","🧾 Giderler"],["rapor","📄 Raporlar"],["proje","📑 İşletme Projesi"],["ayar","⚙️ Ayarlar"]];
+const SEKME = [["kasa","📊 Özet"],["daire","🏠 Daireler"],["banka","🏦 Banka"],["gider","🧾 Giderler"],["rapor","📄 Raporlar"],["proje","📑 İşletme Projesi"],["arac","🚗 Araçlar"],["ayar","⚙️ Ayarlar"]];
 let AKTIF = "kasa";
 function sekmeler(){ $("#tabs").innerHTML = SEKME.map(([k,ad])=>`<button role="tab" aria-selected="${k===AKTIF}" data-tab="${k}">${ad}</button>`).join(""); }
 function git(k){ AKTIF = k; sekmeler(); ciz(); scrollTo({top:0}); try { history.replaceState(null,"","#"+k); } catch(e){} }
@@ -419,9 +419,96 @@ $("#tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if (b) git
 let cizT = 0;
 function ciz(){ if (!$("#modal").hidden && MODAL_YENILE){ MODAL_YENILE(); }
   if (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && $("#main").contains(document.activeElement) && AKTIF!=="kasa") return;   // yazarken sayfayı yenileme
-  ({kasa:vKasa, daire:vDaire, banka:vBanka, gider:vGider, rapor:vRapor, proje:vProje, ayar:vAyar})[AKTIF](); }
+  ({kasa:vKasa, daire:vDaire, banka:vBanka, gider:vGider, rapor:vRapor, proje:vProje, arac:vArac, ayar:vAyar})[AKTIF](); }
 const cizGec = () => { clearTimeout(cizT); cizT = setTimeout(ciz, 60); };
 
+/* ---------- 🚗 ARAÇLAR (plaka başvuruları + kayıtlı araçlar) ----------
+   Başvuru sakin sitesinden postacı üzerinden gelir (daire + kayıtlı telefonun son 4 hanesi doğrulanmış).
+   Onaylamadan önce daire kartındaki KAYITLI numarayı arayın; başvurudaki numara sahte olabilir. Ruhsat fotoğrafı karar verilince silinir.
+   muhasebe/veri/aracTalep/{id}  muhasebe/veri/araclar/{PLAKA} {plaka, daire, blok, no, ad, rol, marka, renk, aktif, hik, ts, by} */
+let AF = {ara:"", hik:"hepsi"};
+const arBicim = p => String(p||"").replace(/^(\d{2})([A-Z]{1,3})(\d+)$/, "$1 $2 $3");
+function vArac(){
+  const B = (ST.arT||[]).filter(t=>t.durum==="bekliyor").sort((a,b)=>a.ts-b.ts);
+  const son = (ST.arT||[]).filter(t=>t.durum!=="bekliyor").sort((a,b)=>(b.karTs||0)-(a.karTs||0)).slice(0,8);
+  let K = (ST.arac||[]).filter(a=>a.aktif);
+  const hikYok = K.filter(a=>!a.hik).length;
+  if (AF.hik==="yok") K = K.filter(a=>!a.hik);
+  if (AF.ara){ const q = AF.ara.toLocaleUpperCase("tr").replace(/[^A-Z0-9Ğ-Ş]/g,""); K = K.filter(a=>(a.plaka+a.blok+a.no+(a.ad||"")).toLocaleUpperCase("tr").replace(/[^A-Z0-9Ğ-Ş]/g,"").includes(q)); }
+  K.sort((a,b)=>sirala({blok:a.blok,no:a.no},{blok:b.blok,no:b.no}) || a.plaka.localeCompare(b.plaka));
+  const acik = ST.ayar.aracAcik === "acik", limit = ST.ayar.aracLimit || 2;
+  $("#main").innerHTML = `
+  <section class="card"><div class="bas" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">🚗 Araç başvuruları ${B.length ? `<span class="pill p-warn">${B.length} bekliyor</span>` : ""}</h2>
+    <div class="seg"><button aria-pressed="${acik?"false":"true"}" data-arayar="test">Test (yalnız siz)</button><button aria-pressed="${acik?"true":"false"}" data-arayar="acik">Sakinlere açık</button></div></div>
+    <p class="note" style="margin:8px 0 12px">Sakin başvururken dairenin <b>kayıtlı telefonunun son 4 hanesini</b> doğru girmek zorunda. Yine de onaylamadan önce aşağıdaki <b>kayıtlı numarayı</b> arayıp sorun ve ruhsattaki ismi kontrol edin. Daire başına en fazla <b>${limit}</b> araç · <a href="#" data-arlimit="1">değiştir</a></p>
+    ${B.length ? B.map(t => { const d = ST.daire.find(x=>x.id===t.daire), kisi = d ? [{ad:d.ad, tel:d.tel, rol:"Daire kartı"}, ...(d.kisiler||[])].filter(k=>k.tel) : [];
+      return `<div class="ob-k"><div class="dk" ${t.ruhsat ? `style="background-image:url('${t.ruhsat}')" data-arres="${t.id}"` : ""}>${t.ruhsat ? "" : "ruhsat yok"}</div><div>
+        <h4>${esc(arBicim(t.plaka))} · ${esc(t.blok)}/${esc(t.no)}</h4>
+        <div class="m">${esc(t.ad)} · ${esc(t.rol)} · ${esc(skTelBicim(t.tel))} ${t.kayitliTel ? `<span class="pill p-ok">numara kayıtlı ✓</span>` : `<span class="pill p-warn">numara kayıtlı değil</span>`}</div>
+        <div class="m">${[t.marka, t.renk].filter(Boolean).map(esc).join(" · ")}${t.marka||t.renk ? " · " : ""}${kTarih(t.ts)} ${new Date(t.ts).toLocaleTimeString("tr-TR",{hour:"2-digit",minute:"2-digit"})}</div>
+        ${t.baskaDaire ? `<div class="uy">⚠️ Bu plaka şu an ${esc(t.baskaDaire)} dairesinde kayıtlı</div>` : ""}
+        ${kisi.length ? `<div class="m" style="margin-top:6px"><b>Doğrulamak için arayın:</b> ${kisi.slice(0,4).map(k=>`<a href="tel:0${esc(skTel(k.tel))}">${esc(k.ad||k.rol||"")} ${esc(skTelBicim(k.tel))}</a>`).join(" · ")}</div>` : `<div class="uy">Daire kartında telefon yok</div>`}
+        <div class="bt"><button class="btn yesil kucuk" data-aronay="${t.id}">✓ Onayla</button><button class="btn kirmizi kucuk" data-arred="${t.id}">Reddet</button></div></div></div>`; }).join("")
+      : `<div class="bos"><b>Bekleyen başvuru yok</b>Yeni başvuru gelince telefonunuza bildirim gelir.</div>`}
+    ${son.length ? `<h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">Son kararlar</h2><table class="tbl"><tbody>${son.map(t=>`<tr><td>${kTarih(t.karTs||t.ts)}</td><td><b>${esc(arBicim(t.plaka))}</b></td><td>${esc(t.blok)}/${esc(t.no)}</td><td>${t.durum==="onay" ? `<span class="pill p-ok">Onaylandı</span>` : `<span class="pill p-bad">Red</span> <span class="mut">${esc(t.neden||"")}</span>`}</td></tr>`).join("")}</tbody></table>` : ""}
+  </section>
+  <section class="card" style="margin-top:16px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">Kayıtlı araçlar · ${(ST.arac||[]).filter(a=>a.aktif).length}</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><input class="inp" id="arAra" placeholder="Plaka, blok, isim" value="${esc(AF.ara)}"><div class="seg"><button aria-pressed="${AF.hik==="hepsi"?"true":"false"}" data-arhik="hepsi">Hepsi</button><button aria-pressed="${AF.hik==="yok"?"true":"false"}" data-arhik="yok">Hikvision'a girilmemiş · ${hikYok}</button></div><button class="btn ikincil kucuk" data-arcsv="1">⬇ Excel (CSV)</button><button class="btn ikincil kucuk" data-arekle="1">+ Elle ekle</button></div></div>
+    <p class="note" style="margin:8px 0 10px">Onaylanan plakayı Hikvision PTS programına girdikten sonra <b>"Hikvision'da"</b> kutusunu işaretleyin. Taşınan dairelerin araçlarını <b>Sil</b> ile kaldırın, Hikvision'dan da silin.</p>
+    ${K.length ? `<div class="tblwrap"><table class="tbl"><thead><tr><th>Plaka</th><th>Daire</th><th>Kişi</th><th>Araç</th><th>Hikvision'da</th><th></th></tr></thead><tbody>${K.map(a=>`<tr><td><b>${esc(arBicim(a.plaka))}</b></td><td>${esc(a.blok)}/${esc(a.no)}</td><td>${esc(a.ad||"")} <span class="mut">${esc(a.rol||"")}</span></td><td class="mut">${[a.marka,a.renk].filter(Boolean).map(esc).join(" · ")}</td><td><label style="display:flex;gap:6px;align-items:center;cursor:pointer"><input type="checkbox" data-arhikset="${esc(a.plaka)}" ${a.hik?"checked":""}>${a.hik ? `<span class="mut">${kTarih(a.hikTs||a.ts)}</span>` : `<span class="pill p-warn">girilmedi</span>`}</label></td><td><button class="btn kirmizi kucuk" data-arsil="${esc(a.plaka)}">Sil</button></td></tr>`).join("")}</tbody></table></div>`
+      : `<div class="bos"><b>${AF.ara||AF.hik!=="hepsi" ? "Eşleşen araç yok" : "Henüz kayıtlı araç yok"}</b></div>`}
+  </section>`;
+  const ara = $("#arAra"); if (ara) ara.oninput = () => { AF.ara = ara.value; const p = ara.selectionStart; vArac(); const y = $("#arAra"); y.focus(); try { y.setSelectionRange(p,p); } catch(e){} };
+}
+async function arOnay(id, btn){
+  const t = (ST.arT||[]).find(x=>x.id===id); if (!t) return;
+  if (btn){ btn.disabled = true; btn.textContent = "Onaylanıyor…"; }
+  try { await DB.arOnay(t); toast(`✓ ${arBicim(t.plaka)} kaydedildi · Hikvision'a girmeyi unutmayın`); } catch(err){ hata(err); if (btn){ btn.disabled = false; btn.textContent = "✓ Onayla"; } }
+}
+function arRed(id){
+  const t = (ST.arT||[]).find(x=>x.id===id); if (!t) return;
+  modal(`<div class="bas"><h3>Araç başvurusunu reddet</h3><button class="ibtn" data-act="kapat">✕</button></div>
+    <p>${esc(arBicim(t.plaka))} · ${esc(t.blok)}/${esc(t.no)} · <b>${esc(t.ad)}</b></p>
+    <form class="form" id="arrForm"><label class="tam">Neden<select class="sel" id="arrSec"><option>Daire sakini doğrulanamadı</option><option>Ruhsat okunmuyor ya da eksik</option><option>Ruhsattaki isim daireyle eşleşmiyor</option><option>Daire araç sınırı dolu</option><option value="">Diğer…</option></select></label>
+      <label class="tam" id="arrDL" hidden>Neden<input class="inp" id="arrD" maxlength="120"></label><div class="tam"><button class="btn kirmizi">Reddet</button></div></form>`);
+  $("#arrSec").onchange = () => { $("#arrDL").hidden = !!$("#arrSec").value; };
+  $("#arrForm").onsubmit = async e => { e.preventDefault(); const neden = $("#arrSec").value || $("#arrD").value.trim(); if (!neden) return;
+    try { await DB.belgeYaz("aracTalep", id, {durum:"red", neden, ruhsat:"", karTs:NOW(), karBy:ST.kim}); $("#modal").hidden = true; toast("Reddedildi · ruhsat fotoğrafı silindi"); } catch(err){ hata(err); } };
+}
+function arElle(){
+  modal(`<div class="bas"><h3>Aracı elle ekle</h3><button class="ibtn" data-act="kapat">✕</button></div>
+    <p class="note">Ofise gelip ruhsatını gösteren sakinler için.</p>
+    <form class="form" id="areForm"><label>Daire<select class="sel" id="areD">${[...ST.daire].sort(sirala).map(d=>`<option value="${esc(d.id)}">${esc(d.blok)}/${esc(d.no)} ${esc(d.ad||"")}</option>`).join("")}</select></label>
+      <label>Plaka<input class="inp" id="areP" maxlength="12" placeholder="34 ABC 123" required></label><label>Kişi<input class="inp" id="areA" maxlength="40"></label>
+      <label>Rol<select class="sel" id="areR"><option>Malik</option><option>Kiracı</option><option>Hane üyesi</option></select></label><label>Marka / model<input class="inp" id="areM" maxlength="30"></label><label>Renk<input class="inp" id="areK" maxlength="20"></label>
+      <div class="tam"><button class="btn yesil">Kaydet</button></div></form>`);
+  $("#areForm").onsubmit = async e => { e.preventDefault();
+    const plaka = $("#areP").value.toLocaleUpperCase("tr").replace(/İ/g,"I").replace(/[^A-Z0-9]/g,""), d = ST.daire.find(x=>x.id===$("#areD").value);
+    if (!/^(0[1-9]|[1-7]\d|8[01])[A-Z]{1,3}\d{2,4}$/.test(plaka)){ toast("Plaka geçersiz görünüyor"); return; }
+    if ((ST.arac||[]).some(a=>a.aktif && a.plaka===plaka)){ toast("Bu plaka zaten kayıtlı"); return; }
+    try { await DB.arYaz(plaka, {plaka, daire:d.id, blok:d.blok, no:d.no, ad:$("#areA").value.trim(), rol:$("#areR").value, marka:$("#areM").value.trim(), renk:$("#areK").value.trim(), aktif:true, hik:false, ts:NOW(), by:ST.kim, kaynak:"elle"}); $("#modal").hidden = true; toast("✓ Kaydedildi"); } catch(err){ hata(err); } };
+}
+function arCsv(){
+  const L = (ST.arac||[]).filter(a=>a.aktif).sort((a,b)=>sirala({blok:a.blok,no:a.no},{blok:b.blok,no:b.no}));
+  const satir = v => v.map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(";");
+  const csv = "﻿" + [satir(["Plaka","Blok","Daire","Kişi","Rol","Marka/Model","Renk","Hikvision'da"]), ...L.map(a=>satir([a.plaka, a.blok, a.no, a.ad, a.rol, a.marka, a.renk, a.hik ? "Evet" : "Hayır"]))].join("\r\n");
+  const u = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"})), l = document.createElement("a"); l.href = u; l.download = `araclar-${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u), 2000);
+}
+document.addEventListener("click", async e => {
+  const t = e.target.closest("[data-aronay],[data-arred],[data-arres],[data-arhik],[data-arcsv],[data-arekle],[data-arsil],[data-arayar],[data-arlimit]"); if (!t) return;
+  if (t.dataset.aronay) arOnay(t.dataset.aronay, t);
+  else if (t.dataset.arred) arRed(t.dataset.arred);
+  else if (t.dataset.arres){ const x = (ST.arT||[]).find(y=>y.id===t.dataset.arres); if (x && x.ruhsat) modal(`<div class="bas"><h3>Ruhsat · ${esc(arBicim(x.plaka))}</h3><button class="ibtn" data-act="kapat">✕</button></div><img src="${x.ruhsat}" alt="Ruhsat" style="width:100%;border-radius:12px">`); }
+  else if (t.dataset.arhik){ AF.hik = t.dataset.arhik; vArac(); }
+  else if (t.dataset.arcsv) arCsv();
+  else if (t.dataset.arekle) arElle();
+  else if (t.dataset.arsil){ const a = (ST.arac||[]).find(x=>x.plaka===t.dataset.arsil); if (!a || !confirm(`${arBicim(a.plaka)} (${a.blok}/${a.no}) silinsin mi? Hikvision'dan da silmeyi unutmayın.`)) return;
+    try { await DB.arYaz(a.plaka, {aktif:false, silTs:NOW(), silBy:ST.kim}); toast("Silindi · Hikvision'dan da silin"); } catch(err){ hata(err); } }
+  else if (t.dataset.arayar){ e.preventDefault(); try { await DB.ayarYaz({aracAcik: t.dataset.arayar}); toast(t.dataset.arayar==="acik" ? "Araç kaydı sakinlere açıldı" : "Araç kaydı yalnızca sizde (test)"); } catch(err){ hata(err); } }
+  else if (t.dataset.arlimit){ e.preventDefault(); const v = prompt("Bir daire en fazla kaç araç kaydedebilsin? (1–6)", ST.ayar.aracLimit || 2); const n = parseInt(v,10); if (n>=1 && n<=6) try { await DB.ayarYaz({aracLimit:n}); } catch(err){ hata(err); } }
+});
+document.addEventListener("change", async e => { const c = e.target.closest("[data-arhikset]"); if (!c) return;
+  try { await DB.arYaz(c.dataset.arhikset, {hik:c.checked, hikTs:NOW(), hikBy:ST.kim}); } catch(err){ hata(err); } });
 /* ---------- ÖZET (kasa paneli) ----------
    Kasa ve banka ayrı izlenir: ödeme kanalı "Elden" → kasa, diğerleri → banka. Gider "hesap" alanı (yoksa banka).
    Transfer ve diğer gelirler: muhasebe/veri/hesap  { tip:"transfer"|"gelir", t, tutar, yon:"kb"|"bk", hesap, kat, acik, iptal } */
@@ -1683,6 +1770,10 @@ async function canli(){
     async daireYaz(L){ for (let i=0;i<L.length;i+=400){ const b = fs.writeBatch(db); L.slice(i,i+400).forEach(({id,...v})=>b.set(fs.doc(cD,id), v, {merge:true})); await b.commit(); } },
     async daireSil(id){ await fs.deleteDoc(fs.doc(cD,id)); },
     async belgeYaz(kol, id, v){ await fs.setDoc(fs.doc(db,"muhasebe","veri",kol,id), v, {merge:true}); },
+    async arYaz(plaka, v){ await fs.setDoc(fs.doc(db,"muhasebe","veri","araclar",plaka), v, {merge:true}); },
+    async arOnay(t){ const b = fs.writeBatch(db);
+      b.set(fs.doc(db,"muhasebe","veri","araclar",t.plaka), {plaka:t.plaka, daire:t.daire, blok:t.blok, no:t.no, ad:t.ad, rol:t.rol, tel:t.tel, marka:t.marka||"", renk:t.renk||"", aktif:true, hik:false, ts:NOW(), by:ST.kim, talep:t.id, kaynak:"basvuru"});
+      b.set(fs.doc(db,"muhasebe","veri","aracTalep",t.id), {durum:"onay", ruhsat:"", karTs:NOW(), karBy:ST.kim}, {merge:true}); await b.commit(); },
     async aktYaz(yeni, kapat){ const L = [...yeni.map(x=>["y",x]), ...kapat.map(id=>["k",id])];
       for (let i=0;i<L.length;i+=400){ const b = fs.writeBatch(db); L.slice(i,i+400).forEach(([t,x])=>{ if (t==="y"){ const {id,...v} = x; b.set(fs.doc(cAK,id), v); } else b.set(fs.doc(cAK,x), {aktif:false, kapandi:NOW()}, {merge:true}); }); await b.commit(); } },
     async skOnay(t, d, token, kisiler){ const b = fs.writeBatch(db);
@@ -1729,6 +1820,11 @@ async function canli(){
     unsub.push(fs.onSnapshot(fs.query(cST, fs.where("ts",">=",Date.now()-180*GUN)), s=>{ const once = new Set((ST.skTalep||[]).map(b=>b.id)); ST.skTalep = s.docs.map(d=>({id:d.id, ...d.data()}));
       if (!skIlk){ const y = ST.skTalep.filter(b=>!once.has(b.id) && b.durum==="bekliyor"); if (y.length) toast(`🏠 Yeni sakin başvurusu · ${y.map(b=>`${b.blok}/${b.no} ${b.ad}`).join(", ")}`); }
       skIlk = false; guncelle(); }, hataDin));
+    let arIlk = true;
+    unsub.push(fs.onSnapshot(fs.query(fs.collection(db,"muhasebe","veri","aracTalep"), fs.where("ts",">=",Date.now()-180*GUN)), s=>{ const once = new Set((ST.arT||[]).map(b=>b.id)); ST.arT = s.docs.map(d=>({id:d.id, ...d.data()}));
+      if (!arIlk){ const y = ST.arT.filter(b=>!once.has(b.id) && b.durum==="bekliyor"); if (y.length) toast(`🚗 Yeni araç başvurusu · ${y.map(b=>`${b.blok}/${b.no} ${b.plaka}`).join(", ")}`); }
+      arIlk = false; guncelle(); }, hataDin));
+    unsub.push(fs.onSnapshot(fs.collection(db,"muhasebe","veri","araclar"), s=>{ ST.arac = s.docs.map(d=>({id:d.id, ...d.data()})); guncelle(); }, hataDin));
     unsub.push(fs.onSnapshot(cH, s=>{ ST.hesapH = s.docs.map(d=>({id:d.id, ...d.data()})); guncelle(); }, hataDin));
     unsub.push(fs.onSnapshot(cG, s=>{ ST.gider = s.docs.map(d=>({id:d.id, bag:[], ...d.data()})); ST.yuklendi.g = true; guncelle(); }, hataDin));
   });
@@ -1747,7 +1843,9 @@ function bellek(){
     async ayarYaz(v){ ST.ayar = {...ST.ayar, ...v}; yay(); },
     async hesapEkle(x){ ST.hesapH = [...ST.hesapH, {id:yeniId(), ...x}]; yay(); },
     async hesapGuncelle(id, v){ ST.hesapH = ST.hesapH.map(x=>x.id===id ? {...x, ...v} : x); yay(); },
-    async belgeYaz(kol, id, v){ const k = kol==="sakinTalep" ? "skTalep" : kol; ST[k] = ST[k] || []; const x = ST[k].find(y=>y.id===id); if (x) Object.assign(x, v); else ST[k].push({id, ...v}); yay(); },
+    async arYaz(plaka, v){ ST.arac = ST.arac || []; const x = ST.arac.find(a=>a.plaka===plaka); if (x) Object.assign(x, v); else ST.arac.push({id:plaka, ...v}); yay(); },
+    async arOnay(t){ await DB.arYaz(t.plaka, {plaka:t.plaka, daire:t.daire, blok:t.blok, no:t.no, ad:t.ad, rol:t.rol, marka:t.marka||"", renk:t.renk||"", aktif:true, hik:false, ts:NOW()}); Object.assign(t, {durum:"onay", ruhsat:"", karTs:NOW()}); yay(); },
+    async belgeYaz(kol, id, v){ const k = kol==="sakinTalep" ? "skTalep" : kol==="aracTalep" ? "arT" : kol; ST[k] = ST[k] || []; const x = ST[k].find(y=>y.id===id); if (x) Object.assign(x, v); else ST[k].push({id, ...v}); yay(); },
     async aktYaz(yeni, kapat){ ST.akt = ST.akt.map(a=>kapat.includes(a.id) ? {...a, aktif:false} : a).concat(yeni); yay(); },
     async skOnay(t, d, token, kisiler){ ST.skTalep = ST.skTalep.map(x=>x.id===t.id ? {...x, durum:"onay", token, karTs:NOW()} : x); if (kisiler) d.kisiler = kisiler; yay(); },
     async skOturumKapat(){},

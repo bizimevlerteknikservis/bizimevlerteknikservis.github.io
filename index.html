@@ -4966,7 +4966,7 @@ function havaUyari(){
 /* Sakin sayfası (arıza bildir / bildirimlerim) üst bandında hava durumu */
 function sakinHavaCiz(){
   const el = document.getElementById("sakinHava"); if (!el) return;
-  const goster = ["randevu","randevularim","sitem","duyurular","isletme-market","isletme-kuafor"].includes(S.view) && !document.body.classList.contains("dash");
+  const goster = ["randevu","randevularim","sitem","duyurular","isletme-market","isletme-kuafor","aracbasvuru"].includes(S.view) && !document.body.classList.contains("dash");
   const h = goster ? havaHTML() : "";
   el.innerHTML = h; el.hidden = !h;
   temaUygula();
@@ -4974,7 +4974,7 @@ function sakinHavaCiz(){
 /* Koyu mod: şimdilik sakin sayfasında (Arıza bildir / Bildirimlerim). Tercih bu telefonda saklanır. */
 function temaTercih(){ try { return localStorage.getItem("bz1-tema") || ""; } catch(e){ return ""; } }
 function temaUygula(){
-  const sakin = ["randevu","randevularim","aidat","sitem","duyurular","isletme-market","isletme-kuafor"].includes(S.view) && !document.body.classList.contains("dash");
+  const sakin = ["randevu","randevularim","aidat","sitem","duyurular","isletme-market","isletme-kuafor","aracbasvuru"].includes(S.view) && !document.body.classList.contains("dash");
   const koyu = (sakin && temaTercih() === "koyu") || (document.body.classList.contains("yon-masa") && !document.body.classList.contains("gunduz"));
   document.documentElement.classList.toggle("koyu", koyu);
   const b = document.getElementById("temaBtn");
@@ -5287,6 +5287,56 @@ function ozetKart(tech){
     </div></section>`;
 }
 
+/* 🚗 Araç plaka başvurusu (sakin). Doğrulama postacıda: blok + daire + dairenin yönetimde kayıtlı telefonunun son 4 hanesi.
+   Başvuru yönetim onayına düşer; onaylanınca plaka Hikvision PTS'ye girilir. Ruhsat fotoğrafı karar verilince silinir. */
+const ARB = { f:{blok:"", no:"", tel4:"", ad:"", tel:"", rol:"Malik", plaka:"", marka:"", renk:"", ruhsat:""}, yuk:false, hata:"", tamam:false };
+const arbPlakaBicim = p => String(p||"").toLocaleUpperCase("tr").replace(/İ/g,"I").replace(/[^A-Z0-9]/g,"").replace(/^(\d{2})([A-Z]{1,3})(\d+)$/, "$1 $2 $3");
+function vAracBasvuru(){
+  const f = ARB.f;
+  if (ARB.tamam) return `<div class="isletme"><section class="is-k" style="text-align:center"><div style="font-size:46px">✅</div><h2 style="margin:6px 0">Başvurunuz alındı</h2>
+    <p class="hint" style="font-size:14.5px;line-height:1.55"><b>${esc(arbPlakaBicim(f.plaka))}</b> plakalı aracınız için başvurunuz yönetime iletildi. Yönetim dairenizde kayıtlı numarayı arayarak doğrulama yapabilir. Onaylandıktan sonra plakanız site girişindeki plaka tanıma sistemine eklenir.</p>
+    <a class="cta" href="#sitem" style="display:block;margin-top:14px;text-decoration:none;text-align:center">Sitem'e dön</a></section></div>`;
+  return `<div class="isletme"><section class="is-k">
+    <div class="t-uyari" style="margin:0 0 12px">🔒 Güvenliğiniz için başvuru, dairenin <b>yönetimde kayıtlı telefonunun son 4 hanesiyle</b> doğrulanır ve yönetim onayından sonra geçerli olur.</div>
+    <div class="grid2"><label class="f">Blok<select data-arb="blok"><option value="">Seçin</option>${AYAR.bloklar.map(b => `<option${f.blok===b?" selected":""}>${b}</option>`).join("")}<option${f.blok==="E1"?" selected":""}>E1</option></select></label>
+      <label class="f">Daire no<input data-arb="no" inputmode="numeric" maxlength="4" value="${esc(f.no)}"></label></div>
+    <label class="f">Dairenin yönetimde kayıtlı telefonunun son 4 hanesi<input data-arb="tel4" inputmode="numeric" maxlength="4" placeholder="••••" value="${esc(f.tel4)}"></label>
+    <div class="grid2"><label class="f">Adınız soyadınız<input data-arb="ad" maxlength="40" autocomplete="name" value="${esc(f.ad)}"></label>
+      <label class="f">Cep telefonunuz<input data-arb="tel" inputmode="tel" maxlength="16" placeholder="05xx xxx xx xx" autocomplete="tel" value="${esc(f.tel)}"></label></div>
+    <label class="f">Dairedeki durumunuz<select data-arb="rol">${["Malik","Kiracı","Hane üyesi"].map(r => `<option${f.rol===r?" selected":""}>${r}</option>`).join("")}</select></label>
+    <label class="f">Plaka<input data-arb="plaka" maxlength="12" placeholder="34 ABC 123" style="text-transform:uppercase;font-weight:800;letter-spacing:.06em" value="${esc(f.plaka)}"></label>
+    <div class="grid2"><label class="f">Marka / model<input data-arb="marka" maxlength="30" placeholder="Örn. Fiat Egea" value="${esc(f.marka)}"></label>
+      <label class="f">Renk<input data-arb="renk" maxlength="20" value="${esc(f.renk)}"></label></div>
+    <label class="f">Araç ruhsatının fotoğrafı
+      ${f.ruhsat ? `<div style="display:flex;gap:10px;align-items:center;margin-top:6px"><img src="${f.ruhsat}" alt="Ruhsat" style="width:96px;height:66px;object-fit:cover;border-radius:10px;border:1px solid var(--line)"><span class="hint">Fotoğraf eklendi ✓</span></div>` : ""}
+      <input type="file" id="arbRuhsat" accept="image/*" capture="environment" style="margin-top:6px"></label>
+    <p class="hint" style="margin:4px 0 0">Ruhsat yalnızca doğrulama için kullanılır; yönetim karar verdikten sonra silinir.</p>
+    ${ARB.hata ? `<div class="t-uyari kirmizi" style="margin-top:12px">${esc(ARB.hata)}</div>` : ""}
+    <button class="cta" data-act="arbGonder" style="margin-top:14px" ${ARB.yuk ? "disabled" : ""}>${ARB.yuk ? "Gönderiliyor…" : "Başvuruyu gönder"}</button>
+    <p class="st-not">Plaka ve ruhsat bilgileriniz yalnızca site giriş kontrolü için kullanılır. <button type="button" class="kvkk-l" data-act="kvkkAc">KVKK Aydınlatma Metni</button></p></section>
+    <p class="st-not"><a class="kvkk-l" href="#sitem">← Sitem'e dön</a></p></div>`;
+}
+document.addEventListener("input", e => { const k = e.target.dataset && e.target.dataset.arb; if (k) ARB.f[k] = e.target.value; });
+document.addEventListener("change", async e => {
+  const k = e.target.dataset && e.target.dataset.arb; if (k){ ARB.f[k] = e.target.value; return; }
+  if (e.target.id !== "arbRuhsat" || !e.target.files || !e.target.files[0]) return;
+  try { ARB.f.ruhsat = await fotoKucult(e.target.files[0]); ARB.hata = ""; render(); } catch(err){ toast("Fotoğraf eklenemedi"); }
+});
+async function arbGonder(){
+  const f = ARB.f, tel = f.tel.replace(/\D/g, "").replace(/^0/, "").replace(/^90(?=5\d{9}$)/, ""), plaka = f.plaka.toLocaleUpperCase("tr").replace(/İ/g,"I").replace(/[^A-Z0-9]/g,"");
+  const h = !f.blok || !/^\d{1,4}$/.test(f.no) ? "Blok ve daire numaranızı yazın."
+    : !/^\d{4}$/.test(f.tel4) ? "Dairenin kayıtlı telefonunun son 4 hanesini yazın."
+    : f.ad.trim().length < 3 ? "Adınızı ve soyadınızı yazın."
+    : !/^5\d{9}$/.test(tel) ? "Geçerli bir cep telefonu numarası yazın."
+    : !/^(0[1-9]|[1-7]\d|8[01])[A-Z]{1,3}\d{2,4}$/.test(plaka) ? "Plakayı kontrol edin (örn. 34 ABC 123)."
+    : !f.ruhsat ? "Araç ruhsatının fotoğrafını ekleyin." : "";
+  if (h){ ARB.hata = h; render(); return; }
+  ARB.yuk = true; ARB.hata = ""; render();
+  try { await adIstek({tur:"aracBasvuru", blok:f.blok, no:f.no, tel4:f.tel4, ad:f.ad.trim(), tel, rol:f.rol, plaka, marka:f.marka.trim(), renk:f.renk.trim(), ruhsat:f.ruhsat});
+    ARB.tamam = true; ARB.f.ruhsat = ""; }
+  catch(err){ ARB.hata = err.message || "Gönderilemedi, tekrar deneyin."; }
+  ARB.yuk = false; render();
+}
 /* 🛒✂️ Site içi işletmeler: sakin sipariş/randevu mesajını yazar, işletmenin WhatsApp'ı hazır mesajla açılır ya da arar.
    Sipariş/randevu bilgisi bizim sistemimizde tutulmaz. İşletme bilgilerini yalnızca teknik servis buraya girer. */
 const ISLETME = {
@@ -5478,6 +5528,7 @@ function vSitem(){
       ${A("#randevularim", "clip", "mavi", "Bildirimlerim", "Arızanızın durumu ve teknisyen notları")}
       <a class="st-k canli turuncu" href="#duyurular"><i>${ic("bell")}</i><b>Duyurular</b><small>${esc(DUYURULAR[0] ? DUYURULAR[0].baslik : "Site yönetiminin duyuruları")}</small><em>${DUYURULAR.length ? "YENİ" : "AÇIK"}</em></a>
       <a class="st-k canli lacivert" href="hosgeldin.html"><i>${ic("home")}</i><b>Site rehberi</b><small>Kurallar, önemli numaralar, yeni taşınanlar için yapılacaklar</small><em>AÇIK</em></a>
+      <a class="st-k canli lacivert" href="#aracbasvuru"><i>${ik("araba")}</i><b>Araç kaydı</b><small>Plakanızı plaka tanıma sistemine kaydettirin</small><em>AÇIK</em></a>
       ${A("#isletme-market", "store", "pembe", "Site market", "WhatsApp'tan sipariş verin")}
       <a class="st-k canli mor" href="#isletme-kuafor"><i>${ik("makas")}</i><b>Kuaför randevusu</b><small>Site içi kuaförden saat alın</small><em>AÇIK</em></a>
       <a class="st-k canli yesil" href="${BULUT_PRO()}" target="_blank" rel="noopener noreferrer"><i>${ic("wallet")}</i><b>Aidat öde</b><small>Borcunuzu görün ve ödeyin · Bulut Pro uygulaması</small><em>BULUT PRO</em></a>
@@ -5486,7 +5537,6 @@ function vSitem(){
     <div class="st-izg">
       ${Y("qr", "mor", "Misafir davet", "Misafirinize QR davet gönderin, kapıda bekletilmesin")}
       ${Y("kutu", "altin", "Kargo takibi", "Kargonuz güvenliğe gelince haber alın")}
-      ${Y("araba", "lacivert", "Araç kaydı", "Plakanızı kaydedin, girişte sorun yaşamayın")}
       ${Y("top", "yesil", "Rezervasyon", "Halı saha ve tenis kortu saatleri")}
       ${Y("anket", "camgobegi", "Anketler", "Site kararlarında fikrinizi bildirin")}
       ${Y("home", "mavi", "Daire hesabım", "Hane bilgileri ve tüm kayıtlarınız tek yerde")}
@@ -5502,7 +5552,7 @@ function kvkkAc(){
   d.innerHTML = `<div class="kvkk-k">
     <h3>Kişisel Verilerin Korunması Aydınlatma Metni</h3><small>6698 sayılı Kişisel Verilerin Korunması Kanunu md. 10 · ${esc(K.tarih)}</small>
     <h4>1. Veri sorumlusu</h4><p>${esc(K.sorumlu)}. Bu uygulama site yönetimi adına teknik servis tarafından işletilir.</p>
-    <h4>2. İşlenen veriler</h4><ul><li>Kimlik ve iletişim: ad soyad, telefon numarası</li><li>Adres: blok ve daire numarası</li><li>Talep bilgisi: arıza türü, açıklama, eklediğiniz fotoğraflar, size uygun zaman, yazışmalar</li><li>Aidat sorgusunda: daire borç ve ödeme bilgisi</li><li>Bildirim izni verirseniz: telefonunuzun bildirim adresi (anonim bir cihaz anahtarı)</li></ul>
+    <h4>2. İşlenen veriler</h4><ul><li>Kimlik ve iletişim: ad soyad, telefon numarası</li><li>Adres: blok ve daire numarası</li><li>Talep bilgisi: arıza türü, açıklama, eklediğiniz fotoğraflar, size uygun zaman, yazışmalar</li><li>Aidat sorgusunda: daire borç ve ödeme bilgisi</li><li>Araç kaydında: plaka, marka/model, renk ve doğrulama için ruhsat fotoğrafı (ruhsat, başvuru sonuçlanınca silinir)</li><li>Bildirim izni verirseniz: telefonunuzun bildirim adresi (anonim bir cihaz anahtarı)</li></ul>
     <h4>3. Amaç</h4><p>Arızanızı almak, teknisyene iletmek, sizinle iletişime geçmek, işin durumunu size bildirmek, aidat bilginizi göstermek ve site hizmetlerinin kalitesini ölçmek (çözüm süresi gibi istatistikler, isimsiz).</p>
     <h4>4. Hukuki sebep</h4><p>KVKK md. 5/2-c (sözleşmenin ve kat mülkiyeti ilişkisinin ifası), md. 5/2-ç (yönetimin 634 sayılı Kat Mülkiyeti Kanunu'ndan doğan yükümlülükleri) ve md. 5/2-f (site yönetiminin meşru menfaati: ortak alanların bakımı ve güvenliği).</p>
     <h4>5. Kimlere aktarılır</h4><p>Yalnızca işi yapan site personeline (teknisyen, gerekirse site müdürü ve yönetim) aktarılır. Asansör gibi dış firmaya bildirilen arızalarda yalnızca arızanın yeri ve tarifi paylaşılır. Veriler, uygulamanın barındırıldığı bulut hizmet sağlayıcılarında (Google Firebase, Cloudflare) saklanır; bu hizmetlerin sunucuları yurt dışında bulunabileceğinden aktarım KVKK md. 9 kapsamında yapılır. Verileriniz reklam ya da pazarlama amacıyla kullanılmaz, satılmaz.</p>
@@ -6366,7 +6416,8 @@ function gtForm(){
       <ul style="margin:0 0 10px;padding-left:18px;line-height:1.6;font-size:14.5px">
         <li><b>${esc(f.blok || "")}${f.blok ? " Blok" : ""}</b> için <b>yüz tanıma ve kart kaydını</b> iptal ettirin. Taşınan kişi siteye girmeye devam edemesin.</li>
         <li>Teknik servisten <b>son sayaç okumasını</b> isteyin (yeni gelenle tüketim tartışması olmasın).</li>
-        <li>Yönetime bildirin: aidat ve Bulut Pro hesabı kapatılsın.</li></ul>
+        <li>Yönetime bildirin: aidat ve Bulut Pro hesabı kapatılsın.</li>
+        <li>Dairenin <b>araç plakaları</b> plaka tanıma sisteminden (Hikvision) silinsin.</li></ul>
       <button class="pill-btn" data-act="gtAc">Yeni bildirim</button></section>`;
   if (f.ok) return `<div class="t-uyari yesil" style="margin-bottom:14px">✓ Bildirildi. Teknisyen ve yönetim haberdar edildi. <button class="pill-btn" data-act="gtAc" style="margin-left:6px">Yeni bildirim</button></div>`;
   return `<section class="step" style="border:2px solid #2b7cd3"><h2><span>🚚</span>Taşınma / tadilat bildir</h2>
@@ -8026,7 +8077,7 @@ function tasBaslat(){
 }
 function tasDurdur(){ if (TS.un) TS.un(); TS.un = null; TS.kayit = []; }
 /* 🔐 Taşınma (çıkış) kapanış adımları: giden sakinin site erişimi ve hesapları kapatılmadan iş bitmiş sayılmaz */
-const TAS_CIKIS = [["yuz","Yüz tanıma + kart kaydı iptal edildi"],["sayac","Son sayaç okuması alındı"],["bulut","Aidat / Bulut Pro hesabı kapatıldı (yönetim)"]];
+const TAS_CIKIS = [["yuz","Yüz tanıma + kart kaydı iptal edildi"],["sayac","Son sayaç okuması alındı"],["bulut","Aidat / Bulut Pro hesabı kapatıldı (yönetim)"],["arac","Araç kayıtları silindi (Muhasebe → Araçlar ve Hikvision)"]];
 const tasCikisEksik = k => k.tur==="cikis" && !k.iptal ? TAS_CIKIS.filter(([m]) => !(k.cikisYap && k.cikisYap[m])).length : 0;
 function tasCikisListe(k, yonet){
   const Y = k.cikisYap || {}, eksik = tasCikisEksik(k);
@@ -8652,12 +8703,12 @@ document.addEventListener("change", async e => {
 function render(){
   syncForm();
   const keep = document.activeElement && document.activeElement.id;
-  $("#view").innerHTML = S.view.startsWith("isletme-") ? vIsletme(S.view.slice(8)) : S.view==="duyurular" ? vDuyurular() : S.view==="sitem" ? vSitem() : S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : S.view==="aidat" && aidatGorunur() ? vAidat() : vRandevu();
+  $("#view").innerHTML = S.view==="aracbasvuru" ? vAracBasvuru() : S.view.startsWith("isletme-") ? vIsletme(S.view.slice(8)) : S.view==="duyurular" ? vDuyurular() : S.view==="sitem" ? vSitem() : S.view==="randevularim" ? vRandevularim() : S.view==="panel" ? vPanel() : S.view==="tesis" ? vTesis() : S.view==="tasinma" ? vTasinma() : S.view==="calisma" ? vCalisma() : S.view==="izinler" ? vIzinler() : S.view==="tutanak" ? vTutanak() : S.view==="sayac" ? vSayac() : S.view==="kasa" ? vKasa() : S.view==="demirbas" ? vDemirbas() : S.view==="servis" ? vServis() : S.view==="mesaj" ? vMesaj() : S.view==="ik" ? vIK() : S.view==="gorev" ? vGorev() : S.view==="gtasinma" ? vGuvTasinma() : S.view==="halisaha" ? (pDashKim() ? pDash(vHaliSaha()) : vHaliSaha()) : S.view==="personel" ? pDash(vPersonel()) : S.view==="devriye" ? pDash(vDevriye()) : S.view==="aidat" && aidatGorunur() ? vAidat() : vRandevu();
   if (S.kapanis) $("#view").insertAdjacentHTML("beforeend", kapanisSheet());
   yzsCiz();
   const dash = (S.view==="panel" && (store.isTech() || (store.isYetkili && store.isYetkili())) && !S.panelEski) || (["personel","devriye","gtasinma","halisaha"].includes(S.view) && !!pDashKim());
   document.body.classList.toggle("dash", dash);
-  document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim","aidat","duyurular","isletme-market","isletme-kuafor","sitem"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
+  document.querySelector("nav.tabs").hidden = dash || ((store.isTech() || (store.isYetkili && store.isYetkili())) && !["randevu","randevularim","aidat","duyurular","isletme-market","isletme-kuafor","aracbasvuru","sitem"].includes(S.view)) || S.view==="personel" || S.view==="devriye" || S.view==="gtasinma" || S.view==="halisaha" || (appDosya()==="teknik.html" && !store.isTech());
   $("#ustYazi").textContent = S.view==="personel" && appDosya()==="devriye.html" ? "Bizimevler 1 · Güvenlik" : S.view==="personel" ? "Bizimevler 1 · Personel" : S.view==="devriye" || S.view==="gtasinma" || (S.view==="halisaha" && pDashKim()) ? "Bizimevler 1 · Güvenlik" : S.view==="halisaha" ? "Bizimevler 1 · Saha Işıkları" : (AYAR.ustYazi || "Teknik Servis");
   const personelMi = store.isTech() || (store.isYetkili && store.isYetkili());
   const icsayfa = !dash && personelMi && ["tesis","tasinma","gorev","izinler","tutanak","sayac","mesaj","calisma","ik","panel","personel","devriye","halisaha","kasa","demirbas","servis"].includes(S.view);
@@ -8670,7 +8721,7 @@ function render(){
   document.body.classList.toggle("mb-ayarlar", masa && S.masaBolum==="ayarlar");
   if (masa){ yanMenuCiz(); masaSaat(); try { localStorage.setItem("bz1-masa-rol", JSON.stringify({rol: store.isTech() ? "tech" : (store.isTesis && store.isTesis()) ? "tesis" : "yon", ad: dashAd()})); } catch(e){} } else { const ym = document.getElementById("yanMenu"); if (ym) ym.innerHTML = ""; }
   sakinHavaCiz();
-  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", sitem:"Sitem", duyurular:"Duyurular", "isletme-market":"Site market", "isletme-kuafor":"Kuaför", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
+  const BASLIK = {randevu:"Arıza bildir", randevularim:"Bildirimlerim", aidat:"Aidat", sitem:"Sitem", duyurular:"Duyurular", "isletme-market":"Site market", "isletme-kuafor":"Kuaför", aracbasvuru:"Araç kaydı", panel: personelMi ? "Arıza listesi" : "Teknisyen girişi", tesis: store.isTesis && store.isTesis() ? "Tesis & Bakım" : "Asansör arızaları",
     tasinma:"Taşınma & Tadilat", gtasinma:"Taşınma & Tadilat", gorev:"Görev ver", izinler:"İzinler", calisma:"Çalışma listesi", ik:"Personel işleri", personel:"Arıza bildir", devriye:"Devriye", halisaha:"Saha ışıkları", tutanak:"Olay tutanağı", sayac:"Sayaç okuma", mesaj:"Mesajlar", kasa:"Kasa & Gider", demirbas:"Demirbaş & Zimmet", servis:"Servis Raporları"};
   $("#siteName").textContent = BASLIK[S.view] || (AYAR.baslik || AYAR.siteAdi);
   $("#geriBtn").hidden = !icsayfa || (S.view==="panel" && !S.panelEski);
@@ -8683,6 +8734,7 @@ function render(){
     : S.view==="duyurular" ? "Site yönetiminin resmi duyuruları."
     : S.view==="isletme-market" ? "Sitenin marketine WhatsApp'tan sipariş verin."
     : S.view==="isletme-kuafor" ? "Site içi kuaförden kolayca randevu alın."
+    : S.view==="aracbasvuru" ? "Plakanızı kaydettirin; yönetim doğruladıktan sonra plaka tanıma sistemine eklenir."
     : S.view==="panel" ? (personelMi ? "Gelen arızaları gör, durumlarını güncelle." : "Teknisyen ve yönetim hesabıyla giriş yapın.")
     : S.view==="tesis" ? "Asansör, hidrofor, jeneratör, yangın ekipmanı, bakım takvimi ve stok."
     : S.view==="izinler" ? "Yıllık izin, rapor ve mazeretler · puantaja kendiliğinden işlenir."
@@ -8703,7 +8755,7 @@ function render(){
     : S.view==="personel" ? "Sahada gördüğün arızayı ya da ihtiyacın olan malzemeyi 15 saniyede bildir."
     : S.view==="devriye" ? "Noktaya geldiğinde QR'ı okut, turun kaydedilsin."
     : "Arızanı bildir, teknisyen en kısa sürede ilgilensin.";
-  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.tab===(S.view==="tesis"||S.view==="tasinma"?"panel":S.view==="duyurular"||S.view.startsWith("isletme-")?"sitem":S.view) ? "page" : "false"));
+  document.querySelectorAll("nav.tabs a").forEach(a => a.setAttribute("aria-current", a.dataset.tab===(S.view==="tesis"||S.view==="tasinma"?"panel":S.view==="duyurular"||S.view==="aracbasvuru"||S.view.startsWith("isletme-")?"sitem":S.view) ? "page" : "false"));
   /* Teknisyen sekmesi sakinlere görünmez; sadece #panel adresinden açılır */
   const teknik = S.view==="panel" || S.view==="tesis" || S.view==="tasinma" || store.isTech();
   document.querySelector('nav.tabs a[data-tab="panel"]').hidden = !teknik;
@@ -9133,6 +9185,7 @@ document.addEventListener("click", async e => {
     else if (act==="dupVazgec"){ S.dup = null; if (S.view === "personel"){ S.p.cat = null; S.p.issues = []; S.p.desc = ""; S.p.foto = []; } else { S.form.cat = null; S.form.issues = []; S.form.desc = ""; } toast("Tamam, mevcut bildirim takip ediliyor"); render(); scrollTo(0,0); return; }
     else if (act==="dySes"){ e.preventDefault(); sesBotAc(b.dataset.v); return; }
     else if (act==="dySss"){ e.preventDefault(); sesBotAc(b.dataset.v, {sss:true, i:+b.dataset.i || 0, tek:b.dataset.tek === "1"}); return; }
+    else if (act==="arbGonder"){ e.preventDefault(); arbGonder(); return; }
     else if (act==="isWa"){ e.preventDefault(); const I = ISLETME[b.dataset.v]; if (!I) return;
       const metin = ($("#isMetin") || {}).value || "", yer = (($("#isDaire") || {}).value || "").trim();
       if (!metin.trim()) { toast("Önce ne istediğinizi yazın."); $("#isMetin").focus(); return; }
@@ -10188,7 +10241,7 @@ function route(){
     if (n) noktaOkut(n); else toast("QR kodu tanınmadı");
     return;
   }
-  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat","sitem","duyurular","isletme-market","isletme-kuafor"].includes(h) ? h : (appDosya()==="index.html" ? "sitem" : "randevu");   // sakin sitesi Sitem ile açılır
+  S.view = ["randevu","randevularim","panel","personel","devriye","tesis","tasinma","calisma","izinler","tutanak","sayac","mesaj","gtasinma","gorev","ik","halisaha","kasa","demirbas","servis","aidat","sitem","duyurular","isletme-market","isletme-kuafor","aracbasvuru"].includes(h) ? h : (appDosya()==="index.html" ? "sitem" : "randevu");   // sakin sitesi Sitem ile açılır
   // B1 Teknik uygulamasında sakin arıza formu yok (amirler görmesin); teknisyen #randevu ile yine açabilir
   if (appDosya()==="teknik.html" && (S.view==="randevu"||S.view==="randevularim") && !store.isTech()){ S.view = "panel"; history.replaceState(null, "", location.pathname + "#panel"); }
   if (S.view !== "tesis"){ T.f = null; T.detay = null; }
