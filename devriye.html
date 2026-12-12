@@ -5805,20 +5805,30 @@ function sdrYukle(){
 }
 const sdrOnce = ts => { const d = Math.max(0, Date.now() - ts), dk = Math.round(d / 6e4);
   return dk < 60 ? (dk < 2 ? "az önce" : dk + " dk önce") : dk < 1440 ? Math.round(dk / 60) + " saat önce" : Math.round(dk / 1440) + " gün önce"; };
+/* Yetkili (teknisyen/yönetim) bu ekranı açınca kendi gördüğü kayıtlar da eklenir: panelle birebir aynı sonuç */
+function sdrYerel(bl){
+  const d = {}; if (!(store.isTech() || (store.isYetkili && store.isYetkili()))) return d;
+  const ekle = (no, x) => { const n = no === "1" || no === "2" ? no : "?", e = d[n]; if (!e || x.ts > e.ts) d[n] = {ts:x.ts || 0, mahsur:!!x.mahsur || !!(e && e.mahsur), firma:!!x.firma}; };
+  try { (T.kayit || []).filter(k => k.tur === "ariza" && !k.cozuldu).forEach(k => { const [b, n] = String(k.ekipman || "").trim().toUpperCase().split("-"); if (b === bl) ekle(n, {ts:k.ts, mahsur:k.mahsur, firma:!!k.bildirildi}); }); } catch(e){}
+  try { [...(S.all || []), ...(IK.pers || [])].filter(a => (a.cat === "asansor" || a.cat === "p_asansor") && acik(a) && String(a.block || "").trim().toUpperCase() === bl)
+    .forEach(a => ekle(String(a.asNo || ""), {ts:a.createdAt, mahsur:/mahsur/i.test(a.desc || "")})); } catch(e){}
+  return d;
+}
 function asansorDurumKart(){
   sdrYukle();
   const bl = AYAR.bloklar.includes(SDR.blok) ? SDR.blok : (AYAR.bloklar.includes(S.form && S.form.block) && (S.form.flat || "").trim() ? S.form.block : "");
   const sec = `<select id="sdrBlok" aria-label="Blok seçin"><option value="">Blok seçin</option>${AYAR.bloklar.map(b => `<option ${bl === b ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
   let ic_ = "";
   if (!bl) ic_ = `<p class="sdr-not">Bloğunuzu seçin; asansörlerinizin durumunu görün.</p>`;
-  else if (!SDR.v) ic_ = `<p class="sdr-not">${SDR.hata ? "Durum şu an alınamadı, biraz sonra tekrar deneyin." : "Yükleniyor…"}</p>`;
+  else if (!SDR.v && !Object.keys(sdrYerel(bl)).length) ic_ = `<p class="sdr-not">${SDR.hata ? "Durum şu an alınamadı, biraz sonra tekrar deneyin." : "Yükleniyor…"}</p>`;
   else {
-    const d = (SDR.v.asansor || {})[bl] || {};
+    const d = {...((SDR.v && SDR.v.asansor) || {})[bl]}, yer = sdrYerel(bl);
+    for (const [n, e] of Object.entries(yer)) if (!d[n] || e.ts > d[n].ts) d[n] = {...e, firma:e.firma || !!(d[n] && d[n].firma)};
     const sat = (n, ad) => { const e = d[n];
       return `<li class="${e ? "ariza" : "ok"}"><span>${ad}</span><b>${e ? (e.mahsur ? "🚨 Arızalı · mahsur bildirimi" : "⚠️ Arızalı") : "✅ Arıza kaydı yok"}</b>${e ? `<small>Bildirildi ${sdrOnce(e.ts)}${e.firma ? " · bakım firmasına haber verildi" : " · teknik ekip ilgileniyor"}</small>` : ""}</li>`; };
     ic_ = `<ul class="sdr-l">${sat("1", "Sağ asansör")}${sat("2", "Sol asansör")}</ul>
       ${d["?"] ? `<p class="sdr-uy">⚠️ Bu blokta bir asansör için arıza bildirildi (${sdrOnce(d["?"].ts)}); hangisi olduğu belirtilmedi.</p>` : ""}
-      <p class="sdr-alt">${SDR.v.ornek ? "Örnek veri · " : ""}Bildirilen arızalara göre · ${new Date(SDR.v.ts || Date.now()).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"})} · <a href="#randevu">Arıza mı var? Bildirin</a></p>`;
+      <p class="sdr-alt">${SDR.v && SDR.v.ornek ? "Örnek veri · " : ""}Bildirilen arızalara göre · ${new Date((SDR.v && SDR.v.ts) || Date.now()).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"})} · <a href="#randevu">Arıza mı var? Bildirin</a></p>`;
   }
   return `<section class="sdr-k"><div class="sdr-b"><b>🛗 Bloğumdaki asansör</b>${sec}</div>${ic_}</section>`;
 }

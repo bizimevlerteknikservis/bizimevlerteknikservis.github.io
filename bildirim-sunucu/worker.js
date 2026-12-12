@@ -1312,20 +1312,20 @@ async function sakinFoto(env, sa, g, ip) {
 async function siteDurum(env, sa, ip) {
   if (!hsSinir("sd" + ip, 30)) return { hata: "Çok sık", kod: 429 };
   if (SD_BELLEK.v && Date.now() - SD_BELLEK.ts < 120000) return SD_BELLEK.v;
-  const simdi = Date.now(), B = {};
+  const simdi = Date.now(), B = {}, tani = { tesis: 0, appt: 0, hata: [] };
   const ekle = (blok, no, x) => { if (!/^[A-F]\d$|^E1$/.test(blok)) return; const k = (B[blok] = B[blok] || {}), n = no === "1" || no === "2" ? no : "?";
     const e = k[n]; if (!e || x.ts > e.ts) k[n] = { ts: x.ts, mahsur: !!x.mahsur || !!(e && e.mahsur), firma: !!x.firma }; };
   try { (await fsSorgu(sa, "tesis", [["tur", "EQUAL", "ariza"]], ["ekipman", "cozuldu", "ts", "mahsur", "bildirildi"]))
-      .filter(k => !k.cozuldu && simdi - (+k.ts || 0) < 60 * 864e5)
-      .forEach(k => { const [b, n] = String(k.ekipman || "").split("-"); ekle(b, n, { ts: +k.ts || 0, mahsur: k.mahsur, firma: !!k.bildirildi }); }); } catch (e) {}
+      .filter(k => !k.cozuldu && simdi - (+k.ts || 0) < 180 * 864e5)
+      .forEach(k => { tani.tesis++; const [b, n] = String(k.ekipman || "").trim().toUpperCase().split("-"); ekle(b, n, { ts: +k.ts || 0, mahsur: k.mahsur, firma: !!k.bildirildi }); }); } catch (e) { tani.hata.push("tesis " + String(e.message || e).slice(0, 60)); }
   for (const cat of ["asansor", "p_asansor"]) for (const st of ["bekliyor", "onaylandi"]) {
     try { (await fsSorgu(sa, "appointments", [["cat", "EQUAL", cat], ["status", "EQUAL", st]], ["block", "asNo", "createdAt", "desc"]))
-        .filter(a => simdi - (+a.createdAt || 0) < 2 * 864e5)
-        .forEach(a => ekle(String(a.block || ""), String(a.asNo || ""), { ts: +a.createdAt || 0, mahsur: /mahsur/i.test(a.desc || "") })); } catch (e) {}
+        .filter(a => simdi - (+a.createdAt || 0) < 30 * 864e5)
+        .forEach(a => { tani.appt++; ekle(String(a.block || "").trim().toUpperCase(), String(a.asNo || ""), { ts: +a.createdAt || 0, mahsur: /mahsur/i.test(a.desc || "") }); }); } catch (e) { tani.hata.push(cat + "/" + st + " " + String(e.message || e).slice(0, 60)); }
   }
   let kesinti = null;
   try { const k = await fsOku(sa, "duyuru/kesinti"); if (k && k.metin && simdi - (+k.ts || 0) < 36 * 36e5) kesinti = { metin: String(k.metin).slice(0, 1500), ts: +k.ts || 0 }; } catch (e) {}
-  SD_BELLEK.v = { ts: simdi, asansor: B, kesinti }; SD_BELLEK.ts = simdi;
+  SD_BELLEK.v = { ts: simdi, asansor: B, kesinti, tani }; SD_BELLEK.ts = simdi;
   return SD_BELLEK.v;
 }
 async function duyuruYayinla(env, sa, g) {
@@ -1546,7 +1546,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.8.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, asansör durumu, duyuru bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.8.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, asansör durumu, duyuru bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
