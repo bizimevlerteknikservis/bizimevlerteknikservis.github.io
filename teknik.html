@@ -317,6 +317,34 @@ a[href="#mesaj"].msj-var .d-t-ic{box-shadow:0 0 0 3px rgba(22,160,107,.6)}
 .brs-sil{border:0;background:none;color:#6b7480;cursor:pointer;font-size:12px;padding:0 0 0 6px}.brs-sil:hover{color:#ff5252}
 .brs-ekle{display:flex;gap:8px;margin:10px 0 4px}.brs-ekle input{flex:1;background:#0f131a!important;border:1px solid #2a313b!important;color:#fff!important;font:inherit;padding:9px 12px;border-radius:8px;min-height:0;text-transform:uppercase}.brs-ekle button{border:0;background:#ff9800;color:#111;font-weight:800;border-radius:8px;padding:0 14px;cursor:pointer;font-family:inherit}
 .brs-n{font-size:11.5px;color:#6b7480;margin:12px 0 0;line-height:1.5;font-family:inherit}
+/* Sakin: kargo takibi, site durumu, duyuru bildirimi */
+.kt-adim{list-style:none;display:flex;margin:12px 0 6px;padding:0}
+.kt-adim li{flex:1;position:relative;text-align:center;font-size:11.5px;line-height:1.25;color:#94a3b8;padding:22px 2px 0}
+.kt-adim li i{position:absolute;top:2px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#e2e8f0;border:3px solid #fff;box-shadow:0 0 0 1px #cbd5e1;z-index:1;box-sizing:border-box}
+.kt-adim li::before{content:"";position:absolute;top:8px;left:-50%;width:100%;height:3px;background:#e2e8f0}
+.kt-adim li:first-child::before{display:none}
+.kt-adim li.ok,.kt-adim li.su{color:#0f172a}
+.kt-adim li.ok i{background:#16a34a;box-shadow:0 0 0 1px #16a34a}
+.kt-adim li.ok::before,.kt-adim li.su::before{background:#16a34a}
+.kt-adim li.su i{background:#2563eb;box-shadow:0 0 0 4px rgba(37,99,235,.22);animation:ktNabiz 1.8s ease-in-out infinite}
+@keyframes ktNabiz{50%{box-shadow:0 0 0 7px rgba(37,99,235,.08)}}
+@media (prefers-reduced-motion:reduce){.kt-adim li.su i{animation:none}}
+.kt-adim b{display:block;font-weight:650}.kt-adim small{display:block;color:#64748b;font-size:10.5px;margin-top:2px}
+.sdr-k{margin:12px 0 4px;padding:14px;border-radius:18px;background:#fff;border:1px solid #e2e8f0;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.sdr-b{display:flex;align-items:center;justify-content:space-between;gap:10px}.sdr-b b{font-size:15px;color:#0f172a}
+.sdr-b select{padding:7px 10px;border-radius:10px;border:1px solid #cbd5e1;background:#f8fafc;font:inherit;font-size:14px;color:#0f172a}
+.sdr-l{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.sdr-l li{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:10px 12px;border-radius:12px;background:#f0fdf4;border:1px solid #bbf7d0}
+.sdr-l li span{font-size:13.5px;color:#334155}.sdr-l li b{font-size:13.5px;color:#166534;text-align:right}
+.sdr-l li.ariza{background:#fff7ed;border-color:#fed7aa}.sdr-l li.ariza b{color:#9a3412}
+.sdr-l li small{grid-column:1/-1;font-size:12px;color:#7c2d12}
+.sdr-not,.sdr-alt,.sdr-uy{margin:10px 0 0;font-size:12.5px;color:#64748b}.sdr-uy{color:#9a3412}.sdr-alt a{color:#2563eb;font-weight:600}
+.sk-ksn{margin:12px 0 4px;padding:12px 14px;border-radius:16px;background:#fffbeb;border:1px solid #fcd34d;color:#78350f}
+.sk-ksn b{font-size:14.5px}.sk-ksn p{margin:6px 0;font-size:13.5px;line-height:1.45;color:#451a03}.sk-ksn small{font-size:12px;color:#92400e}
+.dy-bld{margin:10px 0;font-size:13px;color:#475569;text-align:center}.dy-bld.ok{color:#166534}
+.dy-bld-b{display:block;width:100%;margin:10px 0;padding:12px;border-radius:14px;border:1px dashed #93c5fd;background:#eff6ff;color:#1d4ed8;font:inherit;font-weight:650;font-size:14.5px;cursor:pointer}
+.dy-gon{display:block;width:100%;margin-top:12px;padding:11px;border-radius:12px;border:1px solid #c7d2fe;background:#eef2ff;color:#3730a3;font:inherit;font-weight:650;cursor:pointer}
+.dy-gon.arm{background:#fef2f2;border-color:#fca5a5;color:#991b1b}.dy-gon:disabled{opacity:.6}
 .ksn-kart{margin:14px 0 4px;background:linear-gradient(135deg,rgba(255,196,0,.22),rgba(255,140,0,.16));border:1px solid rgba(255,196,0,.6);border-radius:18px;padding:12px 14px;color:#fff6d8;backdrop-filter:blur(6px)}.ksn-ust{display:flex;justify-content:space-between;align-items:center;gap:8px}.ksn-ust b{font-size:16px;color:#ffe08a}.ksn-ust button{background:none;border:0;color:#ffe08a;font-size:18px;cursor:pointer}.ksn-kart p{margin:6px 0;font-size:14px;line-height:1.45}.ksn-kart small{color:#ffe7a8;font-size:12.5px}
 .d-bugun{margin:18px 0 2px;display:grid;gap:10px}.d-bg-t{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.d-bg-t b{font:800 30px/1 var(--display);color:#fff;letter-spacing:-.01em}.d-bg-t>span{font-size:16px;color:rgba(232,242,255,.85);font-weight:600}
 .d-bg-l{display:flex;gap:8px;flex-wrap:wrap}.d-bg-c{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;background:rgba(10,30,70,.55);border:1px solid rgba(140,190,255,.28);color:#e6f0ff;font-size:13.5px;text-decoration:none;backdrop-filter:blur(6px)}.d-bg-c b{color:#fff}.d-bg-c.gec{border-color:rgba(255,120,110,.6);color:#ffd2cc}.d-bg-c.gec b{color:#ff9a8f}
@@ -2581,7 +2609,8 @@ function vRandevu(){
     ${f.cat ? `<p class="hint">${esc(catOf(f.cat).ad)} için olası arızalar. Birden fazla seçebilirsiniz.</p>
     <div class="issues" data-c="${f.cat}">${(ARIZALAR[f.cat]||["Diğer"]).map(x => `<button class="iss" data-act="iss" data-v="${esc(x)}" aria-pressed="${f.issues.includes(x)}">${esc(x)}</button>`).join("")}</div>
     <label class="f note-l" for="desc">${f.issues.length===1 && f.issues[0]==="Diğer" ? "Arızayı kısaca yazın" : "Eklemek istedikleriniz <span>(isteğe bağlı)</span>"}</label>
-    <textarea id="desc" maxlength="500" placeholder="Örn. Mutfaktaki priz, dün akşamdan beri.">${esc(f.desc)}</textarea>${acilUyari(f.issues, f.desc)}`
+    <textarea id="desc" maxlength="500" placeholder="Örn. Mutfaktaki priz, dün akşamdan beri.">${esc(f.desc)}</textarea>${acilUyari(f.issues, f.desc)}
+    <p class="f note-l" style="margin-top:12px">Fotoğraf ekleyin <span>(isteğe bağlı · teknisyen arızayı önceden görür)</span></p>${sFotoAlan()}`
     : `<p class="hint">Önce yukarıdan arıza türünü seçin.</p>`}
   </section>
   <section class="step"><h2><span>3</span>İletişim bilgileri</h2>
@@ -2662,6 +2691,13 @@ function sakinGeriBildirim(a){
     <div class="yld-b">${[1,2,3,4,5].map(n => `<button data-act="puan" data-id="${a.id}" data-v="${n}" aria-label="${n} yıldız">★</button>`).join("")}</div>
     <button class="act danger" data-act="yenidenAc" data-id="${a.id}" style="margin-top:8px">🔁 Hâlâ çözülmedi</button></div>`;
 }
+/* 📦 Arıza takibi (kargo gibi): Alındı → Teknisyen ilgileniyor → Çözüldü */
+function kargoAdim(a){
+  if (a.status === "iptal") return "";
+  const idx = {bekliyor:0, onaylandi:1, tamamlandi:2}[a.status] ?? 0;
+  const A = [["Alındı", a.createdAt], ["Teknisyen ilgileniyor", a.status === "onaylandi" ? a.guncelTs : null], ["Çözüldü", a.completedAt]];
+  return `<ol class="kt-adim" aria-label="Arıza durumu">${A.map(([t, ts], i) => `<li class="${i < idx || idx === 2 ? "ok" : i === idx ? "su" : ""}"${i === idx ? ' aria-current="step"' : ""}><i></i><b>${t}</b>${i <= idx && ts ? `<small>${esc(amZaman(ts))}</small>` : ""}</li>`).join("")}</ol>`;
+}
 function fis(a, panel){
   const k = catOf(a.cat);
   const armed = S.armed === a.id;
@@ -2675,7 +2711,7 @@ function fis(a, panel){
   return `<article class="ticket${a.acil && acik(a) ? " acil" : ""}" data-s="${a.status}">
     <div class="t-head"><span class="t-no">${fisNo(a)} · ${esc(k.ad)}</span>
       <span style="display:flex;gap:6px">${a.acil && acik(a) ? '<span class="chip acil">🚨 ACİL</span>' : ""}${a.sample?'<span class="chip sample">Örnek</span>':""}<span class="chip" data-s="${a.status}">${panel && a.status==="bekliyor" ? "Yeni" : (DURUM[a.status]||a.status)}</span></span></div>
-    <div class="t-when${a.status==="bekliyor"?" muted":""}">${ust}</div>
+    <div class="t-when${a.status==="bekliyor"?" muted":""}">${ust}</div>${!panel && a.src !== "personel" ? kargoAdim(a) : ""}
     ${a.src==="personel"
       ? `<div class="t-meta"><span>📍 <b>${esc(yerAd(a))}</b></span></div>${panel?`<div class="t-meta"><span class="staff">👷 ${esc(a.rol||"Personel")} · <b>${esc(a.name)}</b></span></div>${kimlikSatir(a)}`:""}`
       : `<div class="t-meta"><span>Blok <b>${esc(a.block)}</b></span><span>Daire <b>${esc(a.flat)}</b></span>${panel?`<span><b>${esc(a.name)}</b></span>`:""}</div>${a.zaman ? `<div class="t-meta"><span>🕘 Uygun zaman: <b>${esc(zamanAd(a.zaman))}</b></span></div>` : ""}`}
@@ -4316,6 +4352,19 @@ function pAdimlar(){ const p = S.p;
     : `<label class="f">Alan (isteğe bağlı)<select id="p_alan"><option value="">Seçin</option>${ALANLAR.map(x => `<option ${p.alan===x?"selected":""}>${esc(x)}</option>`).join("")}</select></label>`}
     ${p.cat==="p_asansor" && p.yerTip==="blok" ? `<div class="f" style="margin-bottom:10px"><span style="font-size:13px;font-weight:600;color:var(--muted)">Hangi asansör?</span><div class="prefs" style="margin-top:6px">${[["2","Sol asansör"],["1","Sağ asansör"],["","Bilmiyorum"]].map(([v2,a2])=>`<button class="pref" data-act="pAsNo" data-v="${v2}" aria-pressed="${(p.asNo||"")===v2}">${a2}</button>`).join("")}</div></div>` : ""}
   </section>`; }
+/* 📷 Sakin arıza fotoğrafı: en çok 3, telefonda küçültülür; gönderimden sonra postacı üzerinden kaydedilir */
+function sFotoAlan(){ const f = S.form; f.foto ||= [];
+  return `    <div class="foto-alan">
+      ${f.foto.map((x,i)=>`<div class="foto-k"><img src="${x}" alt="Fotoğraf ${i+1}"><button type="button" data-act="sFotoSil" data-v="${i}" aria-label="Fotoğrafı kaldır">✕</button></div>`).join("")}
+      ${f.foto.length < 3 ? `<div class="foto-btns">
+        <label class="foto-ekle"><input type="file" accept="image/*" capture="environment" id="s_foto" hidden>
+          <svg viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>
+          <span>${f.foto.length ? "Bir tane daha çek" : "Fotoğraf çek"}</span><small>${S.fotoIsleniyor ? "Hazırlanıyor…" : "kamera açılır"}</small></label>
+        <label class="foto-ekle ikincil"><input type="file" accept="image/*" id="s_foto2" hidden>
+          <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>
+          <span>Galeriden seç</span><small>en fazla 3 fotoğraf</small></label>
+      </div>` : ""}
+    </div>`; }
 function pFotoAlan(){ const p = S.p;
   return `    <div class="foto-alan">
       ${p.foto.map((f,i)=>`<div class="foto-k"><img src="${f}" alt="Fotoğraf ${i+1}"><button type="button" data-act="pFotoSil" data-v="${i}" aria-label="Fotoğrafı kaldır">✕</button></div>`).join("")}
@@ -4514,7 +4563,7 @@ const sakinKim = () => ({rol:"sakin", ad:String((S.form && S.form.name) || "Saki
 function sakinBildirimKart(){
   if (!AYAR.vapid || !AYAR.bildirimSunucu || store.mode === "demo" && false) return "";
   const k = bldOku(), acikM = k && k.token && "Notification" in window && Notification.permission === "granted";
-  if (acikM) return `<p class="hint" style="text-align:center;margin:10px 0 0">🔔 Arızanızın durumu değişince bu telefona bildirim gelecek.</p>`;
+  if (acikM) return `<p class="hint" style="text-align:center;margin:10px 0 0">🔔 Arızanızın durumu değişince ve yeni duyurularda bu telefona bildirim gelecek.</p>`;
   if (!bldDestek() || (bldIOS() && !bldAnaEkran()) || ("Notification" in window && Notification.permission === "denied")) return "";
   return `<button class="cta ghost" data-act="bldSakin" style="margin-top:10px">🔔 Durum değişince bana haber ver</button>`;
 }
@@ -4553,7 +4602,7 @@ async function bildirimAc(sessiz, kimZ){
     if (!token) throw {code:"token"};
     const once = bldOku(); const ariza = once && once.token ? once.ariza !== false : true;
     if (once && once.token && once.token !== token) store.bildirimSil(once.token);
-    await store.bildirimKayit({token, rol:kim.rol, ad:kim.ad, grup:kim.grup, kod:kim.kod, ariza, gorev:true, cihaz:(bldIOS() ? "iPhone" : /android/i.test(navigator.userAgent) ? "Android" : "Bilgisayar")});
+    await store.bildirimKayit({token, rol:kim.rol, ad:kim.ad, grup:kim.grup, kod:kim.kod, ariza, gorev:true, ...(kim.rol === "sakin" ? {duyuru:true} : {}), cihaz:(bldIOS() ? "iPhone" : /android/i.test(navigator.userAgent) ? "Android" : "Bilgisayar")});
     bldYaz({token, ariza, kim:kim.rol + "|" + kim.kod + "|" + kim.ad});
     if (!sessiz){ toast("🔔 Bildirimler açıldı"); reg.showNotification("Bizimevler 1", {body:"Bildirimler bu telefonda açık ✓", icon:"icons/" + (appDosya()==="devriye.html" ? "devriye" : appDosya()==="teknik.html" ? "teknik" : "personel") + "-192.png", tag:"bld-test"}).catch(()=>{}); }
     render();
@@ -5740,9 +5789,57 @@ const DUYURULAR = [
       {b:"Sorularınız için", g:"Tüm ayrıntılar için aşağıdaki PDF'i açabilirsiniz. Sorularınız için Yönetim ofisi: 0212 405 10 12.", s:"Tüm ayrıntılar için, aşağıdaki detaylı bilgilendirme dosyasını açabilirsiniz. Sorularınız için yönetim ofisini, 0 212, 405, 10, 12 numaralı telefondan arayabilirsiniz. Dinlediğiniz için teşekkürler."}
     ] }
 ];
+/* 🛗⚡ Site durumu (postacı "siteDurum": herkese açık, kişisel bilgi yok, 2 dk önbellek)
+   Blok bazında asansör arıza kaydı + BEDAŞ planlı elektrik kesintisi */
+const SDR = {v:null, ts:0, yuk:false, hata:false, blok:(() => { try { return localStorage.getItem("bz1-blok") || ""; } catch(e){ return ""; } })()};
+function sdrYukle(){
+  if (SDR.yuk || (Date.now() - SDR.ts < (SDR.hata ? 60000 : 120000) && (SDR.v || SDR.hata))) return;
+  if (!(AYAR.bildirimSunucu && AYAR.firebase)){   // demo: örnek veri
+    SDR.v = {ts:Date.now(), ornek:true, asansor:{B4:{"2":{ts:Date.now() - 2*36e5, mahsur:false, firma:true}}},
+      kesinti:{metin:"Örnek: 14 Aralık 10:00–14:00 · Tahtakale Mah. bakım çalışması", ts:Date.now()}}; SDR.ts = Date.now(); return; }
+  SDR.yuk = true;
+  fetch(AYAR.bildirimSunucu, {method:"POST", body:JSON.stringify({tur:"siteDurum"})}).then(r => r.json())
+    .then(j => { if (j && j.asansor){ SDR.v = j; SDR.hata = false; } else SDR.hata = true; })
+    .catch(() => { SDR.hata = true; })
+    .finally(() => { SDR.yuk = false; SDR.ts = Date.now(); render(); });
+}
+const sdrOnce = ts => { const d = Math.max(0, Date.now() - ts), dk = Math.round(d / 6e4);
+  return dk < 60 ? (dk < 2 ? "az önce" : dk + " dk önce") : dk < 1440 ? Math.round(dk / 60) + " saat önce" : Math.round(dk / 1440) + " gün önce"; };
+function asansorDurumKart(){
+  sdrYukle();
+  const bl = AYAR.bloklar.includes(SDR.blok) ? SDR.blok : (AYAR.bloklar.includes(S.form && S.form.block) && (S.form.flat || "").trim() ? S.form.block : "");
+  const sec = `<select id="sdrBlok" aria-label="Blok seçin"><option value="">Blok seçin</option>${AYAR.bloklar.map(b => `<option ${bl === b ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
+  let ic_ = "";
+  if (!bl) ic_ = `<p class="sdr-not">Bloğunuzu seçin; asansörlerinizin durumunu görün.</p>`;
+  else if (!SDR.v) ic_ = `<p class="sdr-not">${SDR.hata ? "Durum şu an alınamadı, biraz sonra tekrar deneyin." : "Yükleniyor…"}</p>`;
+  else {
+    const d = (SDR.v.asansor || {})[bl] || {};
+    const sat = (n, ad) => { const e = d[n];
+      return `<li class="${e ? "ariza" : "ok"}"><span>${ad}</span><b>${e ? (e.mahsur ? "🚨 Arızalı · mahsur bildirimi" : "⚠️ Arızalı") : "✅ Arıza kaydı yok"}</b>${e ? `<small>Bildirildi ${sdrOnce(e.ts)}${e.firma ? " · bakım firmasına haber verildi" : " · teknik ekip ilgileniyor"}</small>` : ""}</li>`; };
+    ic_ = `<ul class="sdr-l">${sat("1", "Sağ asansör")}${sat("2", "Sol asansör")}</ul>
+      ${d["?"] ? `<p class="sdr-uy">⚠️ Bu blokta bir asansör için arıza bildirildi (${sdrOnce(d["?"].ts)}); hangisi olduğu belirtilmedi.</p>` : ""}
+      <p class="sdr-alt">${SDR.v.ornek ? "Örnek veri · " : ""}Bildirilen arızalara göre · ${new Date(SDR.v.ts || Date.now()).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"})} · <a href="#randevu">Arıza mı var? Bildirin</a></p>`;
+  }
+  return `<section class="sdr-k"><div class="sdr-b"><b>🛗 Bloğumdaki asansör</b>${sec}</div>${ic_}</section>`;
+}
+function sakinKesintiKart(){
+  sdrYukle();
+  const k = SDR.v && SDR.v.kesinti; if (!k || !k.metin) return "";
+  return `<div class="sk-ksn"><b>⚡ Planlı elektrik kesintisi</b>
+    <p>${esc(k.metin).replace(/\n/g, "<br>")}</p><small>BEDAŞ duyurusu · ${esc(tarihSaat(+k.ts))}${SDR.v.ornek ? " · Örnek" : ""} · Kesinti saatlerinde asansörleri kullanmamaya özen gösterin.</small></div>`;
+}
+/* 🔔 Duyuru bildirimi: sakin açar; teknisyen duyuruyu "Sakinlere bildir" ile gönderir */
+function duyuruBildirimKart(){
+  if (store.isTech() || !AYAR.vapid || !AYAR.bildirimSunucu) return "";
+  const k = bldOku(); if (k && k.kim && !/^sakin\|/.test(k.kim)) return "";
+  if (k && k.token && "Notification" in window && Notification.permission === "granted") return `<p class="dy-bld ok">🔔 Yeni duyurular bu telefona bildirim olarak gelir.</p>`;
+  if (!bldDestek() || ("Notification" in window && Notification.permission === "denied")) return "";
+  if (bldIOS() && !bldAnaEkran()) return `<p class="dy-bld">🔔 iPhone'da duyuru bildirimi için önce bu sayfayı <b>Paylaş → Ana Ekrana Ekle</b> ile ekleyin.</p>`;
+  return `<button type="button" class="dy-bld-b" data-act="bldSakin">🔔 Yeni duyurularda bana haber ver</button>`;
+}
 function vDuyurular(){
-  if (!DUYURULAR.length) return `<p class="st-not">Şu an yayında duyuru yok.</p>`;
-  return `<div class="duyurular">${DUYURULAR.map(d => `<article class="dy-k" id="dy-${esc(d.id)}">
+  if (!DUYURULAR.length) return `${sakinKesintiKart()}${duyuruBildirimKart()}<p class="st-not">Şu an yayında duyuru yok.</p>`;
+  return `<div class="duyurular">${sakinKesintiKart()}${duyuruBildirimKart()}${DUYURULAR.map(d => `<article class="dy-k" id="dy-${esc(d.id)}">
     <div class="dy-ust"><time>${esc(d.tarih)}</time>${d.etiket ? `<span>${esc(d.etiket)}</span>` : ""}</div>
     <h2>${esc(d.baslik)}</h2><p>${esc(d.ozet)}</p>
     ${d.sesli ? `<button type="button" class="dy-ses" data-act="dySes" data-v="${esc(d.id)}"><span class="dy-ses-r">${SESBOT_SVG}</span><span><b>🔊 Sesli anlat</b><small>Bizim Asistan duyuruyu adım adım anlatsın · ~${Math.max(1, Math.round(d.sesli.reduce((t, x) => t + x.s.length, 0) / 900))} dk</small></span></button>` : ""}
@@ -5753,7 +5850,8 @@ function vDuyurular(){
       ${d.sss.map((q, i) => `<details class="dy-q"><summary><span>${esc(q.s)}</span><i>›</i></summary><p>${esc(q.g).replace(/\n/g, "<br>")}</p><button type="button" class="dy-q-ses" data-act="dySss" data-v="${esc(d.id)}" data-i="${i}" data-tek="1">🔊 Bu cevabı dinle</button></details>`).join("")}
       <p class="dy-not">Cevaplar Yönetim Kurulu'nun 03.12.2026 tarihli bilgilendirmesinden alınmıştır.</p></section>` : ""}
     ${d.link ? `<a class="dy-btn" href="${esc(d.link)}" target="_blank" rel="noopener noreferrer">${ic("clip")}${esc(d.linkYazi || "Detaylar")}</a>` : ""}
-    ${d.imza ? `<p class="dy-imza">${esc(d.imza)}</p>` : ""}</article>`).join("")}
+    ${d.imza ? `<p class="dy-imza">${esc(d.imza)}</p>` : ""}
+    ${store.isTech() ? `<button type="button" class="dy-gon${S.dyArm === d.id ? " arm" : ""}" data-act="dyGonder" data-v="${esc(d.id)}" ${S.dyGon ? "disabled" : ""}>${S.dyGon === d.id ? "Gönderiliyor…" : S.dyArm === d.id ? "Emin misiniz? Bildirimi açan tüm sakinlere gider · tekrar dokunun" : "📢 Sakinlere bildirim gönder"}</button>` : ""}</article>`).join("")}
     <p class="st-not"><a class="kvkk-l" href="#sitem">← Ana sayfaya dön</a></p></div>`;
 }
 /* Aidat: borç ve ödeme sitemizde tutulmaz; sakin, yönetimin muhasebe programı Bulut Yönetim'in resmi "Bulut Pro" uygulamasına yönlendirilir.
@@ -5774,6 +5872,7 @@ function vSitem(){
   const Y = (k, r, t, a) => `<button type="button" class="st-k kilit ${r}" data-act="yakinda" data-v="${esc(t)}"><i>${ik(k)}</i><b>${t}</b><small>${a}</small><em>YAKINDA</em></button>`;
   return `<div class="sitem">
     <button type="button" class="bzas-kart" data-act="asAc"><span class="bzas-kart-r">${SESBOT_SVG}</span><span><b>Bizim Asistan'a sorun</b><small>"Tadilat saatleri ne?", "Ecrimisil dairem için ne kadar?", "Market numarası?"</small></span><i>›</i></button>
+    ${sakinKesintiKart()}${asansorDurumKart()}
     <p class="st-bol">Kullanıma açık</p>
     <div class="st-izg">
       ${A("#randevu", "alert", "kirmizi", "Arıza bildir", "Dairenizdeki ya da ortak alandaki arızayı bildirin")}
@@ -9058,6 +9157,12 @@ document.addEventListener("input", e => {
 });
 
 document.addEventListener("change", async e => {
+  if ((e.target.id === "s_foto" || e.target.id === "s_foto2") && e.target.files && e.target.files[0]){
+    syncForm(); S.form.foto ||= []; S.fotoIsleniyor = true; render();
+    try { if (S.form.foto.length < 3) S.form.foto.push(await fotoKucult(e.target.files[0])); } catch(err){ toast("Fotoğraf okunamadı, tekrar deneyin"); }
+    S.fotoIsleniyor = false; render(); return;
+  }
+  if (e.target.id === "sdrBlok"){ SDR.blok = e.target.value; try { localStorage.setItem("bz1-blok", SDR.blok); } catch(err){} render(); return; }
   if ((e.target.id === "p_foto" || e.target.id === "p_foto2") && e.target.files && e.target.files[0]){
     syncForm(); S.fotoIsleniyor = true; render();
     try { S.p.foto.push(await fotoKucult(e.target.files[0])); } catch(err){ toast("Fotoğraf okunamadı, tekrar deneyin"); }
@@ -9383,6 +9488,17 @@ document.addEventListener("click", async e => {
       KOD.liste = KOD.liste.filter(k=>!sil.includes(k)); toast(`${sil.length} tekrar eden kod silindi`); render();
     }
     else if (act==="pFotoSil"){ syncForm(); S.p.foto.splice(+v, 1); render(); }
+    else if (act==="dyGonder"){
+      const d = DUYURULAR.find(x => x.id === v); if (!d || S.dyGon) return;
+      if (S.dyArm !== v){ S.dyArm = v; render(); return; }
+      S.dyArm = null; S.dyGon = v; render();
+      try { let j, n = 0, bu = 0;
+        do { j = await adIstek({tur:"duyuruYayinla", id:d.id, baslik:d.baslik, govde:d.ozet}); n++; bu += (j && j.bu) || 0; } while (j && j.kalan > 0 && n < 30);
+        toast(!j ? "Demo: gerçek sistemde bildirimi açan sakinlere gider" : !j.toplam ? "Henüz duyuru bildirimini açan sakin yok" : bu ? `📢 ${bu} telefona gönderildi` : `Bu duyuru daha önce gönderilmiş (${j.toplam} telefon)`); }
+      catch(e){ toast("Gönderilemedi: " + (e.message || e)); }
+      S.dyGon = null; render();
+    }
+    else if (act==="sFotoSil"){ syncForm(); (S.form.foto ||= []).splice(+v, 1); render(); }
     else if (act==="foto"){ fotoGoster(id); }
     else if (act==="kayitFoto"){ kayitFotoSec(id, b.dataset.tur || "tesis", +b.dataset.n || 0); }
     else if (act==="pGonder"){
@@ -9458,7 +9574,13 @@ document.addEventListener("click", async e => {
       try {
         const arizalar = f.issues.filter(x => x !== "Diğer");
         const aciklama = [arizalar.join(", "), f.desc.trim()].filter(Boolean).join(" — ");
-        S.sent = await store.create({cat:f.cat, issues:f.issues.slice(), desc:aciklama, name:f.name.trim(), block:f.block, flat:f.flat.trim(), phone:f.phone.trim(), ...(acilMi(f.issues, f.desc) ? {acil:true} : {}), ...(f.zaman ? {zaman:f.zaman} : {})});
+        const fotolar = (f.foto || []).slice(0, 3);
+        S.sent = await store.create({cat:f.cat, issues:f.issues.slice(), desc:aciklama, name:f.name.trim(), block:f.block, flat:f.flat.trim(), phone:f.phone.trim(), ...(fotolar.length ? {fotoSayi:fotolar.length} : {}), ...(acilMi(f.issues, f.desc) ? {acil:true} : {}), ...(f.zaman ? {zaman:f.zaman} : {})});
+        for (let i = 0; i < fotolar.length; i++){
+          try { const j = await adIstek({tur:"sakinFoto", aid:S.sent.id, i, data:fotolar[i]}); if (j === null) await store.addFoto(S.sent.id, i, fotolar[i]); }
+          catch(e){ console.warn(e); toast("Fotoğraf gönderilemedi, arızanız yine de iletildi"); break; }
+        }
+        f.foto = [];
         telegramBildir(S.sent);
         scrollTo(0,0);
       } catch(err){

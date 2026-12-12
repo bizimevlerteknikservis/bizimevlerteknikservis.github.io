@@ -1292,6 +1292,56 @@ async function sakinDurum(env, sa, g, ip) {
   return { ok: true, durum: t.durum, neden: t.neden || "" };
 }
 
+/* ===== 🏠 6.8.0: Sakin uygulaması ek uçları =====
+   sakinFoto    : sakin kendi arızasına fotoğraf ekler (anonim oturum; arıza bu oturumun olmalı, 30 dk içinde, en çok 3 foto, ≤ 500 KB)
+   siteDurum    : herkese açık, kişisel bilgi içermeyen blok bazında asansör durumu + planlı elektrik kesintisi (2 dk önbellek)
+   duyuruYayinla: teknisyen bir duyuruyu "duyuru bildirimi"ni açmış sakinlere gönderir (parça parça, 35'er kişi; tekrar göndermez) */
+const SD_BELLEK = { ts: 0, v: null };
+async function sakinFoto(env, sa, g, ip) {
+  if (!hsSinir("sf" + ip, 12)) return { hata: "Çok sık deneme yapıldı", kod: 429 };
+  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return { hata: "Oturum doğrulanamadı, sayfayı yenileyin", kod: 401 };
+  const aid = String(g.aid || ""), i = parseInt(g.i, 10), data = String(g.data || "");
+  if (!/^[A-Za-z0-9_-]{8,60}$/.test(aid) || !(i >= 0 && i <= 2)) return { hata: "geçersiz istek", kod: 400 };
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data) || data.length > 500000) return { hata: "Fotoğraf geçersiz ya da çok büyük", kod: 400 };
+  const a = await fsOku(sa, "appointments/" + aid);
+  if (!a || a.uid !== yuk.sub || a.src === "personel") return { hata: "Bu arıza bulunamadı", kod: 404 };
+  if (i >= (+a.fotoSayi || 0) || Date.now() - (+a.createdAt || 0) > 30 * 6e4) return { hata: "Fotoğraf ekleme süresi doldu", kod: 403 };
+  await fsYama(sa, "foto/" + aid + "_" + i, { aid, i, data, uid: yuk.sub, ts: Date.now(), kaynak: "sakin" }, false);
+  return { ok: true };
+}
+async function siteDurum(env, sa, ip) {
+  if (!hsSinir("sd" + ip, 30)) return { hata: "Çok sık", kod: 429 };
+  if (SD_BELLEK.v && Date.now() - SD_BELLEK.ts < 120000) return SD_BELLEK.v;
+  const simdi = Date.now(), B = {};
+  const ekle = (blok, no, x) => { if (!/^[A-F]\d$|^E1$/.test(blok)) return; const k = (B[blok] = B[blok] || {}), n = no === "1" || no === "2" ? no : "?";
+    const e = k[n]; if (!e || x.ts > e.ts) k[n] = { ts: x.ts, mahsur: !!x.mahsur || !!(e && e.mahsur), firma: !!x.firma }; };
+  try { (await fsSorgu(sa, "tesis", [["tur", "EQUAL", "ariza"]], ["ekipman", "cozuldu", "ts", "mahsur", "bildirildi"]))
+      .filter(k => !k.cozuldu && simdi - (+k.ts || 0) < 60 * 864e5)
+      .forEach(k => { const [b, n] = String(k.ekipman || "").split("-"); ekle(b, n, { ts: +k.ts || 0, mahsur: k.mahsur, firma: !!k.bildirildi }); }); } catch (e) {}
+  for (const cat of ["asansor", "p_asansor"]) for (const st of ["bekliyor", "onaylandi"]) {
+    try { (await fsSorgu(sa, "appointments", [["cat", "EQUAL", cat], ["status", "EQUAL", st]], ["block", "asNo", "createdAt", "desc"]))
+        .filter(a => simdi - (+a.createdAt || 0) < 2 * 864e5)
+        .forEach(a => ekle(String(a.block || ""), String(a.asNo || ""), { ts: +a.createdAt || 0, mahsur: /mahsur/i.test(a.desc || "") })); } catch (e) {}
+  }
+  let kesinti = null;
+  try { const k = await fsOku(sa, "duyuru/kesinti"); if (k && k.metin && simdi - (+k.ts || 0) < 36 * 36e5) kesinti = { metin: String(k.metin).slice(0, 1500), ts: +k.ts || 0 }; } catch (e) {}
+  SD_BELLEK.v = { ts: simdi, asansor: B, kesinti }; SD_BELLEK.ts = simdi;
+  return SD_BELLEK.v;
+}
+async function duyuruYayinla(env, sa, g) {
+  const kim = await hsKim(env, sa, g); if (!kim || kim.rol !== "teknisyen") return { hata: "Sadece teknisyen", kod: 403 };
+  const id = String(g.id || "").replace(/[^a-z0-9_-]/gi, "").slice(0, 60), baslik = kmTemiz(g.baslik, 80), govde = kmTemiz(g.govde, 160);
+  if (!id || !baslik) return { hata: "Duyuru eksik", kod: 400 };
+  const yol = "duyuruGonderim/" + id, d = (await rt(env, sa, "GET", yol).catch(() => null)) || { i: 0 };
+  const T = (await fsSorgu(sa, "bildirim", [["rol", "EQUAL", "sakin"], ["duyuru", "EQUAL", true]], ["token"])).filter(t => t.token).sort((a, b) => a.token < b.token ? -1 : 1);
+  if (g.sadeceSay) return { toplam: T.length, gonderilen: Math.min(d.i, T.length) };
+  const dilim = T.slice(d.i, d.i + 35);
+  let sonuc = {};
+  if (dilim.length) sonuc = await gonder(env, sa, dilim.map(t => ({ ...t, rol: "sakin" })), { title: "📢 " + baslik, body: govde || "Yeni duyuruyu görmek için dokunun.", tag: "duyuru-" + id }, "index.html#duyurular");
+  const yeni = { i: d.i + dilim.length, toplam: T.length, ts: Date.now(), by: kmTemiz(kim.ad || "Teknisyen", 40) };
+  await rt(env, sa, "PUT", yol, yeni);
+  return { ...sonuc, ok: true, bu: dilim.length, gonderilen: yeni.i, toplam: T.length, kalan: Math.max(0, T.length - yeni.i) };
+}
 /* ===== 🚗 6.7.0: Araç plaka başvurusu (sakin) =====
    Sahte başvuruya karşı: (1) sakin, dairenin yönetimde kayıtlı telefonunun son 4 hanesini bilmeli (aidat sorgusuyla aynı kontrol,
    daire başına saatte 5 yanlış deneme), (2) başvuru yalnızca "bekliyor" olarak düşer, araç listesine girmez; teknisyen daire kartındaki
@@ -1496,7 +1546,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.7.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.8.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, asansör durumu, duyuru bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1538,6 +1588,14 @@ export default {
       const ip = req.headers.get("cf-connecting-ip") || "?";
       try { const r = tur === "sakinAktivasyon" ? await sakinAktivasyon(env, sa9, g, ip) : tur === "sakinTalep" ? await sakinTalep(env, sa9, g, ip) : await sakinDurum(env, sa9, g, ip);
         return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
+      catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+    }
+    if (tur === "sakinFoto" || tur === "siteDurum" || tur === "duyuruYayinla") {
+      let saS; try { saS = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
+      if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
+      const ip = req.headers.get("cf-connecting-ip") || "?";
+      try { const r = tur === "sakinFoto" ? await sakinFoto(env, saS, g, ip) : tur === "siteDurum" ? await siteDurum(env, saS, ip) : await duyuruYayinla(env, saS, g);
+        return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
     if (tur === "aracBasvuru") {
