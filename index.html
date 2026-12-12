@@ -2573,6 +2573,7 @@ function vRandevu(){
   }
   const f = S.form, hazir = formHazir();
   return `${kurBanner("B1 Arıza")}
+  ${sakinSesKart()}
   <section class="step"><h2><span>1</span>Arıza türü</h2>
     <div class="cats">${KATEGORI.map(k => `<button class="cat" data-act="cat" data-v="${k.id}" aria-pressed="${f.cat===k.id}"><svg viewBox="0 0 24 24">${k.ic}</svg>${k.ad}</button>`).join("")}</div>
   </section>
@@ -4162,7 +4163,7 @@ function sesBitir(r, mesaj){
   try { if (r && !r._bitti) r.abort(); } catch(e){}
   SES.r = null; SES.dinliyor = false;
   const m = (SES.metin || SES.ara || "").trim();
-  if (m){ SES.metin = m; SES.hata = ""; sesUygula(m); }
+  if (m){ SES.metin = m; SES.hata = ""; SES.hedef === "sakin" ? sakinSesUygula(m) : sesUygula(m); }
   else if (mesaj){ SES.hata = mesaj; if (SES_IOS) SES.klavye = true; }
   render();
 }
@@ -4210,6 +4211,85 @@ function sesKart(){
     ${SES.klavye && SES.iosKlavye ? `<p class="hint" style="margin:8px 0 0">📱 iPhone'da: <b>klavyenin altındaki 🎤 tuşuna</b> basıp söyleyin, sonra <b>Anla ve doldur</b>'a dokunun.</p>` : ""}
     ${SES.klavye ? `<label class="f" style="margin-top:8px">Klavyedeki 🎤 tuşuna basıp söyleyin ya da yazın<textarea id="sesYazi" rows="2" placeholder="Örn. C1 blok merdiven lambası yanmıyor"></textarea></label><button class="cta ghost" data-act="sesYaziUygula" style="margin-top:6px">Anla ve doldur</button>` : ""}
     ${o ? `<p class="hint" style="margin:10px 0 0">✓ Söyledikleriniz aşağıdaki mesaj kutusuna yazıldı. Kontrol edip gönderin.</p>` : ""}
+  </section>`;
+}
+/* 🎙️ Sakin arıza formu: konuşarak doldurma (personel formundaki ses motorunun aynısı, SES.hedef = "sakin").
+   "B4 blok 12 numara, mutfaktaki lavabo tıkalı, telefonum 0532..." → tür, arıza, blok, daire, telefon, açıklama.
+   Anlaşılanı ekranda ve sesli olarak tekrar eder; yaşlılar için "Nasıl kullanılır?" sesli anlatımı. */
+const SKS = {
+  elektrik:{k:["elektrik","priz","sigorta","şalter","salter","lamba","avize","ampul","zil","diyafon","düğme","kıvılcım","kivilcim","yanık koku","ışık","isik"], i:{
+    "Sigorta / şalter atıyor":["sigorta","şalter","salter","atıyor"],"Priz çalışmıyor":["priz"],"Lamba / avize yanmıyor":["lamba","avize","ampul","ışık yanmıyor"],
+    "Dairede elektrik yok":["elektrik yok","elektrik gitti","elektrik kesik"],"Prizde kıvılcım, yanık kokusu":["kıvılcım","yanık"],"Zil / diyafon çalışmıyor":["zil","diyafon"],"Düğme (anahtar) bozuk":["düğme"]}},
+  su:{k:["su ","suyu","musluk","lavabo","gider","tıka","tika","tuvalet","rezervuar","sifon","sızıntı","sizinti","sızdır","kaçak","akıyor","damlıyor","damlatıyor","duş","batarya","basınç"], i:{
+    "Musluk damlatıyor":["musluk","damlıyor","damlatıyor"],"Lavabo / gider tıkalı":["lavabo","gider","tıka","tika"],"Tuvalet / rezervuar arızası":["tuvalet","rezervuar","sifon","klozet"],
+    "Su sızıntısı, kaçak":["sızıntı","sizinti","sızdır","kaçak","akıyor"],"Su basıncı düşük":["basınç","az geliyor","zayıf"],"Sıcak su gelmiyor":["sıcak su"],"Duş / banyo bataryası":["duş","batarya"]}},
+  kombi:{k:["kombi","petek","kalorifer","ısınmıyor","isinmiyor","ısıtma","gaz","hata kodu","radyatör"], i:{
+    "Gaz kokusu var":["gaz koku","gaz kokusu","gaz kokuyor"],"Kombi çalışmıyor":["kombi çalışmıyor","kombi yanmıyor","kombi bozuk","kombi arız"],"Petekler ısınmıyor":["petek","kalorifer","ısınmıyor","radyatör"],
+    "Sıcak su gelmiyor":["sıcak su"],"Basınç düşüyor":["basınç"],"Hata kodu veriyor":["hata"],"Kombi ses yapıyor":["ses yapıyor","ses geliyor","gürültü"],"Petek / vana sızdırıyor":["vana","sızdır"]}},
+  kapi:{k:["kapı","kapi","kilit","kilid","anahtar","kol "], i:{
+    "Kilit dönmüyor / bozuk":["kilit","kilid","dönmüyor"],"Anahtar içeride kaldı":["anahtar içeri","anahtarım içeri","içeride kaldı"],"Kapı kapanmıyor, sürtüyor":["kapanmıyor","sürtüyor"],"Kapı kolu kırık":["kolu","kol "],
+    "Bina giriş kapısı":["bina giriş","giriş kapı","dış kapı"],"Diyafonla kapı açılmıyor":["diyafon"]}},
+  asansor:{k:["asansör","asansor","mahsur"], i:{
+    "İçeride mahsur kalan var":["mahsur","içinde kaldı","içeride kaldı","sıkıştı"],"Asansör çalışmıyor":["çalışmıyor","gelmiyor","durdu"],"Kapısı açılmıyor / kapanmıyor":["kapı"],
+    "Katta düzgün durmuyor":["düzgün durmuyor","hizada"],"Ses veya sarsıntı yapıyor":["ses","sarsıntı","titri"],"Işık / buton arızası":["ışık","lamba","buton","düğme"]}},
+  diger:{k:["cam","pencere","dolap","mobilya","boya","badana","çatı","balkon","akıntı"], i:{
+    "Cam / pencere":["cam","pencere"],"Dolap / mobilya tamiri":["dolap","mobilya"],"Boya / badana":["boya","badana"],"Çatı / balkon akıntısı":["çatı","balkon","akıntı"]}}
+};
+const SKS_SAYI = {bir:1,iki:2,"üç":3,"dört":4,"beş":5,"altı":6,yedi:7,sekiz:8,dokuz:9};
+const SKS_ON = {on:10,yirmi:20,otuz:30,"kırk":40,elli:50,"altmış":60,"yetmiş":70,seksen:80,doksan:90};
+function sksSayi(t){ // "yirmi üç numara" → "23 numara"
+  // \b Türkçe harflerde (ü, ç, ş…) çalışmadığı için boşluk sınırı kullanılır
+  return (" " + t + " ").replace(/(?<=\s)(on|yirmi|otuz|kırk|elli|altmış|yetmiş|seksen|doksan)(?:\s+(bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz))?(?=\s)/g, (m, a, b) => String(SKS_ON[a] + (b ? SKS_SAYI[b] : 0)))
+          .replace(/(?<=\s)(bir|iki|üç|dört|beş|altı|yedi|sekiz|dokuz)\s+(numara|nolu|no(?=\s))/g, (m, a, b) => SKS_SAYI[a] + " " + b).trim(); }
+function sakinSesCoz(ham){
+  let t = " " + sksSayi(sesNormal(ham).toLocaleLowerCase("tr")).replace(/[.,!?;:]/g, " ").replace(/\s+/g, " ") + " ";
+  const o = {};
+  const bm = t.match(/\b([abcdf])\s*-?\s*([1-7])(?=\s|blo|'|$)/); if (bm){ const b = bm[1].toUpperCase() + bm[2]; if (AYAR.bloklar.includes(b)) o.block = b; }
+  const dm = t.match(/(?:daire|numara|no|kapı numarası)\s*:?\s*(\d{1,3})\b/) || t.match(/\b(\d{1,3})\s*(?:numara|nolu|no\b|numaralı)/) || (o.block ? t.match(new RegExp(o.block.toLocaleLowerCase("tr") + "\\s*(?:blok)?\\s*(?:da|de|ta|te)?\\s*(\\d{1,3})\\b")) : null);
+  if (dm) o.flat = dm[1];
+  const tm = t.replace(/\s/g, "").match(/(?:\+?90)?0?(5\d{9})/); if (tm) o.phone = "0" + tm[1];
+  let en = null, enP = 0;
+  for (const [cat, d] of Object.entries(SKS)){ let p = d.k.filter(k => t.includes(k)).length; for (const ks of Object.values(d.i)) if (ks.some(k => t.includes(k))) p += .5; if (p > enP){ enP = p; en = cat; } }
+  if (/gaz koku|gaz kokuyor/.test(t)) en = "kombi";
+  else if (/asans[öo]r|mahsur/.test(t)) en = "asansor";
+  else if (/sıcak su/.test(t) && /kombi|petek/.test(t)) en = "kombi";
+  if (en){ o.cat = en; o.issues = Object.entries(SKS[en].i).filter(([, ks]) => ks.some(k => t.includes(k))).map(([a]) => a).slice(0, 3); }
+  return o;
+}
+function sakinSesUygula(metin){
+  metin = sesNormal(metin); SES.metin = metin;
+  const f = S.form, o = sakinSesCoz(metin);
+  if (o.cat){ f.cat = o.cat; f.issues = o.issues.length ? o.issues : ["Diğer"]; }
+  if (o.block) f.block = o.block; if (o.flat) f.flat = o.flat; if (o.phone) f.phone = o.phone;
+  const m = metin.trim(); f.desc = (m.charAt(0).toLocaleUpperCase("tr") + m.slice(1)).slice(0, 500);
+  SES.sonuc = o;
+  [["block","block"],["flat","flat"],["phone","phone"],["desc","desc"]].forEach(([id, k]) => { const el = document.getElementById(id); if (el) el.value = f[k] || ""; });
+  const parca = [o.cat ? catOf(o.cat).ad + (o.issues.length ? ", " + o.issues.join(", ") : "") : "", o.block ? o.block + " blok" : "", o.flat ? "daire " + o.flat : ""].filter(Boolean);
+  const eksik = [!f.name.trim() && "adınızı", !(f.phone || "").replace(/\D/g, "") && "telefonunuzu", !f.flat && "daire numaranızı", !o.cat && "arıza türünü"].filter(Boolean);
+  SES.ozet = parca.length ? "Anladığım: " + parca.join(", ") + "." : "Söylediklerinizi açıklama kutusuna yazdım.";
+  SES.ozet += eksik.length ? " Lütfen " + eksik.join(", ").replace(/, ([^,]*)$/, " ve $1") + " kontrol edip ekleyin, sonra Arızayı bildir'e basın." : " Bilgiler tamam görünüyor. Kontrol edip Arızayı bildir'e basın.";
+  setTimeout(() => sakinKonus(SES.ozet), 300);
+}
+function sakinKonus(metin){
+  if (!window.speechSynthesis) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(metin); u.lang = "tr-TR"; const v = sbSesSec(); if (v) u.voice = v; u.rate = .95; speechSynthesis.speak(u); } catch(e){}
+}
+function sakinNasilDinle(){
+  sakinKonus("Arıza bildirmek çok kolay. Mavi mikrofon düğmesine basın ve arızayı söyleyin. Örneğin: B4 blok 12 numara, mutfaktaki lavabo tıkalı. Ben söylediklerinizi forma yazacağım. Sonra adınızı ve telefonunuzu kontrol edip, en alttaki Arızayı bildir düğmesine basın. İsterseniz konuşmadan, aşağıdaki seçeneklere dokunarak da doldurabilirsiniz.");
+}
+function sakinSesKart(){
+  const ses = !!(window.speechSynthesis);
+  if (!SR) return ses ? `<section class="step ses-k"><div class="ses-ust"><button class="ses-btn" data-act="sakinNasil" aria-label="Nasıl kullanılır, dinle">🔊</button><div><b>Nasıl kullanılır? Dinleyin</b><small>Formun nasıl doldurulacağını sesli anlatır.</small></div></div></section>` : "";
+  if (SES.dinliyor && SES.hedef === "sakin") return `<section class="step ses-k dinle"><button class="ses-btn aktif" data-act="sesDur"><span class="ses-dalga"></span>🎙️</button>
+      <p class="ses-canli" id="sesCanli">${esc((SES.metin + " " + SES.ara).trim() || "Dinliyorum… arızayı söyleyin")}</p><p class="hint">Bitince susun ya da mikrofona tekrar basın.</p></section>`;
+  const benim = SES.hedef === "sakin";
+  return `<section class="step ses-k"><div class="ses-ust"><button class="ses-btn" data-act="sesBas" aria-label="Konuşarak bildir">🎙️</button>
+      <div><b>Konuşarak bildirin</b><small>Mikrofona basın, arızayı söyleyin. Örnek: <i>“B4 blok 12 numara, mutfaktaki lavabo tıkalı”</i></small></div></div>
+    ${ses ? `<button type="button" class="pill-btn" data-act="sakinNasil" style="margin-top:10px">🔊 Nasıl kullanılır? Dinleyin</button>` : ""}
+    ${benim && SES.hata ? `<p class="err">${esc(SES.hata)}</p>` : ""}
+    ${benim && SES.klavye && SES.iosKlavye ? `<p class="hint" style="margin:8px 0 0">📱 iPhone'da: <b>klavyenin altındaki 🎤 tuşuna</b> basıp söyleyin, sonra <b>Anla ve doldur</b>'a dokunun.</p>` : ""}
+    ${benim && SES.klavye ? `<label class="f" style="margin-top:8px">Klavyedeki 🎤 tuşuna basıp söyleyin ya da yazın<textarea id="sesYazi" rows="2" placeholder="Örn. B4 blok 12 numara, mutfaktaki lavabo tıkalı"></textarea></label><button class="cta ghost" data-act="sesYaziUygula" style="margin-top:6px">Anla ve doldur</button>` : ""}
+    ${benim && SES.sonuc && SES.ozet ? `<p class="hint" style="margin:10px 0 0;font-size:14.5px;color:var(--ink)">✓ ${esc(SES.ozet)}</p>` : ""}
   </section>`;
 }
 function pAdimlar(){ const p = S.p;
@@ -9004,7 +9084,8 @@ document.addEventListener("click", async e => {
       if (v === BAHCIVAN && !S.p.cat){ S.p.cat = "p_bahce"; S.p.issues = []; }   // tek kategori: otomatik seç
       render(); }
     else if (act==="pKimlik"){ syncForm(); S.p.kimlikAc = true; render(); }
-    else if (act==="sesBas"){ syncForm(); sesBaslat(); return; }
+    else if (act==="sesBas"){ syncForm(); SES.hedef = S.view === "randevu" ? "sakin" : "p"; sesBaslat(); return; }
+    else if (act==="sakinNasil"){ e.preventDefault(); sakinNasilDinle(); return; }
     else if (act==="gvGonder"){ gvGonder(); return; }
     else if (act==="mesaiQr"){ taramaAc(); return; }
     else if (act==="bldAc"){ bildirimAc(); return; }
@@ -9062,7 +9143,7 @@ document.addEventListener("click", async e => {
     else if (act==="gvWa"){ const g = b.dataset.v ? GV.liste.find(x=>x.id===b.dataset.v) : GV.sonEklenen; if (g) window.open("https://wa.me/?text=" + encodeURIComponent(gvWaMetin(g)), "_blank"); return; }
     else if (act==="gvIptal"){ if (!confirm("İptal edilsin / sonlandırılsın mı?")) return; const id = b.dataset.v; const g = GV.liste.find(x=>x.id===id); if (g) g.durum = "iptal"; render(); store.gorevGuncelle(id, {durum:"iptal", iptalTs:Date.now()}).catch(e=>{ console.error(e); toast("İptal edilemedi"); }); return; }
     else if (act==="sesYenile"){ try { sessionStorage.setItem("bz1-ses-yenile", "1"); } catch(_){} location.reload(); return; }
-    else if (act==="sesYaziUygula"){ const m = (document.getElementById("sesYazi")||{}).value || ""; if (!m.trim()) return; syncForm(); SES.metin = m.trim(); SES.hata = ""; SES.klavye = false; sesUygula(SES.metin); render(); return; }
+    else if (act==="sesYaziUygula"){ const m = (document.getElementById("sesYazi")||{}).value || ""; if (!m.trim()) return; syncForm(); SES.metin = m.trim(); SES.hata = ""; SES.klavye = false; SES.hedef === "sakin" ? sakinSesUygula(SES.metin) : sesUygula(SES.metin); render(); return; }
     else if (act==="sesDur"){ const r = SES.r; try { r && r.stop(); } catch(e){} setTimeout(() => { if (SES.r === r && SES.dinliyor) sesBitir(r); }, 1200); return; }
     else if (act==="pCat"){ syncForm(); if (S.p.cat !== v) S.p.issues = []; S.p.cat = v; S.p.elleKat = true; render(); }
     else if (act==="pAsNo"){ syncForm(); S.p.asNo = v; render(); }
