@@ -4279,7 +4279,11 @@ function sakinNasilDinle(){
 }
 function sakinSesKart(){
   const ses = !!(window.speechSynthesis);
-  if (!SR) return ses ? `<section class="step ses-k"><div class="ses-ust"><button class="ses-btn" data-act="sakinNasil" aria-label="Nasıl kullanılır, dinle">🔊</button><div><b>Nasıl kullanılır? Dinleyin</b><small>Formun nasıl doldurulacağını sesli anlatır.</small></div></div></section>` : "";
+  if (!SR) return `<section class="step ses-k">${ses ? `<div class="ses-ust"><button class="ses-btn" data-act="sakinNasil" aria-label="Nasıl kullanılır, dinle">🔊</button><div><b>Nasıl kullanılır? Dinleyin</b><small>Formun nasıl doldurulacağını sesli anlatır.</small></div></div>` : ""}
+    <label class="f" for="sesYazi" style="margin:12px 0 6px">✍️ Arızayı mesaj olarak yazın, form kendiliğinden dolsun</label>
+    <textarea id="sesYazi" rows="2" maxlength="500" placeholder="Örn. B4 blok 12 numara, mutfaktaki lavabo tıkalı"></textarea>
+    <button class="cta ghost" data-act="sesYaziUygula" style="margin-top:6px">Anla ve formu doldur</button>
+    ${SES.hedef === "sakin" && SES.sonuc && SES.ozet ? `<p class="hint" style="margin:10px 0 0;font-size:14.5px;color:var(--ink)">✓ ${esc(SES.ozet)}</p>` : ""}</section>`;
   if (SES.dinliyor && SES.hedef === "sakin") return `<section class="step ses-k dinle"><button class="ses-btn aktif" data-act="sesDur"><span class="ses-dalga"></span>🎙️</button>
       <p class="ses-canli" id="sesCanli">${esc((SES.metin + " " + SES.ara).trim() || "Dinliyorum… arızayı söyleyin")}</p><p class="hint">Bitince susun ya da mikrofona tekrar basın.</p></section>`;
   const benim = SES.hedef === "sakin";
@@ -4288,7 +4292,9 @@ function sakinSesKart(){
     ${ses ? `<button type="button" class="pill-btn" data-act="sakinNasil" style="margin-top:10px">🔊 Nasıl kullanılır? Dinleyin</button>` : ""}
     ${benim && SES.hata ? `<p class="err">${esc(SES.hata)}</p>` : ""}
     ${benim && SES.klavye && SES.iosKlavye ? `<p class="hint" style="margin:8px 0 0">📱 iPhone'da: <b>klavyenin altındaki 🎤 tuşuna</b> basıp söyleyin, sonra <b>Anla ve doldur</b>'a dokunun.</p>` : ""}
-    ${benim && SES.klavye ? `<label class="f" style="margin-top:8px">Klavyedeki 🎤 tuşuna basıp söyleyin ya da yazın<textarea id="sesYazi" rows="2" placeholder="Örn. B4 blok 12 numara, mutfaktaki lavabo tıkalı"></textarea></label><button class="cta ghost" data-act="sesYaziUygula" style="margin-top:6px">Anla ve doldur</button>` : ""}
+    <div class="ses-yaz"><label class="f" for="sesYazi" style="margin:12px 0 6px">✍️ Ya da mesaj olarak yazın</label>
+      <textarea id="sesYazi" rows="2" maxlength="500" placeholder="Örn. B4 blok 12 numara, mutfaktaki lavabo tıkalı"></textarea>
+      <button class="cta ghost" data-act="sesYaziUygula" style="margin-top:6px">Anla ve formu doldur</button></div>
     ${benim && SES.sonuc && SES.ozet ? `<p class="hint" style="margin:10px 0 0;font-size:14.5px;color:var(--ink)">✓ ${esc(SES.ozet)}</p>` : ""}
   </section>`;
 }
@@ -5615,7 +5621,7 @@ try { AS.ses = localStorage.getItem("bz1-as-ses") !== "0"; } catch(e){}
 function asBtnGoster(sakin){
   let f = document.getElementById("asFab");
   if (!f){ f = document.createElement("button"); f.id = "asFab"; f.type = "button"; f.setAttribute("aria-label", "Bizim Asistan'a sor"); f.innerHTML = SESBOT_SVG; f.onclick = () => asAc(); document.body.appendChild(f); }
-  f.hidden = !sakin || S.view === "sitem" || !!AS.el;
+  f.hidden = !sakin || S.view === "sitem" || S.view === "randevu" || S.view === "aracbasvuru" || !!AS.el;   // formlarda düğmelerin üstüne binmesin
 }
 function asMesaj(kim, metin, ek){
   const ak = AS.el && AS.el.querySelector(".bzas-akis"); if (!ak) return;
@@ -9143,7 +9149,7 @@ document.addEventListener("click", async e => {
     else if (act==="gvWa"){ const g = b.dataset.v ? GV.liste.find(x=>x.id===b.dataset.v) : GV.sonEklenen; if (g) window.open("https://wa.me/?text=" + encodeURIComponent(gvWaMetin(g)), "_blank"); return; }
     else if (act==="gvIptal"){ if (!confirm("İptal edilsin / sonlandırılsın mı?")) return; const id = b.dataset.v; const g = GV.liste.find(x=>x.id===id); if (g) g.durum = "iptal"; render(); store.gorevGuncelle(id, {durum:"iptal", iptalTs:Date.now()}).catch(e=>{ console.error(e); toast("İptal edilemedi"); }); return; }
     else if (act==="sesYenile"){ try { sessionStorage.setItem("bz1-ses-yenile", "1"); } catch(_){} location.reload(); return; }
-    else if (act==="sesYaziUygula"){ const m = (document.getElementById("sesYazi")||{}).value || ""; if (!m.trim()) return; syncForm(); SES.metin = m.trim(); SES.hata = ""; SES.klavye = false; SES.hedef === "sakin" ? sakinSesUygula(SES.metin) : sesUygula(SES.metin); render(); return; }
+    else if (act==="sesYaziUygula"){ const m = (document.getElementById("sesYazi")||{}).value || ""; if (!m.trim()) return; syncForm(); SES.metin = m.trim(); SES.hata = ""; SES.klavye = false; if (S.view === "randevu") SES.hedef = "sakin"; else if (S.view === "personel") SES.hedef = "p"; SES.hedef === "sakin" ? sakinSesUygula(SES.metin) : sesUygula(SES.metin); render(); return; }
     else if (act==="sesDur"){ const r = SES.r; try { r && r.stop(); } catch(e){} setTimeout(() => { if (SES.r === r && SES.dinliyor) sesBitir(r); }, 1200); return; }
     else if (act==="pCat"){ syncForm(); if (S.p.cat !== v) S.p.issues = []; S.p.cat = v; S.p.elleKat = true; render(); }
     else if (act==="pAsNo"){ syncForm(); S.p.asNo = v; render(); }
