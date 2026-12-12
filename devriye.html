@@ -5803,7 +5803,6 @@ const SDR = {v:null, ts:0, yuk:false, hata:false, blok:(() => { try { return loc
 function sdrYukle(){
   if (SDR.un || !store.duyuruDinle) return; SDR.un = true;
   try {
-    store.duyuruDinle("asansor", v => { SDR.as = v; SDR.ts = Date.now(); SDR.v = {ts:(v && v.ts) || 0, asansor:(v && v.bloklar) || {}, kesinti:SDR.ks || null}; setTimeout(render, 0); });
     store.duyuruDinle("kesinti", v => { SDR.ks = v && v.metin && Date.now() - (+v.ts || 0) < 36*36e5 ? {metin:String(v.metin), ts:+v.ts || 0} : null; if (SDR.v) SDR.v.kesinti = SDR.ks; else SDR.v = {ts:0, asansor:{}, kesinti:SDR.ks}; setTimeout(render, 0); });
   } catch(e){ console.warn(e); SDR.hata = true; }
 }
@@ -5818,7 +5817,6 @@ function sdrOzetYaz(){
   SDR.yazilan = j; SDR.yazTs = simdi;
   store.duyuruYaz("asansor", {bloklar:B, ts:simdi}).catch(e => { console.warn("asansör özeti", e && e.code); SDR.yazilan = undefined; });
 }
-setInterval(() => { try { sdrOzetYaz(); } catch(e){} }, 30000);
 const sdrOnce = ts => { const d = Math.max(0, Date.now() - ts), dk = Math.round(d / 6e4);
   return dk < 60 ? (dk < 2 ? "az önce" : dk + " dk önce") : dk < 1440 ? Math.round(dk / 60) + " saat önce" : Math.round(dk / 1440) + " gün önce"; };
 /* Yetkili (teknisyen/yönetim) bu ekranı açınca kendi gördüğü kayıtlar da eklenir: panelle birebir aynı sonuç */
@@ -5898,7 +5896,7 @@ function vSitem(){
   const Y = (k, r, t, a) => `<button type="button" class="st-k kilit ${r}" data-act="yakinda" data-v="${esc(t)}"><i>${ik(k)}</i><b>${t}</b><small>${a}</small><em>YAKINDA</em></button>`;
   return `<div class="sitem">
     <button type="button" class="bzas-kart" data-act="asAc"><span class="bzas-kart-r">${SESBOT_SVG}</span><span><b>Bizim Asistan'a sorun</b><small>"Tadilat saatleri ne?", "Ecrimisil dairem için ne kadar?", "Market numarası?"</small></span><i>›</i></button>
-    ${sakinKesintiKart()}${asansorDurumKart()}
+    ${sakinKesintiKart()}
     <p class="st-bol">Kullanıma açık</p>
     <div class="st-izg">
       ${A("#randevu", "alert", "kirmizi", "Arıza bildir", "Dairenizdeki ya da ortak alandaki arızayı bildirin")}
