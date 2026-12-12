@@ -5977,6 +5977,7 @@ function vMasaAna(o){
   if (tech || tesis) try { takvimHesap().filter(x => x.sonraki && x.sonraki - simdi < 10*gun).slice(0, 3).forEach(x => { const k = Math.ceil((x.sonraki - simdi)/gun); BG.push([k < 0 ? "bad" : "warn", "wrench", x.ad, k < 0 ? `${-k} gün gecikti` : k === 0 ? "Bugün" : `${k} gün kaldı`]); }); } catch(e){}
   /* takip gerektirenler: açık asansör + tekrar eden */
   let asL = []; try { asL = asWaListe(); } catch(e){}
+  let kpE = []; try { kpE = tasKapanisEksikler(); } catch(e){}
   const once = t => gunOnce(t) === 0 ? "bugün" : gunOnce(t) + " gün önce";
   let trS = []; try { trS = [...tekrarListe(tech).map(o => ({n:o.n, b:`${esc(o.yer)} — ${esc(catOf(o.cat).ad)}`, a:`Son bildirim ${once(o.son)}${o.acik ? " · şu an açık" : ""}`})),
     ...((store.isTech() || (store.isTesis && store.isTesis())) && T.kayitGeldi ? kronikler() : []).map(([eid, n]) => ({n, b:`🛗 ${esc(asAd(eid))}`, a:`${KRONIK_GUN} günde ${n} kez arızalandı · firmayla kalıcı çözüm konuşulmalı`}))].sort((a, b) => b.n - a.n); } catch(e){}
@@ -6013,13 +6014,16 @@ function vMasaAna(o){
         </div>
         <div class="md-bugun"><p class="md-alt-b">${ic("cal")}Bugün${tech || tesis ? `<a class="md-lnk" href="#tesis" data-act="tSekmeGit" data-v="takvim">Takvim ${ic("sag")}</a>` : ""}</p>
         ${BG.length ? `<ul class="md-bg">${BG.slice(0, 3).map(([s, k, t, a]) => `<li class="${s}"><i>${ic(k)}</i><div><b>${esc(t)}</b><small>${esc(a)}</small></div></li>`).join("")}</ul>` : `<p class="md-dl-bos">${ic("check")}Kesinti, taşınma ya da yaklaşan bakım yok</p>`}</div></section>
-      <section class="md-kart md-dk"><div class="md-kb"><h2>Takip Gerektirenler</h2>${asL.length + trS.length ? `<span class="md-rozet ${asL.length ? "bad" : "warn"}">${asL.length + trS.length} konu</span>` : ""}</div>
+      <section class="md-kart md-dk"><div class="md-kb"><h2>Takip Gerektirenler</h2>${asL.length + trS.length + kpE.length ? `<span class="md-rozet ${asL.length ? "bad" : "warn"}">${asL.length + trS.length + kpE.length} konu</span>` : ""}</div>
         <p class="md-alt-b">${ic("wrench")}Açık asansör arızaları${asL.length ? ` <em class="bad">${asL.length}</em>` : ""}</p>
         ${asL.length ? `<ul class="md-dl">${asL.slice(0, 3).map(k => `<li class="bad"><i><svg viewBox="0 0 24 24" aria-hidden="true" style="width:18px;height:18px;stroke:#e5384a;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 3v18M7.5 9.5 9 8l1.5 1.5M13.5 14.5 15 16l1.5-1.5"/></svg></i><div><b>${esc(k.blok)} Blok${k.no && k.no !== "?" ? " · " + esc(k.no) + ". asansör" : ""}${k.mahsur ? ` <span class="md-mahsur">Mahsur</span>` : ""}</b><small>${esc(String(k.ariza || "Asansör arızalı").slice(0, 70))} · ${saatYaz(k.ts)}${k.bildirildi ? ` · <span class="md-ok">✓ firmaya bildirildi</span>` : ""}</small></div><button class="md-dl-b${k.bildirildi ? " tamam" : ""}" data-act="asWa" data-v="${k.tip}:${esc(k.id)}" title="${k.bildirildi ? "Tekrar gönder" : "Gruba gönder"}">📲 ${k.bildirildi ? "Tekrar" : "Gönder"}</button></li>`).join("")}</ul>${asL.length > 3 ? `<a class="md-lnk md-dl-tum" href="#tesis">+${asL.length - 3} asansör daha ${ic("sag")}</a>` : ""}`
           : `<p class="md-dl-bos">${ic("check")}Tüm asansörler çalışıyor</p>`}
         <p class="md-alt-b">${ic("alert")}Tekrar eden arızalar <small>son 30 gün</small></p>
         ${trS.length ? `<ul class="md-dl">${trS.slice(0, S.trAcik ? 8 : 3).map(t => `<li class="warn"><i class="md-say">${t.n}×</i><div><b>${t.b}</b><small>${t.a}</small></div></li>`).join("")}</ul>${trS.length > 3 ? `<button type="button" class="md-lnk md-dl-tum" data-act="trTum">${S.trAcik ? "Daha az göster" : `+${trS.length - 3} konu daha`} ${ic("sag")}</button>` : ""}`
           : `<p class="md-dl-bos">${ic("check")}Tekrar eden arıza yok</p>`}
+        ${kpE.length ? `<p class="md-alt-b">${ic("building")}Taşınma kapanışı eksik <em class="bad">${kpE.length}</em></p>
+        <ul class="md-dl">${kpE.slice(0, 3).map(k => { const ek = TAS_CIKIS.filter(([m]) => !(k.cikisYap && k.cikisYap[m])).map(([m]) => ({yuz:"Yüz tanıma/kart", sayac:"Sayaç", bulut:"Bulut Pro", arac:"Araç"})[m]);
+          return `<li class="warn"><i class="md-say">${ek.length}</i><div><b><a href="#tasinma" style="color:inherit;text-decoration:none">${esc(k.blok || "")}${k.daire ? " / " + esc(k.daire) : ""} · çıkış ${esc(gunAdi(k.bas))}</a></b><small>Eksik: ${esc(ek.join(", "))}</small></div></li>`; }).join("")}</ul>${kpE.length > 3 ? `<a class="md-lnk md-dl-tum" href="#tasinma">+${kpE.length - 3} çıkış daha</a>` : ""}` : ""}
       </section>
       <section class="md-kart md-ekip"><div class="md-kb"><h2>Şu An Görevde</h2><a class="md-lnk" href="#ik">Puantaj ${ic("sag")}</a></div>
         ${(() => { const G = {guvenlik:["Güvenlik","mavi","shield"], temizlik:["Temizlik","yesil","broom"], bahce:["Bahçe","yesil","lamba"]};
@@ -8454,6 +8458,16 @@ function tasDurdur(){ if (TS.un) TS.un(); TS.un = null; TS.kayit = []; }
 /* 🔐 Taşınma (çıkış) kapanış adımları: giden sakinin site erişimi ve hesapları kapatılmadan iş bitmiş sayılmaz */
 const TAS_CIKIS = [["yuz","Yüz tanıma + kart kaydı iptal edildi"],["sayac","Son sayaç okuması alındı"],["bulut","Aidat / Bulut Pro hesabı kapatıldı (yönetim)"],["arac","Araç kayıtları silindi (Muhasebe → Araçlar ve Hikvision)"]];
 const tasCikisEksik = k => k.tur==="cikis" && !k.iptal ? TAS_CIKIS.filter(([m]) => !(k.cikisYap && k.cikisYap[m])).length : 0;
+/* Kapanışı eksik çıkışlar: son 30 günü ayrı dinler (Taşınma listesi sadece 2 günü tutar; eksik çıkış listeden düşmesin) */
+const TKP = {un:null, L:[]};
+function tkpBaslat(){
+  if (TKP.un || !store.listenTasinma || !(store.isTech() || (store.isYetkili && store.isYetkili()))) return;
+  TKP.un = store.listenTasinma(Date.now() - 30*864e5, L => { TKP.L = L.filter(k => k.tur === "cikis"); if (S.view === "panel" || S.view === "tasinma") setTimeout(render, 0); }) || true;
+}
+function tasKapanisEksikler(){
+  tkpBaslat(); const m = new Map(); [...TKP.L, ...(TS.kayit || [])].forEach(k => m.set(k.id, k));
+  return [...m.values()].filter(k => tasCikisEksik(k) && k.bas < Date.now() && !tasAktifBugun(k)).sort((a, b) => a.bas - b.bas);
+}
 function tasCikisListe(k, yonet){
   const Y = k.cikisYap || {}, eksik = tasCikisEksik(k);
   return `<div class="t-uyari ${eksik ? "kirmizi" : "yesil"}" style="margin:6px 0 0;padding:10px 12px">
@@ -8552,7 +8566,7 @@ function vTasinma(){
       <button class="cta" data-t="tsKaydet" style="margin-top:10px">${TS.kaydediliyor ? "Kaydediliyor…" : "Kaydet"}</button>
       <p class="hint">Kişi adı ve telefon yazmayın; güvenlik bu listeyi kapıda görür.</p>
     </section>
-    ${(() => { const E = L.filter(k => tasCikisEksik(k) && !tasAktifBugun(k) && k.bas < Date.now()); return E.length ? `<div class="group-h">🔐 Kapanışı eksik çıkışlar · <b style="color:var(--bad,#d63a35)">${E.length}</b></div><div class="list">${E.map(k=>tasSatir(k,true)).join("")}</div>` : ""; })()}
+    ${(() => { const E = tasKapanisEksikler(); return E.length ? `<div class="group-h">🔐 Kapanışı eksik çıkışlar · <b style="color:var(--bad,#d63a35)">${E.length}</b></div><div class="list">${E.map(k=>tasSatir(k,true)).join("")}</div>` : ""; })()}
     ${geciken.length ? `<div class="group-h">⚠️ Süresi geçen tadilatlar</div><div class="list">${geciken.map(k=>tasSatir(k,true)).join("")}</div>` : ""}
     <div class="group-h">Bugün (${bugun.length})</div>
     ${bugun.length ? `<div class="list">${bugun.map(k=>tasSatir(k,true)).join("")}</div>` : `<div class="empty" style="padding:16px"><strong>Bugün taşınma ya da tadilat yok</strong></div>`}
@@ -8603,7 +8617,7 @@ document.addEventListener("click", async e => {
     TS.kaydediliyor = false; render();
   }
   else if (t==="tasCikisMadde"){
-    const k = TS.kayit.find(x => x.id === id); if (!k) return;
+    const k = TS.kayit.find(x => x.id === id) || TKP.L.find(x => x.id === id); if (!k) return;
     const ky = tasKodYon(), Y = {...(k.cikisYap || {})}, m = b.dataset.v;
     if (Y[m]) delete Y[m]; else Y[m] = {ts: Date.now(), kim: ky ? ky.ad : (store.kim ? store.kim() : "")};
     k.cikisYap = Y; render();

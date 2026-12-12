@@ -539,6 +539,21 @@ async function kesintiKontrol(env, sa, simdi) {
   return { bildirildi: yeni.length, ...g };
 }
 
+/* 🔐 6.9.0: Taşınma çıkışı kapanışı eksikse her sabah 09:00'da teknisyen, müdür ve yönetime tek bildirim.
+   Çıkış günü geçmiş (dün ve öncesi, son 30 gün), iptal edilmemiş ve 4 adımdan biri işaretlenmemiş kayıtlar. Tamamlanınca kendiliğinden susar. */
+const TAS_ADIM = [["yuz", "yüz tanıma/kart"], ["sayac", "sayaç"], ["bulut", "Bulut Pro"], ["arac", "araç"]];
+async function tasKapanisKontrol(env, sa, simdi) {
+  const bugun = trGun(simdi);
+  const L = (await fsSorgu(sa, "tasinma", [["bit", "GREATER_THAN_OR_EQUAL", simdi - 30 * 864e5]], ["tur", "iptal", "bas", "blok", "daire", "cikisYap"]))
+    .filter(k => k.tur === "cikis" && !k.iptal && +k.bas && trGun(+k.bas) < bugun)
+    .map(k => ({ k, ek: TAS_ADIM.filter(([m]) => !(k.cikisYap && k.cikisYap[m])).map(([, ad]) => ad) }))
+    .filter(x => x.ek.length).sort((a, b) => a.k.bas - b.k.bas);
+  if (!L.length) return { atla: "eksik yok" };
+  if (!(await ilkKezMi(sa, "tasKapanis_" + bugun))) return { atla: "zaten bildirildi" };
+  const T = (await telefonlar(sa)).filter(t => t.rol === "teknisyen" || t.rol === "tesis" || t.rol === "yonetim");
+  const govde = L.map(x => `${x.k.blok || ""}${x.k.daire ? "/" + x.k.daire : ""}: ${x.ek.join(", ")}`).join(" · ");
+  return gonder(env, sa, T, { title: `🔐 Taşınma kapanışı eksik · ${L.length} daire`, body: kisa(govde, 190), tag: "taskapanis-" + bugun }, "teknik.html#tasinma");
+}
 async function zamanli(env, sa) {
   const simdi = Date.now(), s = trSaat(simdi), sonuc = {};
   try { sonuc.mesai = await mesaiKontrol(env, sa, simdi); } catch (e) { sonuc.mesai = { hata: String(e.message || e) }; }
@@ -547,6 +562,7 @@ async function zamanli(env, sa) {
   try { const y = await yanginNabizKontrol(env, sa, simdi); if (y) sonuc.yangin = y; } catch (e) { sonuc.yangin = { hata: String(e.message || e) }; }
   if (s >= "03:00" && s < "03:15") { try { sonuc.yetkiYedek = await yetkiYedekle(env, sa); } catch (e) { sonuc.yetkiYedek = { hata: String(e.message || e) }; } }
   if (s >= "09:00" && s < "09:30") { try { sonuc.sabah = await sabahOzet(env, sa, simdi); } catch (e) { sonuc.sabah = { hata: String(e.message || e) }; } }
+  if (s >= "09:00" && s < "09:30") { try { sonuc.tasKapanis = await tasKapanisKontrol(env, sa, simdi); } catch (e) { sonuc.tasKapanis = { hata: String(e.message || e) }; } }
   return sonuc;
 }
 
@@ -1310,6 +1326,7 @@ async function sakinFoto(env, sa, g, ip) {
   return { ok: true };
 }
 async function siteDurum(env, sa, ip) {
+  return { hata: "Bu özellik kaldırıldı", kod: 410 };   // 6.9.0: asansör kartı iptal; Firestore okuma kotasını korumak için kapalı
   if (!hsSinir("sd" + ip, 30)) return { hata: "Çok sık", kod: 429 };
   if (SD_BELLEK.v && Date.now() - SD_BELLEK.ts < 120000) return SD_BELLEK.v;
   const simdi = Date.now(), B = {}, tani = { tesis: 0, appt: 0, hata: [] };
@@ -1546,7 +1563,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.8.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, asansör durumu, duyuru bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.9.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
