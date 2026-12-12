@@ -2240,6 +2240,8 @@ function DemoStore(){
     listenIzin: cb => sub(() => cb(mem.izin || null)),
     listenIzinler: cb => sub(() => cb(mem.izinler || null)),
     listenKesinti: cb => sub(() => cb(mem.kesinti || null)),
+    duyuruDinle: (id, cb) => sub(() => cb((mem.duyuruDoc || {})[id] || null)),
+    async duyuruYaz(id, v){ (mem.duyuruDoc ||= {})[id] = v; try { save(); } catch(e){} },
     async setIzinler(v){ mem.izinler = v; save(); },
     izinFormDinle: cb => sub(() => cb(mem.izinform || [])),
     async izinFormYaz(id, v){ mem.izinform = [...(mem.izinform||[]).filter(x => x.id !== id), {...v, id}]; save(); },
@@ -2424,6 +2426,9 @@ function FirebaseStore(cfg){
     listenIzin(cb){ return fs.onSnapshot(fs.doc(db,"duyuru","izin"), s => cb(s.exists() ? izinOku(s.data()) : null), e => { console.warn("izin", e && e.code); cb(null); }); },
     async setIzin(v){ await fs.setDoc(fs.doc(db,"duyuru","izin"), izinYaz(v)); },
     listenKesinti(cb){ return fs.onSnapshot(fs.doc(db,"duyuru","kesinti"), s => cb(s.exists() ? s.data() : null), e => cb(null)); },
+    /* Sakin ekranı: tek belge dinlenir (anonim oturum hazır olunca) — postacıya ve toplu sorgulara gerek yok */
+    duyuruDinle(id, cb){ let un = () => {}, dur = false; ready.then(() => { if (!dur) un = fs.onSnapshot(fs.doc(db,"duyuru",id), s => cb(s.exists() ? s.data() : null), e => { console.warn("duyuru " + id, e && e.code); cb(null); }); }); return () => { dur = true; un(); }; },
+    async duyuruYaz(id, v){ await fs.setDoc(fs.doc(db,"duyuru",id), v); },
     listenIzinler(cb){ return fs.onSnapshot(fs.doc(db,"duyuru","izinler"), s => cb(s.exists() ? s.data() : null), e => { console.warn("izinler", e && e.code); cb(null); }); },
     async setIzinler(v){ await fs.setDoc(fs.doc(db,"duyuru","izinler"), v); },
     izinFormDinle(cb){ return fs.onSnapshot(fs.query(fs.collection(db,"puantaj"), fs.where("tur","==","izinform")), sn => cb(sn.docs.map(d => ({...d.data(), id: d.id.replace(/^if_/,"")}))), e => { console.warn("izinform", e && e.code); cb([]); }); },
@@ -5793,17 +5798,27 @@ const DUYURULAR = [
 /* 🛗⚡ Site durumu (postacı "siteDurum": herkese açık, kişisel bilgi yok, 2 dk önbellek)
    Blok bazında asansör arıza kaydı + BEDAŞ planlı elektrik kesintisi */
 const SDR = {v:null, ts:0, yuk:false, hata:false, blok:(() => { try { return localStorage.getItem("bz1-blok") || ""; } catch(e){ return ""; } })()};
+/* Asansör özeti "duyuru/asansor" belgesinde durur: teknisyenin açık ekranı (zaten canlı veriyi görüyor) değişince yazar.
+   Sakin sadece bu belgeyi ve "duyuru/kesinti"yi dinler: sayfa başına 2 okuma, toplu sorgu yok. */
 function sdrYukle(){
-  if (SDR.yuk || (Date.now() - SDR.ts < (SDR.hata ? 60000 : 120000) && (SDR.v || SDR.hata))) return;
-  if (!(AYAR.bildirimSunucu && AYAR.firebase)){   // demo: örnek veri
-    SDR.v = {ts:Date.now(), ornek:true, asansor:{B4:{"2":{ts:Date.now() - 2*36e5, mahsur:false, firma:true}}},
-      kesinti:{metin:"Örnek: 14 Aralık 10:00–14:00 · Tahtakale Mah. bakım çalışması", ts:Date.now()}}; SDR.ts = Date.now(); return; }
-  SDR.yuk = true;
-  fetch(AYAR.bildirimSunucu, {method:"POST", body:JSON.stringify({tur:"siteDurum"})}).then(r => r.json())
-    .then(j => { if (j && j.asansor){ SDR.v = j; SDR.hata = false; } else SDR.hata = true; })
-    .catch(() => { SDR.hata = true; })
-    .finally(() => { SDR.yuk = false; SDR.ts = Date.now(); render(); });
+  if (SDR.un || !store.duyuruDinle) return; SDR.un = true;
+  try {
+    store.duyuruDinle("asansor", v => { SDR.as = v; SDR.ts = Date.now(); SDR.v = {ts:(v && v.ts) || 0, asansor:(v && v.bloklar) || {}, kesinti:SDR.ks || null}; setTimeout(render, 0); });
+    store.duyuruDinle("kesinti", v => { SDR.ks = v && v.metin && Date.now() - (+v.ts || 0) < 36*36e5 ? {metin:String(v.metin), ts:+v.ts || 0} : null; if (SDR.v) SDR.v.kesinti = SDR.ks; else SDR.v = {ts:0, asansor:{}, kesinti:SDR.ks}; setTimeout(render, 0); });
+  } catch(e){ console.warn(e); SDR.hata = true; }
 }
+/* Teknisyen ekranı: tüm blokların asansör özetini hesaplar, değiştiyse (ya da 6 saatte bir) yazar */
+function sdrOzetYaz(){
+  if (!store.isTech() || !store.duyuruYaz || !Array.isArray(T.kayit) || !Array.isArray(S.all)) return;
+  const B = {};
+  for (const bl of AYAR.bloklar){ const d = sdrYerel(bl); if (Object.keys(d).length) B[bl] = d; }
+  const j = JSON.stringify(B), simdi = Date.now();
+  if (j === SDR.yazilan && simdi - (SDR.yazTs || 0) < 6*36e5) return;
+  if (simdi - (SDR.yazTs || 0) < 20000 && SDR.yazilan !== undefined) return;   // art arda yazma olmasın
+  SDR.yazilan = j; SDR.yazTs = simdi;
+  store.duyuruYaz("asansor", {bloklar:B, ts:simdi}).catch(e => { console.warn("asansör özeti", e && e.code); SDR.yazilan = undefined; });
+}
+setInterval(() => { try { sdrOzetYaz(); } catch(e){} }, 30000);
 const sdrOnce = ts => { const d = Math.max(0, Date.now() - ts), dk = Math.round(d / 6e4);
   return dk < 60 ? (dk < 2 ? "az önce" : dk + " dk önce") : dk < 1440 ? Math.round(dk / 60) + " saat önce" : Math.round(dk / 1440) + " gün önce"; };
 /* Yetkili (teknisyen/yönetim) bu ekranı açınca kendi gördüğü kayıtlar da eklenir: panelle birebir aynı sonuç */
@@ -5821,7 +5836,7 @@ function asansorDurumKart(){
   const sec = `<select id="sdrBlok" aria-label="Blok seçin"><option value="">Blok seçin</option>${AYAR.bloklar.map(b => `<option ${bl === b ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>`;
   let ic_ = "";
   if (!bl) ic_ = `<p class="sdr-not">Bloğunuzu seçin; asansörlerinizin durumunu görün.</p>`;
-  else if (!SDR.v && !Object.keys(sdrYerel(bl)).length) ic_ = `<p class="sdr-not">${SDR.hata ? "Durum şu an alınamadı, biraz sonra tekrar deneyin." : "Yükleniyor…"}</p>`;
+  else if (!(SDR.v && SDR.as) && !Object.keys(sdrYerel(bl)).length) ic_ = `<p class="sdr-not">${SDR.hata || (SDR.v && !SDR.as) ? "Asansör durumu henüz hazır değil." : "Yükleniyor…"}</p>`;
   else {
     const d = {...((SDR.v && SDR.v.asansor) || {})[bl]}, yer = sdrYerel(bl);
     for (const [n, e] of Object.entries(yer)) if (!d[n] || e.ts > d[n].ts) d[n] = {...e, firma:e.firma || !!(d[n] && d[n].firma)};
@@ -5829,7 +5844,7 @@ function asansorDurumKart(){
       return `<li class="${e ? "ariza" : "ok"}"><span>${ad}</span><b>${e ? (e.mahsur ? "🚨 Arızalı · mahsur bildirimi" : "⚠️ Arızalı") : "✅ Arıza kaydı yok"}</b>${e ? `<small>Bildirildi ${sdrOnce(e.ts)}${e.firma ? " · bakım firmasına haber verildi" : " · teknik ekip ilgileniyor"}</small>` : ""}</li>`; };
     ic_ = `<ul class="sdr-l">${sat("1", "Sağ asansör")}${sat("2", "Sol asansör")}</ul>
       ${d["?"] ? `<p class="sdr-uy">⚠️ Bu blokta bir asansör için arıza bildirildi (${sdrOnce(d["?"].ts)}); hangisi olduğu belirtilmedi.</p>` : ""}
-      <p class="sdr-alt">${SDR.v && SDR.v.ornek ? "Örnek veri · " : ""}Bildirilen arızalara göre · ${new Date((SDR.v && SDR.v.ts) || Date.now()).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"})} · <a href="#randevu">Arıza mı var? Bildirin</a>${SDR.v && SDR.v.tani ? `<span class="sdr-tani"> · kontrol: ${+SDR.v.tani.tesis || 0}/${+SDR.v.tani.appt || 0}${(SDR.v.tani.hata || []).length ? " · ⚠️ " + esc(SDR.v.tani.hata.join(" ; ").slice(0, 160)) : ""}</span>` : ""}</p>`;
+      <p class="sdr-alt">${SDR.v && SDR.v.ornek ? "Örnek veri · " : ""}Bildirilen arızalara göre${SDR.v && SDR.v.ts && Date.now() - SDR.v.ts > 12*36e5 ? " · son güncelleme " + sdrOnce(SDR.v.ts) : ""} · <a href="#randevu">Arıza mı var? Bildirin</a></p>`;
   }
   return `<section class="sdr-k"><div class="sdr-b"><b>🛗 Bloğumdaki asansör</b>${sec}</div>${ic_}</section>`;
 }
