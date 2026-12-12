@@ -1799,7 +1799,7 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
     <a id="geriBtn" class="geri-btn" href="#panel" hidden><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Ana sayfa</a>
   </div>
   <h1 id="siteName">Teknik Servis</h1>
-  <p id="heroSub">Arızanı bildir, uygun saati seç. Teknisyen kapına gelsin.</p>
+  <p id="heroSub">Arızanı yaz ya da söyle, teknik ekip ilgilensin.</p>
   <div id="sakinHava" hidden></div>
 </div></header>
 <div class="wrap">
@@ -2591,8 +2591,6 @@ function vRandevu(){
       <label class="f">Daire no<input type="text" id="flat" inputmode="numeric" value="${esc(f.flat)}"></label>
     </div>
     <label class="f">Telefon<input type="tel" id="phone" autocomplete="tel" placeholder="05xx xxx xx xx" value="${esc(f.phone)}"></label>
-    <div class="f" style="margin-bottom:0">Size uygun zaman <span style="font-weight:400;color:var(--muted)">(isteğe bağlı)</span></div>
-    <div class="prefs zaman-s">${ZAMANLAR.map(([k, a]) => `<button type="button" class="pref" data-act="zaman" data-v="${k}" aria-pressed="${(f.zaman||"") === k}">${a}</button>`).join("")}</div>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   ${dupKutu()}
@@ -5806,7 +5804,7 @@ function kvkkAc(){
   d.innerHTML = `<div class="kvkk-k">
     <h3>Kişisel Verilerin Korunması Aydınlatma Metni</h3><small>6698 sayılı Kişisel Verilerin Korunması Kanunu md. 10 · ${esc(K.tarih)}</small>
     <h4>1. Veri sorumlusu</h4><p>${esc(K.sorumlu)}. Bu uygulama site yönetimi adına teknik servis tarafından işletilir.</p>
-    <h4>2. İşlenen veriler</h4><ul><li>Kimlik ve iletişim: ad soyad, telefon numarası</li><li>Adres: blok ve daire numarası</li><li>Talep bilgisi: arıza türü, açıklama, eklediğiniz fotoğraflar, size uygun zaman, yazışmalar</li><li>Aidat sorgusunda: daire borç ve ödeme bilgisi</li><li>Araç kaydında: plaka, marka/model, renk ve doğrulama için ruhsat fotoğrafı (ruhsat, başvuru sonuçlanınca silinir)</li><li>Bildirim izni verirseniz: telefonunuzun bildirim adresi (anonim bir cihaz anahtarı)</li></ul>
+    <h4>2. İşlenen veriler</h4><ul><li>Kimlik ve iletişim: ad soyad, telefon numarası</li><li>Adres: blok ve daire numarası</li><li>Talep bilgisi: arıza türü, açıklama, eklediğiniz fotoğraflar, yazışmalar</li><li>Aidat sorgusunda: daire borç ve ödeme bilgisi</li><li>Araç kaydında: plaka, marka/model, renk ve doğrulama için ruhsat fotoğrafı (ruhsat, başvuru sonuçlanınca silinir)</li><li>Bildirim izni verirseniz: telefonunuzun bildirim adresi (anonim bir cihaz anahtarı)</li></ul>
     <h4>3. Amaç</h4><p>Arızanızı almak, teknisyene iletmek, sizinle iletişime geçmek, işin durumunu size bildirmek, aidat bilginizi göstermek ve site hizmetlerinin kalitesini ölçmek (çözüm süresi gibi istatistikler, isimsiz).</p>
     <h4>4. Hukuki sebep</h4><p>KVKK md. 5/2-c (sözleşmenin ve kat mülkiyeti ilişkisinin ifası), md. 5/2-ç (yönetimin 634 sayılı Kat Mülkiyeti Kanunu'ndan doğan yükümlülükleri) ve md. 5/2-f (site yönetiminin meşru menfaati: ortak alanların bakımı ve güvenliği).</p>
     <h4>5. Kimlere aktarılır</h4><p>Yalnızca işi yapan site personeline (teknisyen, gerekirse site müdürü ve yönetim) aktarılır. Asansör gibi dış firmaya bildirilen arızalarda yalnızca arızanın yeri ve tarifi paylaşılır. Veriler, uygulamanın barındırıldığı bulut hizmet sağlayıcılarında (Google Firebase, Cloudflare) saklanır; bu hizmetlerin sunucuları yurt dışında bulunabileceğinden aktarım KVKK md. 9 kapsamında yapılır. Verileriniz reklam ya da pazarlama amacıyla kullanılmaz, satılmaz.</p>
@@ -8999,7 +8997,7 @@ function render(){
     : S.view==="demirbas" ? "Alet, anahtar, telsiz ve makineler kimde · ver, iade al, geçmişini gör."
     : S.view==="kasa" ? "Fiş, avans, malzeme talebi ve sabit giderler · sadece sizde görünür."
     : S.view==="calisma" ? "Temizlik hafta sonu çalışma listesi · her hafta kendiliğinden döner."
-    : S.view==="randevu" ? "Arızanı bildir, uygun saati seç. Teknisyen kapına gelsin."
+    : S.view==="randevu" ? "Arızanı yaz ya da söyle, teknik ekip ilgilensin."
     : S.view==="tasinma" ? "Taşınma ve tadilat kayıtları · Pzt–Cmt 10:00–17:00, pazar yasak."
     : S.view==="gtasinma" ? "Bugün ve önümüzdeki günlerde kayıtlı taşınma ve tadilatlar."
     : S.view==="halisaha" ? "Halı saha ve tenis kortu ışıklarını telefondan aç, kapat. Kim yaptıysa kayda yazılır."
