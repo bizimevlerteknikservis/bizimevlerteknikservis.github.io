@@ -996,7 +996,11 @@ async function kameraRehber(env, sa, g, ip) {
   const liste = (Array.isArray(g.liste) ? g.liste : []).slice(0, 600).map(c => ({ g: kmTemiz(c.g, 40), ch: kmTemiz(c.ch, 12), ad: kmTemiz(c.ad, 60), ip: ipT(c.ip),
     port: kmTemiz(c.port, 6), proto: kmTemiz(c.proto, 12), tel: ipT(c.tel), st: c.st === "offline" ? "offline" : "online" })).filter(c => c.ip && c.ad);
   if (!liste.length) return { hata: "Listede geçerli kayıt yok", kod: 400 };
-  const v = { ts: Date.now(), ad: kmTemiz(kim.ad || "Teknisyen", 40), liste };
+  /* 6.7.1: tek kamera ekle / düzenle / sil (sıra korunur) → eski rehber sürümleri "uyumlu" sayılır, 30 günlük geçmiş sıfırlanmaz */
+  let onceki = [];
+  if (g.uyumlu === true) { const e = (await rt(env, sa, "GET", "kamera/rehber").catch(() => null)) || KAM_BELLEK.rehber;
+    if (e && e.ts && Array.isArray(e.liste) && liste.length >= e.liste.length) onceki = [...(Array.isArray(e.onceki) ? e.onceki : []), e.ts].slice(-40); }
+  const v = { ts: Date.now(), ad: kmTemiz(kim.ad || "Teknisyen", 40), liste, ...(onceki.length ? { onceki } : {}) };
   await rt(env, sa, "PUT", "kamera/rehber", v); KAM_BELLEK.rehber = v; KAM_BELLEK.rehberTs = Date.now();
   return { ok: true, sayi: liste.length };
 }
@@ -1492,7 +1496,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.7.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.7.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

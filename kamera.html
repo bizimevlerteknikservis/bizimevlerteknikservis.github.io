@@ -165,11 +165,15 @@ function analiz(){
     }
     const iptal = !nvrMi(c) && !!(((ST.veri || {}).iptal || {})[gk + "|" + kanalNo(c.ch)]);
     return {...c, i, d, p, gk, nv, kanal, iptal, blok: nvrMi(c) ? "" : blokBul(c.ad)};
-  });
+  }).filter(x => !silindiMi(x));
 }
+/* Tek kamera silinince sıra (ve 30 günlük geçmiş) bozulmasın diye kayıt yerinde "silindi" yer tutucusu kalır (127.0.0.1, gizli). */
+const SILINDI = "(silindi)";
+const silindiMi = c => c && c.ad === SILINDI;
 // 30 günlük geçmiş: yalnız bu rehber sürümüyle tutulmuş günler
 function gecmisGunler(){ const G = (ST.veri && ST.veri.gecmis) || {}, r = rehber(); if (!r) return [];
-  return Object.entries(G).filter(([, v]) => v && v.pv === r.ts && v.n > 0).sort((a, b) => a[0] < b[0] ? -1 : 1)
+  const uy = new Set([r.ts, ...(Array.isArray(r.onceki) ? r.onceki : [])]);
+  return Object.entries(G).filter(([, v]) => v && uy.has(v.pv) && v.n > 0).sort((a, b) => a[0] < b[0] ? -1 : 1)
     .map(([t, v]) => ({t, n: v.n, d: String(v.d || "").split(",").map(Number), f: String(v.f || "").split(",").map(Number)})); }
 function istatistik(i, gunler){ let n = 0, d = 0, f = 0; gunler.forEach(g => { n += g.n; d += g.d[i] || 0; f += g.f[i] || 0; }); return {oran: n ? 1 - d / n : null, dk: d * 5, f}; }
 const yuzde = x => x == null ? "—" : (x >= 0.9995 ? "%100" : "%" + (x * 100).toFixed(1).replace(".", ","));
@@ -267,8 +271,8 @@ function raporHtml(A){
 function rehberHtml(){ const r = rehber();
   return `<div class="card"><h2>📥 IP rehberi</h2>
     <p class="mut" style="margin-top:0">${r ? `${r.liste.length} kayıt · son yükleme ${new Date(r.ts).toLocaleString("tr-TR")} · ${esc(r.ad || "")}` : "Henüz yüklenmedi."}<br>Liste sadece teknisyene görünür, herkese açık siteye konmaz. Köprü yeni listeyi 5 dakika içinde alır.</p>
-    <label class="btn" style="display:inline-block;cursor:pointer">📥 ${r ? "Rehberi güncelle" : "Rehberi yükle"} (.html / .json)<input type="file" id="rhDosya" accept=".html,.htm,.json,.txt" hidden></label>
-    <p class="mut" style="font-size:12.5px;margin:12px 0 0">⚠️ Rehber değişince kamera sırası değişebileceği için geçmiş istatistikler yeni listeyle sıfırdan başlar.</p></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${r ? `<button class="btn" data-kamekle="1">➕ Kamera ekle</button>` : ""}<label class="btn ${r ? "gh" : ""}" style="display:inline-block;cursor:pointer">📥 ${r ? "Tüm rehberi değiştir" : "Rehberi yükle"} (.html / .json)<input type="file" id="rhDosya" accept=".html,.htm,.json,.txt" hidden></label></div>
+    <p class="mut" style="font-size:12.5px;margin:12px 0 0">Tek kamera <b>ekleme</b>, <b>düzenleme</b> (kamerayı açıp ✏️) ve <b>silme</b> geçmiş istatistikleri bozmaz. Köprü değişikliği 5 dakika içinde alır.<br>⚠️ "Tüm rehberi değiştir" sıralamayı değiştirebileceği için geçmiş istatistikler yeni listeyle sıfırdan başlar.</p></div>
     <div class="card"><h2>🛰️ Güvenlik bilgisayarı · kamera köprüsü</h2><p class="mut" style="margin-top:0">Ping, sebep ayrımı, geçmiş ve "Test et" için köprü 2.0 gerekir.
     Şu an: <b>${esc((ST.veri && ST.veri.nabiz && ST.veri.nabiz.surum) || "bilinmiyor")}</b>.</p>
     <ol style="margin:0;padding-left:20px;font-size:14px"><li><a href="araclar/kamera-kopru.zip" download style="color:var(--accent);font-weight:700">Köprü paketini indirin</a> ve güvenlik bilgisayarında bir klasöre çıkarın.</li><li><b>GUNCELLE.bat</b>'a çift tıklayın (şifre sormaz).</li><li>10 dakika sonra bu sayfada ping bilgisi görünür.</li></ol></div>`; }
@@ -294,6 +298,7 @@ function detay(i){
       ${!nvrMi(x) && x.d !== "ok" && !x.iptal ? `<button class="btn gh" data-ariza="${i}" style="flex:1">🔧 Arıza aç</button>` : ""}</div>
     ${nvrMi(x) ? "" : x.iptal ? `<div class="uyari acc" style="margin-top:12px"><div style="flex:1"><b>🚫 Bu kamera iptal edildi</b><small>${esc((((ST.veri || {}).iptal || {})[x.gk + "|" + kanalNo(x.ch)] || {}).kim || "")} · sayılara ve arızaya girmiyor</small></div><button class="btn sm" data-iptal="${i}" data-kaldir="1">↩️ Geri al</button></div>`
       : `<button class="btn gh" data-iptal="${i}" style="width:100%;margin-top:8px;color:var(--muted);font-size:13.5px">🚫 Bu kamera iptal edildi / söküldü · listeden çıkar</button>`}
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn gh" data-kamduz="${i}" style="flex:1;font-size:13.5px">✏️ Bilgileri düzenle</button><button class="btn gh" data-kamsil="${i}" style="flex:1;font-size:13.5px;color:var(--bad)">🗑️ Rehberden sil</button></div>
   </div></div>`;
   try { history.replaceState(null, "", "#kam=" + encodeURIComponent(x.ip)); } catch(_){}
 }
@@ -336,6 +341,43 @@ async function iptalEt(L, kaldir){
 function kopyala(ip, b){ const bit = () => { if (!b) return; const t = b.textContent; b.textContent = "Kopyalandı ✓"; setTimeout(() => b.textContent = t, 1300); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ip).then(bit, () => { eskiKopya(ip); bit(); }); else { eskiKopya(ip); bit(); } }
 function eskiKopya(ip){ const ta = document.createElement("textarea"); ta.value = ip; document.body.appendChild(ta); ta.select(); try { document.execCommand("copy"); } catch(_){} ta.remove(); }
+/* ---------- tek kamera ekle / düzenle / sil ---------- */
+const ipGecerli = v => /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/.test(String(v || "").trim());
+function kamForm(i){
+  const r = rehber(); if (!r) return; const c = i == null ? {g:"", ch:"", ad:"", ip:"", port:"", st:"online"} : r.liste[i]; if (!c) return;
+  const gruplar = [...new Set(r.liste.filter(x => !silindiMi(x)).map(x => nvrMi(x) ? x.ad : x.g).filter(Boolean))].sort((a, b) => a.localeCompare(b, "tr", {numeric:true}));
+  $("#sheet").innerHTML = `<div class="sheet" data-kapat="1"><div><div style="display:flex;justify-content:space-between;align-items:center"><h3>${i == null ? "➕ Kamera ekle" : "✏️ Kamera bilgileri"}</h3><button class="btn gh sm" data-kapat="1">✕</button></div>
+    <form id="kamF" style="display:grid;gap:10px;margin-top:10px">
+      <label>Kamera adı<input class="inp" id="kfAd" maxlength="60" required value="${esc(c.ad)}" placeholder="Örn. B4 Blok Giriş"></label>
+      <label>IP adresi<input class="inp mono" id="kfIp" maxlength="15" required inputmode="decimal" value="${esc(c.ip)}" placeholder="192.168.1.120"></label>
+      <label>Bağlı olduğu NVR<input class="inp" id="kfG" list="kfGL" maxlength="40" value="${esc(nvrMi(c) ? "" : c.g)}" placeholder="Listeden seçin ya da yazın"${nvrMi(c) ? " disabled" : ""}><datalist id="kfGL">${gruplar.map(g => `<option value="${esc(g)}">`).join("")}</datalist></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label>Kanal<input class="inp" id="kfCh" maxlength="12" value="${esc(c.ch)}" placeholder="D5"${nvrMi(c) ? " disabled" : ""}></label><label>Port (isteğe bağlı)<input class="inp" id="kfPort" maxlength="6" inputmode="numeric" value="${esc(c.port || "")}" placeholder="8000"></label></div>
+      <p class="mut" style="font-size:12.5px;margin:0">Kanal, NVR'daki kanal numarasıdır (D1, D2…). Doğru girilirse kameranın NVR durumu da takip edilir.</p>
+      <button class="btn" id="kfKaydet">${i == null ? "Ekle" : "Kaydet"}</button></form></div></div>`;
+  $("#kamF").onsubmit = async e => { e.preventDefault();
+    const ad = $("#kfAd").value.trim(), ip = $("#kfIp").value.trim(), g = nvrMi(c) ? c.g : $("#kfG").value.trim(), ch = nvrMi(c) ? c.ch : $("#kfCh").value.trim().toUpperCase(), port = $("#kfPort").value.replace(/\D/g, "");
+    if (ad.length < 2 || ad === SILINDI){ toast("Kamera adını yazın"); return; }
+    if (!ipGecerli(ip)){ toast("IP adresi geçersiz"); return; }
+    if (!nvrMi(c) && ch && !/^D?\d{1,3}$/.test(ch)){ toast("Kanal D5 gibi olmalı"); return; }
+    const ayni = r.liste.findIndex((x, j) => j !== i && !silindiMi(x) && x.ip === ip);
+    if (ayni >= 0 && !confirm(`Bu IP rehberde zaten var: ${r.liste[ayni].ad}\nYine de kaydedilsin mi?`)) return;
+    const L = r.liste.map(x => ({...x})), yeni = {...c, ad, ip, g, ch: ch && /^\d+$/.test(ch) ? "D" + ch : ch, port, st: c.st || "online"};
+    if (i == null) L.push(yeni); else L[i] = yeni;
+    await rehberKaydet(L, i == null ? `➕ ${ad} eklendi` : `✏️ ${ad} güncellendi`);
+  };
+}
+async function kamSil(i){
+  const r = rehber(); if (!r || !r.liste[i]) return; const c = r.liste[i];
+  if (!confirm(`"${c.ad}" (${c.ip}) rehberden tamamen silinsin mi?\n\nKamera geçici olarak çalışmıyorsa ya da söküldüyse "İptal edildi" seçeneği daha uygundur; istediğinizde geri alınır.`)) return;
+  const L = r.liste.map(x => ({...x})); L[i] = {g:"", ch:"", ad:SILINDI, ip:"127.0.0.1", port:"", proto:"", tel:"", st:"offline"};
+  await rehberKaydet(L, `🗑️ ${c.ad} silindi`);
+}
+const istekUyumlu = L => API.rehberUyumlu(L);
+async function rehberKaydet(L, mesaj){
+  const b = $("#kfKaydet"); if (b){ b.disabled = true; b.textContent = "Kaydediliyor…"; }
+  try { await istekUyumlu(L); toast(mesaj + " · köprü 5 dk içinde alır"); $("#sheet").innerHTML = ""; await yukle(true); }
+  catch(e){ toast("Kaydedilemedi: " + (e.message || e)); if (b){ b.disabled = false; b.textContent = "Kaydet"; } }
+}
 function rehberCoz(metin){ let L = null; const t = String(metin || "").trim();
   try { const j = JSON.parse(t); L = Array.isArray(j) ? j : Array.isArray(j.liste) ? j.liste : Array.isArray(j.cameras) ? j.cameras : null; } catch(_){}
   if (!L){ const m = t.match(/(?:const|let|var)\s+cameras\s*=\s*(\[[\s\S]*?\])\s*;/); if (m) try { L = JSON.parse(m[1]); } catch(_){} }
@@ -361,6 +403,9 @@ document.addEventListener("click", e => {
   const t = e.target.closest("[data-test]"); if (t){ testEt(+t.dataset.test, t); return; }
   const z = e.target.closest("[data-ariza]"); if (z){ arizaAc(+z.dataset.ariza, z); return; }
   if (e.target.dataset && e.target.dataset.kapat){ $("#sheet").innerHTML = ""; try { history.replaceState(null, "", location.pathname); } catch(_){} return; }
+  const ke = e.target.closest("[data-kamekle]"); if (ke){ kamForm(null); return; }
+  const kd = e.target.closest("[data-kamduz]"); if (kd){ kamForm(+kd.dataset.kamduz); return; }
+  const ks = e.target.closest("[data-kamsil]"); if (ks){ kamSil(+ks.dataset.kamsil); return; }
   const ip = e.target.closest("[data-iptal]"); if (ip){ const x = analiz().find(y => y.i === +ip.dataset.iptal); if (x) iptalEt([x], !!ip.dataset.kaldir); return; }
   if (e.target.closest("[data-secmod]")){ ST.sec = ST.sec ? null : new Set(); ciz(); return; }
   const ti = e.target.closest("[data-topluiptal]"); if (ti){ const A = analiz(); iptalEt(A.filter(x => ST.sec.has(x.i)), ti.dataset.topluiptal === "geri"); return; }
@@ -393,7 +438,7 @@ async function canli(){
     const r = await fetch(SUNUCU, {method:"POST", body: JSON.stringify({idToken, kod:"", ad:"Teknisyen", ...govde})});
     const j = await r.json().catch(() => ({})); if (!r.ok || j.hata) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
   API = { oku: g => istek({tur:"kameraOku", aktif:true, ...(g ? {gecmis:62} : {})}), test: c => istek({tur:"kameraTest", ...c}), testOku: no => istek({tur:"kameraTest", anahtarNo: no}),
-    ariza: L => istek({tur:"kameraAriza", kayitlar: L}), rehber: L => istek({tur:"kameraRehber", liste: L}), iptal: L => istek({tur:"kameraIptal", liste: L}) };
+    ariza: L => istek({tur:"kameraAriza", kayitlar: L}), rehber: L => istek({tur:"kameraRehber", liste: L}), rehberUyumlu: L => istek({tur:"kameraRehber", liste: L, uyumlu: true}), iptal: L => istek({tur:"kameraIptal", liste: L}) };
   $("#girisForm").onsubmit = async e => { e.preventDefault(); $("#gHata").textContent = "";
     try { await au.signInWithEmailAndPassword(auth, $("#gEmail").value.trim(), $("#gSifre").value); } catch(_){ $("#gHata").textContent = "E-posta veya şifre hatalı."; } };
   au.onAuthStateChanged(auth, u => {
@@ -415,7 +460,8 @@ function demo(){
     gecmis[t] = {pv: ts, n: d ? 288 : 100, d: liste.map((c, i) => (i * 7 + d) % 23 === 0 ? 40 : i % 17 === 0 ? 6 : 0).join(","), f: liste.map((c, i) => i % 17 === 0 ? 3 : 0).join(",")}; }
   ST.veri = {durum:{nvr}, nabiz:{ts: Date.now() - 2*6e4, surum:"2.0.0"}, simdi: Date.now(), rehber:{ts, ad:"Demo", liste}, ping:{ts: Date.now() - 2*6e4, pv: ts, s: p}, gecmis};
   API = { oku: async () => ST.veri, test: async () => ({anahtarNo:"x"}), testOku: async () => ({test:{durum:"bitti", ping:4, ms:3, port:1, nvr:1, bitti:Date.now()}}),
-    ariza: async () => ({ok:true}), iptal: async L => { const ip = {...(ST.veri.iptal || {})}; L.forEach(x => { if (x.kaldir) delete ip[x.anahtarK]; else ip[x.anahtarK] = {ad:x.ad, kim:"Demo", ts:Date.now()}; }); return {iptal: ip}; }, rehber: async L => { ST.veri.rehber = {ts: Date.now(), ad:"Demo", liste: L}; return {sayi: L.length}; } };
+    ariza: async () => ({ok:true}), iptal: async L => { const ip = {...(ST.veri.iptal || {})}; L.forEach(x => { if (x.kaldir) delete ip[x.anahtarK]; else ip[x.anahtarK] = {ad:x.ad, kim:"Demo", ts:Date.now()}; }); return {iptal: ip}; }, rehber: async L => { ST.veri.rehber = {ts: Date.now(), ad:"Demo", liste: L}; return {sayi: L.length}; },
+    rehberUyumlu: async L => { const e = ST.veri.rehber; ST.veri.rehber = {ts: Date.now(), ad:"Demo", liste: L, onceki: [...((e && e.onceki) || []), e.ts]}; return {sayi: L.length}; } };
   $("#app").hidden = false; ciz(); hashAc();
 }
 if (window.FB_CONFIG) canli().catch(e => { console.error(e); $("#giris").hidden = false; $("#gHata").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; });
