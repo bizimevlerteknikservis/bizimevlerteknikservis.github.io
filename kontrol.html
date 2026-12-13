@@ -439,6 +439,12 @@ html.gomulu .tvuyari.on{transform:translate(-50%,0)}html.gomulu .tvuyari b{font-
 .ygn-ekran small{display:block;opacity:.8;font-size:13.5px}
 @keyframes ygnNabiz{0%,100%{filter:brightness(1)}50%{filter:brightness(1.25)}}
 @media (prefers-reduced-motion:reduce){.ygn-ekran{animation:none}}
+#kamTopluBand{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9000;display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;max-width:min(960px,calc(100vw - 24px));padding:12px 16px;border-radius:16px;background:#b91c1c;color:#fff;font:500 15px/1.35 system-ui,sans-serif;box-shadow:0 10px 40px rgba(185,28,28,.45);animation:ktbNabiz 1.4s ease-in-out infinite}
+#kamTopluBand b{font-weight:800;font-size:16px}#kamTopluBand em{font-style:normal;font-weight:800;background:rgba(255,255,255,.2);padding:1px 7px;border-radius:6px}
+#kamTopluBand button{margin-left:auto;padding:8px 14px;border-radius:10px;border:0;background:#fff;color:#991b1b;font:700 14px/1 system-ui,sans-serif;cursor:pointer}
+#kamTopluBand.gordu{background:#9a3412;animation:none;box-shadow:0 8px 26px rgba(0,0,0,.35)}#kamTopluBand small{margin-left:auto;opacity:.85}
+@keyframes ktbNabiz{50%{box-shadow:0 10px 60px rgba(239,68,68,.85)}}
+@media (prefers-reduced-motion:reduce){#kamTopluBand{animation:none}}
 </style>
 <style>[hidden]{display:none!important}
 /* Yazıya dokununca Chrome "Dokunarak ara" (Google) penceresi açılmasın */
@@ -690,9 +696,45 @@ function kamSaglikUygula(){
   if (KAM.oncekiYok && !eski){ const yeni = []; NV.forEach(n => n.k.forEach(c => { if (!c[2] && !KAM.oncekiYok.has(n.ad + "|" + c[0])) yeni.push(c[1]); }));
     if (yeni.length) ticker(`📹 Kamera çalışmıyor: ${yeni.slice(0,3).map(kamAdSade).join(", ")}${yeni.length > 3 ? ` +${yeni.length-3}` : ""}`); }
   if (!eski) KAM.oncekiYok = simdiYok;
+  try { kamTopluDenetle(NV, eski); } catch(e){ console.warn("toplu", e); }
   kamCiz();
   const kk = document.getElementById("kamKart"); if (kk){ kk.outerHTML = kamKart(); kamKartBagla(); }
 }
+/* ⚡ Toplu kamera düşüşü: bir blokta ≥4 kamera ve ≥%25 aynı anda düşer, 3 dk sürerse
+   kırmızı şerit + sesli uyarı (2 dk'da bir tekrar, "Gördüm" deyince susar). Postacı aynı anda arıza kaydını açar. */
+KAM.toplu = KAM.toplu || {};
+function kamTopluDenetle(NV, eski){
+  if (eski) return;
+  const top = {}, dus = {}, simdi = Date.now();
+  NV.forEach(n => n.k.forEach(c => { const b = kamBlok(n.ad, kamAdSade(c[1])); if (!b) return; top[b] = (top[b] || 0) + 1; if (!c[2]) dus[b] = (dus[b] || 0) + 1; }));
+  const yeni = {};
+  Object.entries(dus).forEach(([b, n]) => { if (n >= 4 && n / top[b] >= 0.25){ const e = KAM.toplu[b] || {}; yeni[b] = {n, top:top[b], ilk:e.ilk || simdi, gordu:!!e.gordu, sesTs:e.sesTs || 0}; } });
+  Object.keys(KAM.toplu).forEach(b => { const e = KAM.toplu[b]; if (!yeni[b] && e && e.aktif){ ticker(`✅ ${b} bloğunun kameraları geri geldi`); try { tvGong(false, true); } catch(_){} tvSoyle(`${b} bloğunun kameraları geri geldi.`); } });
+  Object.values(yeni).forEach(e => { e.aktif = simdi - e.ilk >= 3*6e4; });
+  KAM.toplu = yeni; kamTopluCiz();
+}
+function kamTopluSes(){
+  const L = Object.entries(KAM.toplu).filter(([, e]) => e.aktif && !e.gordu); if (!L.length) return;
+  const simdi = Date.now(); if (L.every(([, e]) => simdi - e.sesTs < 115000)) return;
+  L.forEach(([, e]) => e.sesTs = simdi);
+  const soz = "Dikkat. " + L.map(([b, e]) => `${b} bloğunda ${e.n} kamera birden ağdan düştü`).join(". ") + ". Tek tek arıza değil gibi. Switch, PoE adaptörü ya da elektriği kontrol edin.";
+  try { tvGong(true); } catch(_){}
+  setTimeout(() => tvSoyle(soz), 1500);
+  if (GOMULU) try { parent.postMessage({bz1Ses:{acil:true, soz}}, location.origin); } catch(_){}
+}
+function kamTopluCiz(){
+  let el = document.getElementById("kamTopluBand");
+  const L = Object.entries(KAM.toplu).filter(([, e]) => e.aktif);
+  if (!L.length){ if (el) el.remove(); return; }
+  if (!el){ el = document.createElement("div"); el.id = "kamTopluBand"; el.setAttribute("role", "alert"); document.body.appendChild(el); }
+  const gordu = L.every(([, e]) => e.gordu);
+  el.className = gordu ? "gordu" : "";
+  el.innerHTML = `<b>⚡ Toplu kamera düşüşü</b><span>${L.map(([b, e]) => `<em>${esc(b)}</em> bloğunda ${e.n}/${e.top} kamera ağdan düştü`).join(" · ")}. Tek tek arıza değil gibi: switch, PoE ya da elektrik. Arıza kaydı açıldı.</span>
+    ${gordu ? `<small>İlgileniliyor · kameralar gelince şerit kendiliğinden kalkar</small>` : `<button type="button" id="kamTopluGor">Gördüm, ilgileniyorum</button>`}`;
+  const btn = el.querySelector("#kamTopluGor"); if (btn) btn.onclick = () => { Object.values(KAM.toplu).forEach(e => e.gordu = true); try { speechSynthesis.cancel(); } catch(_){} kamTopluCiz(); };
+  kamTopluSes();
+}
+setInterval(() => { try { kamTopluSes(); } catch(_){} }, 20000);
 async function kamTik(){
   if (document.hidden || KAM.yuk) return;
   if (!LIVE.on){ if (!KAM.saglik) { KAM.saglik = kamDemo(); KAM.ts = Date.now(); kamSaglikUygula(); } return; }
