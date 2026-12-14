@@ -135,8 +135,9 @@ aside.ray .kart{padding:12px}
 .mini .bil{flex:1;min-width:0;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini time{font:600 11.5px var(--mono);color:var(--muted)}
 .avatar{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;font:800 12.5px var(--body);color:#fff;flex:none}
-.hane{display:flex;flex-wrap:wrap;gap:6px}
-.hane button{min-width:50px;padding:9px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font:700 14px var(--mono)}
+.hane{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:6px}
+.hane button{min-width:0;padding:8px 4px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);font:700 13.5px var(--mono)}
+.hane button.oz{grid-column:span 2}
 .hane button.oz{font:700 12px var(--body);letter-spacing:.03em}
 .hane button[aria-pressed="true"]{background:linear-gradient(135deg,#1d8bd8,#4f5ff0);color:#fff;border-color:transparent;box-shadow:0 6px 16px -8px #4cc3ff}
 .adim{display:flex;align-items:center;gap:10px;font:800 15px var(--display);margin:6px 0 10px}
@@ -885,6 +886,13 @@ kpi = function(){
 rayCiz = function(){
   if (!V.canli) return _rayCiz();
   const r = $("#ray"); if (!r) return; if (innerWidth < 1250){ r.innerHTML = ""; return; }
+  if (V.sekme !== "iceride"){
+    const L = V.iceride.slice(0, 30), uzun = i => Date.now() - i.giris > 3*36e5;
+    r.innerHTML = `<section class="kart"><h3>🏠 Şu an içeride <small>${V.iceride.length} kişi/araç</small></h3><div class="ray-kutu" style="max-height:62vh">${L.map(i => `<div class="mini"${uzun(i) ? ' style="border-color:rgba(245,158,11,.45)"' : ""}><span style="font-size:17px;color:var(--muted)">${i.mod==="yaya"?"🚶":i.mod==="motor"?"🏍️":TIP_IK[i.tip]||"👤"}</span><div class="bil"><b style="color:var(--ink)">${esc(i.blok)}${i.daire ? "/" + esc(i.daire) : ""}</b> · ${esc(i.aciklama||"")}<br><small>${i.plaka ? esc(i.plaka) + " · " : ""}${uzun(i) ? "⏱ " : ""}${sureYaz(Date.now() - i.giris)}</small></div><button class="btn" data-cikis="${i.id}" style="padding:5px 10px">Çıkış</button></div>`).join("") || `<div class="bos">Şu an içeride kayıtlı kimse yok</div>`}</div>
+      ${V.iceride.length > 30 ? `<p class="not" style="margin:8px 0 0">+${V.iceride.length - 30} kayıt daha · İçeride sekmesinde</p>` : ""}</section>
+      <p class="not" style="margin:0 4px">📷 Plaka kamerası bağlanınca gelen araç burada belirir; <kbd>F9</kbd> formu doldurur.</p>`;
+    return;
+  }
   const son = [...CANLI.tum].sort((a,c) => c.ts - a.ts).slice(0, 16);
   r.innerHTML = `<section class="kart"><h3>🕘 Son kayıtlar <small>iki kapı · bugün ve dün</small></h3><div class="ray-kutu">${son.map(k => `<div class="mini"><span style="font-size:18px">${k.mod==="yaya"?"🚶":TIP_IK[k.tip]||"👤"}</span>${k.plaka ? plaka(k.plaka) : ""}<div class="bil"><b style="color:var(--ink)">${esc(k.hane)}${k.daire ? "/" + esc(k.daire) : ""}</b> · ${esc(k.ad)}<br><small>${esc(k.personel||"")}${k.acik ? "" : " · çıktı"}</small></div><time>${saatYaz(k.ts)}</time></div>`).join("") || `<div class="bos">Henüz kayıt yok</div>`}</div></section>
    <section class="kart"><h3>📷 Plaka kamerası <small>bekleniyor</small></h3><p class="not" style="margin:0">Kamera bağlanınca gelen araçların plakası burada belirir ve kayıt formuna <kbd>F9</kbd> ile kendiliğinden dolar.</p></section>`;
@@ -906,11 +914,22 @@ kayitParca = function(){
   const p = _kayitParca(); if (!V.canli) return p;
   p.tip = TIPLER.filter(([k]) => k !== "taksi" || true).map(([k,a]) => `<button type="button" data-ktip="${k}" aria-pressed="${V.f.tip===k}">${a}</button>`).join(""); return p;
 };
+V.listeMod = "vardiya";
+const listeSeg = () => [["vardiya","Bu vardiya"],["bugun","Bugün"]].map(([k,a]) => `<button type="button" data-liste="${k}" aria-pressed="${V.listeMod===k}">${a}</button>`).join("");
+const _sonKayitlar = sonKayitlar;
+sonKayitlar = function(){ if (!V.canli) return _sonKayitlar();
+  const b0 = new Date().setHours(0,0,0,0);
+  const L = V.listeMod === "bugun" ? CANLI.tum.filter(x => x.ts >= b0).sort((a,c) => c.ts - a.ts) : V.kayitlar;
+  const seg = document.getElementById("listeSeg"); if (seg) seg.innerHTML = listeSeg();
+  return L.slice(0, 12).map(k => `<div class="mini"><span style="font-size:17px;color:var(--muted)">${k.mod==="yaya"?"🚶":k.mod==="motor"?"🏍️":TIP_IK[k.tip]||"👤"}</span>${k.plaka ? plaka(k.plaka) : `<span class="sonuc s-servis">${k.mod==="motor"?"motor":"yaya"}</span>`}<div class="bil"><b style="color:var(--ink)">${esc(k.hane)}${k.daire ? "/" + esc(k.daire) : ""}</b> · ${esc(k.ad||"")}${V.listeMod === "bugun" ? ` · <small>${esc(k.personel||"")}</small>` : ""}${k.acik ? "" : ` · <small>çıktı</small>`}</div><time>${saatYaz(k.ts)}</time></div>`).join("")
+    + (L.length > 12 ? `<p class="not" style="margin:4px 2px 0">+${L.length - 12} kayıt daha · <kbd>Ctrl</kbd>+<kbd>K</kbd> ile arayın</p>` : "")
+    || `<div class="bos">${V.listeMod === "bugun" ? "Bugün henüz kayıt yok" : "Bu vardiyada henüz kayıt yok"}</div>`; };
 function canliSekmeler(){
   for (let i = SEK.length - 1; i >= 0; i--) if (["beklenen","sakin"].includes(SEK[i][0])) SEK.splice(i, 1);
   const pl = SEK.find(s => s[0] === "plaka"); if (pl) pl[1] = "⛔ Yasaklı";
   const _kayit = S.kayit;
   S.kayit = () => { let h = _kayit(); if (!V.canli) return h;
+    h = h.replace(/<h3>🕘 Bu vardiyadaki kayıtlarım <small>[^<]*<\/small><\/h3>/, `<h3>🕘 Son kayıtlar <span class="seg" id="listeSeg">${listeSeg()}</span></h3>`);
     return h.replace(/<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="fBildir"[\s\S]*?<\/label>/, "")
             .replace('placeholder="Ziyaretçinin adı"', 'placeholder="Ad Soyad (ör. Ahmet Yılmaz)"'); };
   S.kapi = () => `${kpi()}<section class="kart"><h3>🎥 Plaka kameraları <small>bağlantı bekleniyor</small></h3>
@@ -984,6 +1003,7 @@ document.addEventListener("click", async e => {
   if (b.dataset.act === "topluKapat"){ dur(); if (!iki("tk", "Emin misiniz? Tekrar basın")) return; const L = CANLI.acik.filter(x => x.tip !== "kargo" && Date.now() - x.ts > 12*36e5); let n = 0;
     for (const x of L){ try { await canliGuncelle(x.id, {acik:false, cikis:Date.now(), cikisPersonel:kim, not:((x.not ? x.not + " · " : "") + "çıkış görülmedi (toplu kapatma)").slice(0,200)}); n++; } catch(_){} }
     bildir(`${n} kayıt kapatıldı · not: “çıkış görülmedi”`); return; }
+  if (b.dataset.liste){ dur(); V.listeMod = b.dataset.liste; const k = document.getElementById("sonKayit"); if (k) k.innerHTML = sonKayitlar(); return; }
   if (b.dataset.onceki){ dur(); const [h, d] = b.dataset.onceki.split("|"); V.f.hane = h; V.f.daire = d; const a = $("#fHane"); if (a) a.value = h; const c = $("#fDaire"); if (c) c.value = d; kayitYenile(); $("#fAd")?.focus(); return; }
   if (b.dataset.yasakkaldir){ dur(); if (!iki("yk", "Kaldırılsın mı?")) return; try { await canliAyarYaz({yasak: V.yasak.filter(y => y.plaka !== b.dataset.yasakkaldir)}); bildir("Yasaklı listeden çıkarıldı"); } catch(_){ bildir("❌ Kaydedilemedi"); } return; }
   if (b.dataset.duyurusil !== undefined){ dur(); const L = V.duyuru.slice(); L.splice(+b.dataset.duyurusil, 1); try { await canliAyarYaz({duyuru:L}); } catch(_){ bildir("❌ Kaydedilemedi"); } return; }
