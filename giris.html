@@ -1032,7 +1032,11 @@ async function canliBaslat(app, au, user){
   CANLI.F = F; CANLI.db = F.getFirestore(app); CANLI.uid = user.uid; CANLI.email = user.email || ""; CANLI.signOut = () => au.signOut(au.getAuth(app));
   try { await F.getDocs(F.query(F.collection(CANLI.db, "giris"), F.limit(1))); }
   catch(e){ $("#uyg").hidden = true; $("#nobetEk").hidden = true; $("#kilit").hidden = false;
-    $("#kilitYazi").textContent = e && e.code === "permission-denied" ? `Bu hesabın (${user.email}) Giriş Kontrol yetkisi yok. Teknisyen panelinde "Giriş Kontrol kulübe bilgisayarı" listesine eklenmeli.` : "Bağlantı kurulamadı, sayfayı yenileyin."; return; }
+    const tek = TEKNISYEN.includes((user.email||"").toLowerCase());
+    $("#kilitYazi").textContent = e && e.code === "permission-denied"
+      ? (tek ? "Firebase kuralları henüz güncellenmemiş. Firebase → Firestore → Rules bölümüne yeni kuralları yapıştırıp Publish'e basın, sonra bu sayfayı yenileyin."
+             : `Bu hesabın (${user.email}) Giriş Kontrol yetkisi yok. Teknisyen panelinde "Giriş Kontrol kulübe bilgisayarı" listesine eklenmeli. (Firebase kuralları güncellenmediyse de bu uyarı çıkar.)`)
+      : e && e.code === "resource-exhausted" ? "Firebase günlük okuma hakkı doldu; 11:00'den sonra yenileyin." : "Bağlantı kurulamadı, sayfayı yenileyin."; return; }
   V.canli = true; V.olay = []; V.iceride = []; V.beklenen = []; V.kargo = []; V.yasak = []; V.sakinArac = []; V.sakinBil = []; V.duyuru = []; V.turnike = []; V.kayitlar = []; V.saatlik = Array(24).fill(0);
   const m = $("#mod"); if (m){ m.textContent = "CANLI"; m.classList.remove("ornek"); m.style.cssText = "background:rgba(34,197,94,.16);color:#86efac;border-color:rgba(34,197,94,.45)"; }
   canliSekmeler(); canliDinle(); canliTemizlik();
