@@ -943,6 +943,19 @@ const skTelBicim = t => { const d = skTel(t); return d ? `0${d.slice(0,3)} ${d.s
 const SAKIN_URL = "https://bizimevlerteknikservis.github.io/sakin.html";
 const skBekleyen = () => (ST.skTalep || []).filter(t => t.durum === "bekliyor").sort((a, b) => (a.ts || 0) - (b.ts || 0));
 const skAktifKod = d => (ST.akt || []).find(a => a.daire === d.id && a.aktif !== false && (a.kalan ?? 0) > 0 && (!a.son || a.son > NOW()));
+/* Daire kartları değişince güvenlik rehberini (girisRehber) günceller: 3 sn bekler, sadece değişenleri yazar */
+let rehberZ = null;
+function rehberSenkron(){ clearTimeout(rehberZ); rehberZ = setTimeout(async () => {
+  if (!DB || !DB.rehberYaz || !Array.isArray(ST.daire)) return;
+  let H = {}; try { H = JSON.parse(localStorage.getItem("bz1-rehber-h") || "{}"); } catch(_){}
+  const L = [];
+  ST.daire.forEach(d => { if (!d.blok || !d.no) return;
+    const v = {blok:String(d.blok), no:String(d.no), kiraci:!!d.kiraci, kisiler: skKisiler(d).filter(k => k.ad || k.tel).slice(0, 8).map(k => ({ad:String(k.ad||"").slice(0,60), tel:skTel(k.tel), rol:String(k.rol||"").slice(0,30)}))};
+    const h = JSON.stringify(v); if (H[d.id] !== h){ L.push([d.id, {...v, ts:Date.now()}]); H[d.id] = h; } });
+  if (!L.length) return;
+  try { await DB.rehberYaz(L); localStorage.setItem("bz1-rehber-h", JSON.stringify(H)); console.info("güvenlik rehberi:", L.length, "daire güncellendi"); }
+  catch(e){ console.warn("rehber", e && e.code); }
+}, 3000); }
 function skKisiler(d){ const L = Array.isArray(d.kisiler) ? [...d.kisiler] : [];
   if (d.tel && !L.some(k => skTel(k.tel) === skTel(d.tel))) L.unshift({ad:d.ad || "Malik", tel:d.tel, rol:d.kiraci ? "Malik (dışarıda)" : "Malik", kaynak:"muhasebe", sabit:true});
   return L; }
@@ -1768,7 +1781,9 @@ async function canli(){
   const cD = fs.collection(db,"muhasebe","veri","daireler"), cG = fs.collection(db,"muhasebe","veri","giderler"), rA = fs.doc(db,"muhasebe","ayar"), cH = fs.collection(db,"muhasebe","veri","hesap"), cOB = fs.collection(db,"muhasebe","veri","odemeBildirim"), cAK = fs.collection(db,"muhasebe","veri","aktivasyon"), cST = fs.collection(db,"muhasebe","veri","sakinTalep"), cSO = fs.collection(db,"muhasebe","veri","sakinOturum");
   DB = {
     async daireYaz(L){ for (let i=0;i<L.length;i+=400){ const b = fs.writeBatch(db); L.slice(i,i+400).forEach(({id,...v})=>b.set(fs.doc(cD,id), v, {merge:true})); await b.commit(); } },
-    async daireSil(id){ await fs.deleteDoc(fs.doc(cD,id)); },
+    async daireSil(id){ await fs.deleteDoc(fs.doc(cD,id)); try { await fs.deleteDoc(fs.doc(db,"girisRehber",id)); } catch(_){} },
+    /* Güvenlik rehberi (Giriş Kontrol): sadece ad, telefon, rol. Değişen daireler yazılır. */
+    async rehberYaz(L){ for (let i=0;i<L.length;i+=400){ const b = fs.writeBatch(db); L.slice(i,i+400).forEach(([id,v])=>b.set(fs.doc(db,"girisRehber",id), v)); await b.commit(); } },
     async belgeYaz(kol, id, v){ await fs.setDoc(fs.doc(db,"muhasebe","veri",kol,id), v, {merge:true}); },
     async arYaz(plaka, v){ await fs.setDoc(fs.doc(db,"muhasebe","veri","araclar",plaka), v, {merge:true}); },
     async arOnay(t){ const b = fs.writeBatch(db);
@@ -1810,7 +1825,7 @@ async function canli(){
     ST.kim = u.email; $("#giris").hidden = true; $("#app").hidden = false; sekmeler(); ciz();
     const hataDin = err => { console.error(err); $("#durum").textContent = err.code==="permission-denied" ? "⚠️ Kural eksik" : "⚠️ Bağlantı"; if (err.code==="permission-denied") toast("Firebase kuralına muhasebe bölümünü ekleyin"); };
     unsub.push(fs.onSnapshot(rA, s=>{ if (s.exists()) ST.ayar = {...ST.ayar, ...s.data()}; ST.yuklendi.a = true; guncelle(); }, hataDin));
-    unsub.push(fs.onSnapshot(cD, s=>{ ST.daire = s.docs.map(d=>({id:d.id, har:[], ...d.data()})); ST.yuklendi.d = true; $("#durum").textContent = "● Canlı"; guncelle(); }, hataDin));
+    unsub.push(fs.onSnapshot(cD, s=>{ ST.daire = s.docs.map(d=>({id:d.id, har:[], ...d.data()})); ST.yuklendi.d = true; $("#durum").textContent = "● Canlı"; guncelle(); rehberSenkron(); }, hataDin));
     let obIlk = true;
     unsub.push(fs.onSnapshot(fs.query(cOB, fs.where("ts",">=",Date.now()-120*GUN)), s=>{ const once = new Set((ST.ob||[]).map(b=>b.id)); ST.ob = s.docs.map(d=>({id:d.id, ...d.data()}));
       if (!obIlk){ const yeni = ST.ob.filter(b=>!once.has(b.id) && b.durum==="bekliyor"); if (yeni.length) toast(`💳 Yeni ödeme bildirimi · ${yeni.map(b=>`${b.blok}/${b.no} ${tl(b.tutar)}`).join(", ")}`); }

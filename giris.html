@@ -805,6 +805,28 @@ async function canliTemizlik(){   // KVKK: 30 günü geçenleri sil (günde bir 
     for (const d of s.docs) { try { await deleteDoc(d.ref); } catch(_){ break; } }
     localStorage.setItem("bz1-giris-temiz", gun); } catch(e){ console.warn("temizlik", e && e.code); }
 }
+/* Güvenlik rehberi: seçilen dairede oturanlar (ad + maskeli telefon). Tek daire okunur, liste indirilmez. */
+const rehberId = (h, d) => `${h}-${d}`.replace(/[\/\s#?.]+/g,"").toLocaleUpperCase("tr");
+const telMaske = t => { const d = String(t||"").replace(/\D/g,"").slice(-10); return d.length === 10 ? `0${d.slice(0,3)} *** ** ${d.slice(8)}` : "—"; };
+const telTam = t => { const d = String(t||"").replace(/\D/g,"").slice(-10); return d.length === 10 ? `0${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8)}` : ""; };
+CANLI.rehber = {}; CANLI.acikTel = {};
+async function rehberGetir(h, d){
+  const id = rehberId(h, d); if (!d || OZEL.includes(h) || CANLI.rehber[id]) return; CANLI.rehber[id] = {yuk:true}; kayitYenile();
+  try { const s = await CANLI.F.getDoc(CANLI.F.doc(CANLI.db, "girisRehber", id)); CANLI.rehber[id] = s.exists() ? {v:s.data()} : {yok:true}; }
+  catch(e){ CANLI.rehber[id] = {hata:true}; delete CANLI.rehber[id].yuk; setTimeout(() => { if (CANLI.rehber[id] && CANLI.rehber[id].hata) delete CANLI.rehber[id]; }, 30000); }
+  kayitYenile();
+}
+function rehberHtml(h, d){
+  const r = CANLI.rehber[rehberId(h, d)]; if (!r) return "";
+  if (r.yuk) return `<div class="goru"><b>🏠 ${esc(h)} / ${esc(d)}</b><small>Dairede oturanlar getiriliyor…</small></div>`;
+  if (r.hata) return `<div class="goru dikkat"><b>🏠 ${esc(h)} / ${esc(d)}</b><small>Rehber şu an okunamadı. Daire sahibini telefon listesinden kontrol edin.</small></div>`;
+  if (r.yok || !(r.v.kisiler||[]).length) return `<div class="goru dikkat"><b>🏠 ${esc(h)} / ${esc(d)} · rehberde kişi yok</b><small>Bu daire numarası sistemde kayıtlı değil ya da kişi bilgisi girilmemiş. Daireyi doğru yazdığınızdan emin olun; misafire kimin yanına geldiğini sorun.</small></div>`;
+  const v = r.v, teyit = V.f.teyit;
+  return `<div class="goru bilgi"><b>🏠 ${esc(h)} / ${esc(d)}${v.kiraci ? " · kiracı oturuyor" : ""}</b><small style="display:block;margin-top:4px">${v.kisiler.map((k, i) => { const aid = rehberId(h, d) + ":" + i, acik = CANLI.acikTel[aid] && CANLI.acikTel[aid] > Date.now();
+    return `<span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px"><b style="color:var(--ink)">${esc(k.ad || "İsimsiz")}</b> <span>${esc(k.rol||"")}</span> <span style="font-family:var(--mono)">${acik ? esc(telTam(k.tel)) : esc(telMaske(k.tel))}</span>
+      ${k.tel && !acik ? `<button class="btn" type="button" data-telac="${esc(aid)}" style="padding:3px 9px">Numarayı göster</button>` : ""}
+      <button class="btn${teyit === k.ad ? " ana" : ""}" type="button" data-teyit="${esc(k.ad || "")}" style="padding:3px 9px">${teyit === k.ad ? "✓ Teyit edildi" : "Teyit ettim"}</button></span>`; }).join("")}</small></div>`;
+}
 function gecmisDoldur(p){
   const g = CANLI.gecmis[p]; if (!g || g.yuk || !g.L.length) return;
   if (plakaDuzelt(V.f.plaka) === p && !String(V.f.ad||"").trim()){ V.f.ad = g.L[0].ad; const a = $("#fAd"); if (a) a.value = g.L[0].ad; bildir(`🕘 ${p} daha önce gelmiş · ad dolduruldu: ${g.L[0].ad}`); }
@@ -835,10 +857,11 @@ goruler = function(){
     else if (g && g.L.length){ const s = g.L[0]; out.push(`<div class="goru bilgi"><b>🕘 Daha önce gelmiş · ${g.L.length}${g.L.length >= 25 ? "+" : ""} kez</b><small>En son ${tarihKisa(s.ts)} · ${esc(s.hane)}${s.daire?"/"+esc(s.daire):""} · ${esc(s.ad)} <button class="btn" type="button" data-onceki="${esc(s.hane)}|${esc(s.daire||"")}" style="padding:3px 9px;margin-left:6px">Aynı daire</button></small></div>`); }
     else if (g && !g.hata && plakaTamam(p)) out.push(`<div class="goru"><b>Yeni plaka</b><small>Son 30 günde kaydı yok · ilk geliş</small></div>`);
   }
+  if (f.hane && !OZEL.includes(f.hane) && f.daire){ rehberGetir(f.hane, f.daire); const rh = rehberHtml(f.hane, f.daire); if (rh) out.push(rh); }
   if (f.hane){
     const oz = OZEL.includes(f.hane);
     const bug = CANLI.tum.filter(x => x.hane === f.hane && (!f.daire || x.daire === String(f.daire)) && x.ts >= new Date().setHours(0,0,0,0)).length;
-    out.push(`<div class="goru"><b>🏠 ${esc(f.hane)}${oz ? " · " + esc((_haneSahibi(f.hane)||{}).ad || "") : f.daire ? " / " + esc(f.daire) : " Blok"}</b><small>${!oz && !f.daire ? "Daire numarasını yazın (ör. 12)" : bug ? `Bugün bu ${oz?"yere":"daireye"} ${bug} kayıt` : "Bugün ilk kayıt"}</small></div>`);
+    if (oz || !f.daire) out.push(`<div class="goru"><b>🏠 ${esc(f.hane)}${oz ? " · " + esc((_haneSahibi(f.hane)||{}).ad || "") : f.daire ? " / " + esc(f.daire) : " Blok"}</b><small>${!oz && !f.daire ? "Daire numarasını yazın (ör. 12)" : bug ? `Bugün bu ${oz?"yere":"daireye"} ${bug} kayıt` : "Bugün ilk kayıt"}</small></div>`);
     V.duyuru.filter(d => d.hane === f.hane && (!d.daire || String(d.daire) === String(f.daire))).forEach(d => out.push(`<div class="goru dikkat"><b>📣 Yönetim notu</b><small>${esc(d.metin)} — ${esc(d.kim||"")}</small></div>`));
   }
   if (!out.length) out.push(`<div class="goru"><b>Hazır</b><small>Blok (ör. B4) → daire → plaka → ad soyad → <kbd>Enter</kbd>. Yaya için <kbd>F4</kbd>, kargo için <kbd>F2</kbd>.</small></div>`);
@@ -867,7 +890,8 @@ async function kaydetCanli(){
   if (once && V.onayBekle !== "i" + plk){ V.onayBekle = "i" + plk; return hata(`⚠️ ${plk} zaten içeride (${once.hane}${once.daire?"/"+once.daire:""}, ${saatYaz(once.ts)}). Önceki kaydı kapatıp yenisini açmak için tekrar Enter.`, "fAd"); }
   V.onayBekle = null; V.hataSon = ""; V.kaydediyor = true;
   const ts = Date.now();
-  const veri = {ts, kapi:V.kapi, tip:f.tip, mod:f.mod, plaka:plk, ad:ad.slice(0,60), hane:f.hane, daire: oz ? "" : daire, not:String(f.not||"").trim().slice(0,200),
+  const notT = [f.teyit ? `Sakin teyidi: ${f.teyit}` : "", String(f.not||"").trim()].filter(Boolean).join(" · ");
+  const veri = {ts, kapi:V.kapi, tip:f.tip, mod:f.mod, plaka:plk, ad:ad.slice(0,60), hane:f.hane, daire: oz ? "" : daire, not:notT.slice(0,200),
     personel:String(V.nobet.ad).slice(0,60), acik:true, durum: f.tip === "kargo" ? "kulubede" : "", cikis:null, uid:CANLI.uid, kaynak: f.kaynak ? "kamera" : "elle"};
   try {
     if (once) canliGuncelle(once.id, {acik:false, cikis:ts, cikisPersonel:veri.personel, not:((once.not ? once.not + " · " : "") + "çıkışı görülmedi, yeniden giriş").slice(0,200)}).catch(e => console.warn(e));
@@ -1008,6 +1032,11 @@ document.addEventListener("click", async e => {
   if (b.dataset.act === "topluKapat"){ dur(); if (!iki("tk", "Emin misiniz? Tekrar basın")) return; const L = CANLI.acik.filter(x => x.tip !== "kargo" && Date.now() - x.ts > 12*36e5); let n = 0;
     for (const x of L){ try { await canliGuncelle(x.id, {acik:false, cikis:Date.now(), cikisPersonel:kim, not:((x.not ? x.not + " · " : "") + "çıkış görülmedi (toplu kapatma)").slice(0,200)}); n++; } catch(_){} }
     bildir(`${n} kayıt kapatıldı · not: “çıkış görülmedi”`); return; }
+  if (b.dataset.telac){ dur(); const [id, i] = b.dataset.telac.split(":"), r = CANLI.rehber[id], k = r && r.v && r.v.kisiler[+i]; if (!k) return;
+    CANLI.acikTel[b.dataset.telac] = Date.now() + 30000; kayitYenile(); setTimeout(kayitYenile, 30500);
+    try { CANLI.F.addDoc(CANLI.F.collection(CANLI.db, "girisRehberIz"), {ts:Date.now(), hane:V.f.hane, daire:String(V.f.daire||""), personel:kim.slice(0,60), kisi:String(k.ad||"").slice(0,60)}).catch(() => {}); } catch(_){}
+    return; }
+  if (b.dataset.teyit !== undefined){ dur(); V.f.teyit = V.f.teyit === b.dataset.teyit ? "" : b.dataset.teyit; kayitYenile(); return; }
   if (b.dataset.liste){ dur(); V.listeMod = b.dataset.liste; const k = document.getElementById("sonKayit"); if (k) k.innerHTML = sonKayitlar(); return; }
   if (b.dataset.onceki){ dur(); const [h, d] = b.dataset.onceki.split("|"); V.f.hane = h; V.f.daire = d; const a = $("#fHane"); if (a) a.value = h; const c = $("#fDaire"); if (c) c.value = d; kayitYenile(); $("#fAd")?.focus(); return; }
   if (b.dataset.yasakkaldir){ dur(); if (!iki("yk", "Kaldırılsın mı?")) return; try { await canliAyarYaz({yasak: V.yasak.filter(y => y.plaka !== b.dataset.yasakkaldir)}); bildir("Yasaklı listeden çıkarıldı"); } catch(_){ bildir("❌ Kaydedilemedi"); } return; }
@@ -1051,7 +1080,8 @@ document.addEventListener("keydown", e => {
 });
 document.addEventListener("input", e => { if (!V.canli) return;
   if (e.target.id === "fPlaka"){ V.hataSon = ""; V.onayBekle = null; const p = plakaDuzelt(e.target.value); if (plakaTamam(p)) gecmisGetir(p); }
-  if (["fAd","fHane","fDaire"].includes(e.target.id)){ V.hataSon = ""; V.onayBekle = null; } });
+  if (["fAd","fHane","fDaire"].includes(e.target.id)){ V.hataSon = ""; V.onayBekle = null; }
+  if (["fHane","fDaire"].includes(e.target.id)) V.f.teyit = ""; });
 document.addEventListener("change", e => { if (V.canli && e.target.id === "fPlaka"){ const p = plakaDuzelt(e.target.value); e.target.value = p; V.f.plaka = p; kayitYenile(); } });
 
 async function canliBaslat(app, au, user){

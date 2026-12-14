@@ -324,6 +324,19 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acik','durum','cikis','cikisPersonel','not']);
       allow delete: if isTech() || (isKulube() && resource.data.ts < request.time.toMillis() - 2592000000);
     }
+    // Güvenlik rehberi: daire başına sadece oturan kişilerin adı ve telefonu (Muhasebe → Daireler'den teknisyen ekranı kendiliğinden kopyalar).
+    // Kulübe TEK daireyi okuyabilir (get); listeyi toplu indiremez (list yok).
+    match /girisRehber/{id} {
+      allow get: if isTech() || isYonetim() || isKulube();
+      allow list, write: if isTech();
+    }
+    // Güvenlik bir sakinin tam telefonunu açtığında iz kaydı (kim, ne zaman, hangi daire)
+    match /girisRehberIz/{id} {
+      allow create: if (isTech() || isKulube())
+        && request.resource.data.keys().hasOnly(['ts','hane','daire','personel','kisi'])
+        && request.resource.data.personel is string && request.resource.data.personel.size() <= 60;
+      allow read, delete: if isTech() || isYonetim();
+    }
     // Giriş Kontrol ayarları: yasaklı plakalar, kulübe duyuruları, vardiya devir notu
     match /girisAyar/{id} {
       allow read: if isTech() || isYonetim() || isKulube();
