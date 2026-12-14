@@ -775,6 +775,7 @@ const plakaTamam = p => { const m = String(p||"").match(/^(\d{2}) ([A-Z]{1,3}) (
 const adDuzelt = s => String(s||"").replace(/\s+/g," ").trim().split(" ").map(w => w ? w[0].toLocaleUpperCase("tr") + w.slice(1).toLocaleLowerCase("tr") : w).join(" ");
 const tarihKisa = ts => new Date(ts).toLocaleDateString("tr-TR", {day:"numeric", month:"short"}) + " " + saatYaz(ts);
 const NOBET_ANAH = "bz1-giris-nobet";
+const sade = t => String(t||"").toLocaleLowerCase("tr").replace(/[ışğüöçâî]/g, c => ({"ı":"i","ş":"s","ğ":"g","ü":"u","ö":"o","ç":"c","â":"a","î":"i"})[c]);
 
 function canliVeri(){
   const b = new Date(); b.setHours(0,0,0,0); const b0 = b.getTime();
@@ -804,8 +805,12 @@ async function canliTemizlik(){   // KVKK: 30 günü geçenleri sil (günde bir 
     for (const d of s.docs) { try { await deleteDoc(d.ref); } catch(_){ break; } }
     localStorage.setItem("bz1-giris-temiz", gun); } catch(e){ console.warn("temizlik", e && e.code); }
 }
+function gecmisDoldur(p){
+  const g = CANLI.gecmis[p]; if (!g || g.yuk || !g.L.length) return;
+  if (plakaDuzelt(V.f.plaka) === p && !String(V.f.ad||"").trim()){ V.f.ad = g.L[0].ad; const a = $("#fAd"); if (a) a.value = g.L[0].ad; bildir(`🕘 ${p} daha önce gelmiş · ad dolduruldu: ${g.L[0].ad}`); }
+}
 async function gecmisGetir(p){
-  if (!plakaTamam(p) || CANLI.gecmis[p]) return; CANLI.gecmis[p] = {yuk:true, L:[]}; kayitYenile();
+  if (!plakaTamam(p)) return; if (CANLI.gecmis[p]){ gecmisDoldur(p); kayitYenile(); return; } CANLI.gecmis[p] = {yuk:true, L:[]}; kayitYenile();
   try { const {collection, query, where, getDocs, limit} = CANLI.F;
     const s = await getDocs(query(collection(CANLI.db,"giris"), where("plaka", "==", p), limit(25)));
     const L = s.docs.map(d => d.data()).sort((a,c) => c.ts - a.ts); CANLI.gecmis[p] = {L};
@@ -869,6 +874,7 @@ async function kaydetCanli(){
     const yaz = canliYaz(veri);
     yaz.catch(e => { bildir("❌ Kayıt sunucuya gitmedi: " + (e.code === "permission-denied" ? "bu hesabın kayıt yetkisi yok" : (e.code || e.message))); bip(220, .3, 2); });
     await Promise.race([yaz, new Promise(r => setTimeout(r, 2500))]);   // internet yavaşsa bekletme: Firestore kaydı sıraya alır, bağlantı gelince gönderir
+    if (plk){ const g = CANLI.gecmis[plk]; CANLI.gecmis[plk] = {L:[veri, ...((g && g.L) || [])].slice(0, 25)}; }
     bildir(`✅ Kaydedildi · ${veri.hane}${veri.daire ? "/" + veri.daire : ""} · ${veri.ad}${navigator.onLine ? "" : " · internet yok, gelince gönderilecek"}`); bip(1200, .05);
     temizle(); ciz(true); setTimeout(() => $("#fHane")?.focus(), 30);
   } finally { V.kaydediyor = false; }
@@ -903,16 +909,15 @@ paletAra = function(q){
   if (k.length >= 2){
     const hm = k.toUpperCase().match(/^([A-F]\d)\s*[\/\- ]\s*(\d+)$/);
     const tum = [...new Map([...CANLI.acik, ...CANLI.tum].map(x => [x.id, x])).values()].sort((a,c) => c.ts - a.ts);
-    const es = tum.filter(x => hm ? (x.hane === hm[1] && x.daire === hm[2]) : ((x.plaka && x.plaka.replace(/\s/g,"").includes(p.replace(/\s/g,""))) || String(x.ad||"").toLocaleLowerCase("tr").includes(kl) || x.hane === k.toUpperCase()));
-    es.slice(0, 12).forEach(x => L.push(`<div class="satir">${x.plaka ? plaka(x.plaka) : `<span class="sonuc s-servis">${x.mod==="motor"?"motor":"yaya"}</span>`}<div class="bil"><b>${esc(x.hane)}${x.daire?"/"+esc(x.daire):""} · ${esc(x.ad)}</b><small>${tarihKisa(x.ts)} · ${TIP_AD[x.tip]||x.tip} · ${x.acik ? (x.tip==="kargo" ? "kulübede" : "içeride") : "çıktı"} · ${esc(x.personel||"")}</small></div><button class="btn" data-phane="${esc(x.hane)}|${esc(x.daire||"")}">Kayıt</button></div>`));
+    const es = tum.filter(x => hm ? (x.hane === hm[1] && x.daire === hm[2]) : ((x.plaka && x.plaka.replace(/\s/g,"").includes(p.replace(/\s/g,""))) || sade(x.ad).includes(sade(k)) || x.hane === k.toUpperCase()));
+    es.slice(0, 12).forEach(x => L.push(`<div class="satir">${x.plaka ? plaka(x.plaka) : `<span class="sonuc s-servis">${x.mod==="motor"?"motor":"yaya"}</span>`}<div class="bil"><b>${esc(x.hane)}${x.daire?"/"+esc(x.daire):""} · ${esc(x.ad)}</b><small>${tarihKisa(x.ts)} · ${TIP_AD[x.tip]||x.tip} · ${x.acik ? (x.tip==="kargo" ? "kulübede" : "içeride") : "çıktı"} · ${esc(x.personel||"")}</small></div>${x.acik ? (x.tip === "kargo" ? `<button class="btn" data-teslim="${x.id}">Teslim</button>` : `<button class="btn ana" data-cikis="${x.id}">Çıkış</button>`) : `<button class="btn" data-phane="${esc(x.hane)}|${esc(x.daire||"")}">Yeni kayıt</button>`}</div>`));
     V.yasak.filter(y => y.plaka.includes(p)).forEach(y => L.push(`<div class="satir">${plaka(y.plaka)}<div class="bil"><b style="color:#fca5a5">⛔ Yasaklı</b><small>${esc(y.neden)}</small></div></div>`));
     if (plakaTamam(p) && !es.length) L.push(`<div class="satir"><div class="bil"><b>Son 36 saatte yok</b><small>Kayıt ekranında plakayı yazınca son 30 gün de aranır.</small></div></div>`);
   }
   $("#paletSon").innerHTML = L.join("") || `<div class="bos">${k.length < 2 ? "Plaka (34 AB…), isim ya da daire (B4/12) yazın" : "Sonuç yok"}</div>`;
 };
 kayitParca = function(){
-  const p = _kayitParca(); if (!V.canli) return p;
-  p.tip = TIPLER.filter(([k]) => k !== "taksi" || true).map(([k,a]) => `<button type="button" data-ktip="${k}" aria-pressed="${V.f.tip===k}">${a}</button>`).join(""); return p;
+  const p = _kayitParca(); for (const k of ["hane","seg","tip"]) p[k] = p[k].replace(/<button type="button"/g, '<button type="button" tabindex="-1"'); return p;
 };
 V.listeMod = "vardiya";
 const listeSeg = () => [["vardiya","Bu vardiya"],["bugun","Bugün"]].map(([k,a]) => `<button type="button" data-liste="${k}" aria-pressed="${V.listeMod===k}">${a}</button>`).join("");
@@ -928,7 +933,7 @@ function canliSekmeler(){
   for (let i = SEK.length - 1; i >= 0; i--) if (["beklenen","sakin"].includes(SEK[i][0])) SEK.splice(i, 1);
   const pl = SEK.find(s => s[0] === "plaka"); if (pl) pl[1] = "⛔ Yasaklı";
   const _kayit = S.kayit;
-  S.kayit = () => { let h = _kayit(); if (!V.canli) return h;
+  S.kayit = () => { let h = _kayit().replace('<input id="fNot"', '<input id="fNot" tabindex="-1"').replace('data-act="plakaCek"', 'data-act="plakaCek" tabindex="-1"'); if (!V.canli) return h;
     h = h.replace(/<h3>🕘 Bu vardiyadaki kayıtlarım <small>[^<]*<\/small><\/h3>/, `<h3>🕘 Son kayıtlar <span class="seg" id="listeSeg">${listeSeg()}</span></h3>`);
     return h.replace(/<label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="fBildir"[\s\S]*?<\/label>/, "")
             .replace('placeholder="Ziyaretçinin adı"', 'placeholder="Ad Soyad (ör. Ahmet Yılmaz)"'); };
@@ -998,7 +1003,7 @@ document.addEventListener("click", async e => {
   const dur = () => { e.stopImmediatePropagation(); e.preventDefault(); };
   const kim = V.nobet ? V.nobet.ad : "Kulübe";
   const iki = (anah, yazi) => { if (b.dataset.arm === anah) return true; b.dataset.arm = anah; const eski = b.textContent; b.textContent = yazi; setTimeout(() => { if (b.isConnected && b.dataset.arm === anah){ b.dataset.arm = ""; b.textContent = eski; } }, 3500); return false; };
-  if (b.dataset.cikis){ dur(); if (!iki("c", "Emin misiniz?")) return; b.disabled = true; try { await canliGuncelle(b.dataset.cikis, {acik:false, cikis:Date.now(), cikisPersonel:kim}); bildir("🚗 Çıkış kaydedildi"); } catch(err){ bildir("❌ Çıkış kaydedilemedi"); b.disabled = false; } return; }
+  if (b.dataset.cikis){ dur(); if (!iki("c", "Emin misiniz?")) return; b.disabled = true; try { await canliGuncelle(b.dataset.cikis, {acik:false, cikis:Date.now(), cikisPersonel:kim}); bildir("🚗 Çıkış kaydedildi"); if ($("#palet").classList.contains("g")) setTimeout(() => paletAra($("#paletAra").value), 300); } catch(err){ bildir("❌ Çıkış kaydedilemedi"); b.disabled = false; } return; }
   if (b.dataset.teslim){ dur(); if (!iki("t", "Teslim edildi mi?")) return; b.disabled = true; try { await canliGuncelle(b.dataset.teslim, {acik:false, durum:"teslim", cikis:Date.now(), cikisPersonel:kim}); bildir("📦 Kargo teslim edildi"); } catch(err){ bildir("❌ Kaydedilemedi"); b.disabled = false; } return; }
   if (b.dataset.act === "topluKapat"){ dur(); if (!iki("tk", "Emin misiniz? Tekrar basın")) return; const L = CANLI.acik.filter(x => x.tip !== "kargo" && Date.now() - x.ts > 12*36e5); let n = 0;
     for (const x of L){ try { await canliGuncelle(x.id, {acik:false, cikis:Date.now(), cikisPersonel:kim, not:((x.not ? x.not + " · " : "") + "çıkış görülmedi (toplu kapatma)").slice(0,200)}); n++; } catch(_){} }
@@ -1022,6 +1027,28 @@ document.addEventListener("submit", async e => {
   if (f.id === "duyuruForm"){ const m = $("#dMetin").value.trim(); if (!m) return; const h = $("#dHane").value.trim().toUpperCase(), d = $("#dDaire").value.replace(/\D/g,"");
     try { await canliAyarYaz({duyuru:[{metin:m.slice(0,200), ...(h ? {hane:h} : {}), ...(d ? {daire:d} : {}), kim, ts:Date.now()}, ...V.duyuru].slice(0,15)}); f.reset(); } catch(_){ bildir("❌ Kaydedilemedi"); } }
 }, true);
+document.addEventListener("keydown", e => {
+  if (e.key !== "Enter" || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const id = e.target && e.target.id; if (!["fHane","fDaire","fPlaka"].includes(id)) return;
+  if ($("#palet").classList.contains("g") || $("#modal").classList.contains("g")) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const f = V.f, yaya = f.mod === "yaya", oz = OZEL.includes(f.hane), h = $("#fHata");
+  if (id === "fHane" && !HANELER.includes(f.hane)){ if (h) h.textContent = "Blok bulunamadı. Örnek: B4, C2, MARKET"; bip(220, .1); return; }
+  if (id === "fDaire" && !oz && !String(f.daire||"").trim()){ if (h) h.textContent = "Daire numarasını yazın."; bip(220, .1); return; }
+  if (id === "fPlaka"){ const el = $("#fPlaka"), pk = plakaDuzelt(el.value);
+    if (!pk){ if (h) h.textContent = "Plakayı yazın. Yaya geldiyse F4'e basın."; bip(220, .1); return; }
+    if (!plakaTamam(pk)){ if (h) h.textContent = "Plaka hatalı görünüyor. Örnek: 34 ABC 123 · 34 AB 1234"; bip(220, .1); el.select(); return; }
+    el.dispatchEvent(new Event("change", {bubbles:true})); }
+  if (h) h.textContent = "";
+  const sonraki = id === "fHane" ? (oz ? (yaya ? "fAd" : "fPlaka") : "fDaire") : id === "fDaire" ? (yaya ? "fAd" : "fPlaka") : "fAd";
+  const t = $("#" + sonraki); if (t){ t.focus(); if (t.select) t.select(); }
+}, true);
+document.addEventListener("keydown", e => {
+  if (!["F2","F4","F8"].includes(e.key) || $("#uyg").hidden) return;
+  setTimeout(() => { const f = V.f, oz = OZEL.includes(f.hane);
+    const t = e.key === "F2" ? (f.hane ? "fAd" : "fHane") : !f.hane ? "fHane" : (!oz && !f.daire) ? "fDaire" : f.mod === "yaya" ? "fAd" : "fPlaka";
+    $("#" + t)?.focus(); }, 30);
+});
 document.addEventListener("input", e => { if (!V.canli) return;
   if (e.target.id === "fPlaka"){ V.hataSon = ""; V.onayBekle = null; const p = plakaDuzelt(e.target.value); if (plakaTamam(p)) gecmisGetir(p); }
   if (["fAd","fHane","fDaire"].includes(e.target.id)){ V.hataSon = ""; V.onayBekle = null; } });
