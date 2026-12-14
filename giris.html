@@ -811,8 +811,9 @@ const telMaske = t => { const d = String(t||"").replace(/\D/g,"").slice(-10); re
 const telTam = t => { const d = String(t||"").replace(/\D/g,"").slice(-10); return d.length === 10 ? `0${d.slice(0,3)} ${d.slice(3,6)} ${d.slice(6,8)} ${d.slice(8)}` : ""; };
 CANLI.rehber = {}; CANLI.acikTel = {};
 async function rehberGetir(h, d){
-  const id = rehberId(h, d); if (!d || OZEL.includes(h) || CANLI.rehber[id]) return; CANLI.rehber[id] = {yuk:true}; kayitYenile();
-  try { const s = await CANLI.F.getDoc(CANLI.F.doc(CANLI.db, "girisRehber", id)); CANLI.rehber[id] = s.exists() ? {v:s.data()} : {yok:true}; }
+  const id = rehberId(h, d), c = CANLI.rehber[id]; if (!d || OZEL.includes(h)) return;
+  if (c && !(c.yok && Date.now() - (c.ts || 0) > 60000)) return;   // "kişi yok" sonucu 1 dk sonra yeniden sorulur (Muhasebe yeni eşitlemiş olabilir) CANLI.rehber[id] = {yuk:true}; kayitYenile();
+  try { const s = await CANLI.F.getDoc(CANLI.F.doc(CANLI.db, "girisRehber", id)); CANLI.rehber[id] = s.exists() ? {v:s.data()} : {yok:true, ts:Date.now()}; }
   catch(e){ CANLI.rehber[id] = {hata:true}; delete CANLI.rehber[id].yuk; setTimeout(() => { if (CANLI.rehber[id] && CANLI.rehber[id].hata) delete CANLI.rehber[id]; }, 30000); }
   kayitYenile();
 }
