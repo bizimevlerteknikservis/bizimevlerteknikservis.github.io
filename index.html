@@ -7411,6 +7411,8 @@ function vPanel(){
       <textarea id="rolListe" rows="4" placeholder="mudur@ornek.com&#10;yonetim@ornek.com">${esc(S.rolTaslak ?? (S.roller||[]).join("\n"))}</textarea>
       <p class="hint" style="margin-top:12px"><b>🏢 Tesis takibe de girebilenler</b> · Bu e-postalar ayrıca <b>Tesis takip</b> sayfasına girip asansör, jeneratör, hidrofor ve kesinti kaydı yapabilir. (Daire arızalarını yine göremezler.)</p>
       <textarea id="rolTesis" rows="2" placeholder="ali@ornek.com">${esc(S.rolTesisTaslak ?? (S.rolTesis||[]).join("\n"))}</textarea>
+      <p class="hint" style="margin-top:12px"><b>🚧 Giriş Kontrol kulübe bilgisayarı</b> · Bu hesaplar <b>sadece Giriş Kontrol</b>'ü açar (misafir/kargo kaydı). Başka hiçbir bölümü göremez. Güvenlik nöbete kendi personel koduyla başlar.</p>
+      <textarea id="rolKulube" rows="1" placeholder="kulube@ornek.com">${esc(S.rolKulubeTaslak ?? (S.rolKulube||[]).join("\n"))}</textarea>
       <button class="cta ghost" data-act="rolKaydet" style="margin-top:8px" ${S.rolYuk === "ok" ? "" : "disabled"}>Kaydet</button>
       <p class="hint">Kişi giriş ekranındaki <b>“Hesabım yok, oluştur”</b> ile kendi şifresini belirler; istek size gelir. İsterseniz Firebase → Authentication → <b>Add user</b> ile siz de açabilirsiniz.</p></details>
     ${kodPanel()}`);
@@ -7445,6 +7447,8 @@ function vPanel(){
       <textarea id="rolListe" rows="4" placeholder="mudur@ornek.com&#10;yonetim@ornek.com">${esc(S.rolTaslak ?? (S.roller||[]).join("\n"))}</textarea>
       <p class="hint" style="margin-top:12px"><b>🏢 Tesis takibe de girebilenler</b> · Bu e-postalar ayrıca <b>Tesis takip</b> sayfasına girip asansör, jeneratör, hidrofor ve kesinti kaydı yapabilir. (Daire arızalarını yine göremezler.)</p>
       <textarea id="rolTesis" rows="2" placeholder="ali@ornek.com">${esc(S.rolTesisTaslak ?? (S.rolTesis||[]).join("\n"))}</textarea>
+      <p class="hint" style="margin-top:12px"><b>🚧 Giriş Kontrol kulübe bilgisayarı</b> · Bu hesaplar <b>sadece Giriş Kontrol</b>'ü açar (misafir/kargo kaydı). Başka hiçbir bölümü göremez. Güvenlik nöbete kendi personel koduyla başlar.</p>
+      <textarea id="rolKulube" rows="1" placeholder="kulube@ornek.com">${esc(S.rolKulubeTaslak ?? (S.rolKulube||[]).join("\n"))}</textarea>
       <button class="cta ghost" data-act="rolKaydet" style="margin-top:8px" ${S.rolYuk === "ok" ? "" : "disabled"}>Kaydet</button>
       <p class="hint">Kişi giriş ekranındaki <b>“Hesabım yok, oluştur”</b> ile kendi şifresini belirler; istek size gelir. İsterseniz Firebase → Authentication → <b>Add user</b> ile siz de açabilirsiniz.</p></details>
     ${kodPanel()}
@@ -9224,6 +9228,7 @@ function syncForm(){
   [["kodAd","ad"],["kodRol","rol"],["kodVardiya","vardiya"],["kodYRol","yRol"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) KOD.form[k] = el.value; });
   const rl = document.getElementById("rolListe"); if (rl) S.rolTaslak = rl.value;
   const rt = document.getElementById("rolTesis"); if (rt) S.rolTesisTaslak = rt.value;
+  const rk = document.getElementById("rolKulube"); if (rk) S.rolKulubeTaslak = rk.value;
   const f = S.form;
   [["desc","desc"],["name","name"],["block","block"],["flat","flat"],["phone","phone"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) f[k] = el.value; });
   document.querySelectorAll("[data-note]").forEach(el => S.notes[el.dataset.note] = el.value);
@@ -9707,8 +9712,10 @@ document.addEventListener("click", async e => {
     else if (act==="rolKaydet"){
       if (S.rolYuk !== "ok"){ toast("Önce kayıtlı liste yüklenmeli"); return; }
       const temiz = id => $(id).value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(x=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
-      const L = temiz("#rolListe"), TL = temiz("#rolTesis");
-      try { await store.setRoller({yonetim: L, tesis: TL}); S.roller = L; S.rolTesis = TL; $("#rolListe").value = L.join("\n"); $("#rolTesis").value = TL.join("\n"); toast(`${L.length} yönetim · ${TL.length} tesis hesabı kaydedildi`); render(); } catch(err){ console.error(err); toast("Kaydedilemedi: Firebase kurallarını kontrol edin"); }
+      const L = temiz("#rolListe"), TL = temiz("#rolTesis"), KL = $("#rolKulube") ? temiz("#rolKulube") : (S.rolKulube || []);
+      let eski = []; try { eski = (await store.getRoller()).eski || []; } catch(_){}
+      const yeniKulube = KL.filter(e => !(S.rolKulube || []).includes(e));   // teknisyenin elle eklediği kulübe hesabı: e-posta doğrulaması gerekmesin
+      try { await store.setRoller({yonetim: L, tesis: TL, kulube: KL, ...(yeniKulube.length ? {eski: [...new Set([...eski, ...yeniKulube])]} : {})}); S.roller = L; S.rolTesis = TL; S.rolKulube = KL; S.rolKulubeTaslak = undefined; $("#rolListe").value = L.join("\n"); $("#rolTesis").value = TL.join("\n"); if ($("#rolKulube")) $("#rolKulube").value = KL.join("\n"); toast(`${L.length} yönetim · ${TL.length} tesis · ${KL.length} kulübe hesabı kaydedildi`); render(); } catch(err){ console.error(err); toast("Kaydedilemedi: Firebase kurallarını kontrol edin"); }
     }
     else if (act==="filtre"){ syncForm(); S.filter = v; render(); }
     else if (act==="trTum"){ S.trAcik = !S.trAcik; render(); }
@@ -9735,7 +9742,7 @@ document.addEventListener("click", async e => {
 function rolYukle(){
   if (!(store.isTech() && store.getRoller)) return;
   S.rolYuk = "yukleniyor";
-  store.getRoller().then(r => { S.roller = r.yonetim || []; S.rolTesis = r.tesis || [];
+  store.getRoller().then(r => { S.roller = r.yonetim || []; S.rolTesis = r.tesis || []; S.rolKulube = r.kulube || [];
     if (store.isTech() && store.mode !== "demo" && !Array.isArray(r.eski)) store.setRoller({eski: [...new Set([...(r.yonetim||[]), ...(r.tesis||[])].map(x => String(x).toLowerCase()))]}).catch(() => {}); S.rolYuk = "ok"; S.rolTaslak = undefined; S.rolTesisTaslak = undefined; if (S.view==="panel") render(); })
     .catch(e => { console.warn("roller", e && e.code); S.rolYuk = "hata"; S.rolHata = (e && e.code) || ""; if (S.view==="panel") render(); });
 }

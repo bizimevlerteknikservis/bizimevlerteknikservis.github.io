@@ -25,6 +25,14 @@ service cloud.firestore {
         && request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('tesis', [])
         && dogrulandi();
     }
+    // Giriş Kontrol kulübe bilgisayarı: sadece Giriş Kontrol'ü kullanır (ayar/roller.kulube). Başka hiçbir şeyi göremez.
+    function isKulube() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && exists(/databases/$(database)/documents/ayar/roller)
+        && request.auth.token.email.lower() in get(/databases/$(database)/documents/ayar/roller).data.get('kulube', [])
+        && dogrulandi();
+    }
     // Kendi açtığı hesaplar e-postasını doğrulamış olmalı. Önceden teknisyenin açtığı hesaplar (roller.eski) muaf.
     function dogrulandi() {
       return request.auth.token.get('email_verified', false) == true
@@ -296,6 +304,30 @@ service cloud.firestore {
     }
     match /muhasebe/veri/daireler/{id} {
       allow delete: if isTech();
+    }
+
+    // Giriş Kontrol: ziyaretçi / kargo / usta kayıtları. Kulübe ve teknisyen yazar, yönetim okur.
+    // 30 günü geçen kayıtları kulübe bilgisayarı kendiliğinden siler (KVKK: saklama süresi).
+    match /giris/{id} {
+      allow read: if isTech() || isYonetim() || isKulube();
+      allow create: if (isTech() || isKulube())
+        && request.resource.data.keys().hasOnly(['ts','kapi','tip','mod','plaka','ad','hane','daire','not','personel','acik','durum','cikis','cikisPersonel','uid','kaynak'])
+        && request.resource.data.ts is int
+        && request.resource.data.ad is string && request.resource.data.ad.size() >= 2 && request.resource.data.ad.size() <= 60
+        && request.resource.data.hane is string && request.resource.data.hane.size() >= 2 && request.resource.data.hane.size() <= 10
+        && request.resource.data.daire is string && request.resource.data.daire.size() <= 4
+        && request.resource.data.plaka is string && request.resource.data.plaka.size() <= 12
+        && request.resource.data.not is string && request.resource.data.not.size() <= 200
+        && request.resource.data.personel is string && request.resource.data.personel.size() <= 60
+        && request.resource.data.acik is bool;
+      allow update: if (isTech() || isKulube())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['acik','durum','cikis','cikisPersonel','not']);
+      allow delete: if isTech() || (isKulube() && resource.data.ts < request.time.toMillis() - 2592000000);
+    }
+    // Giriş Kontrol ayarları: yasaklı plakalar, kulübe duyuruları, vardiya devir notu
+    match /girisAyar/{id} {
+      allow read: if isTech() || isYonetim() || isKulube();
+      allow write: if isTech() || isYonetim() || isKulube();
     }
 
     // Ayarlar (harita yerleri, tesis ayarları, yönetim listesi): yönetim okur, sadece teknisyen değiştirir
