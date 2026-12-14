@@ -885,36 +885,60 @@ async function kamTopluAriza(sa, b, L, top, K, simdi) {
   if (!r.ok) throw new Error("ekle " + r.status);
   return belgeId((await r.json()).name);
 }
+/* 6.10.1: Kamera bildirimleri kime gider: teknisyen (Kamera Merkezi açılır) + yönetim/tesis girişi ve Yönetim grubundaki kodlu kişiler (Ali, Tuğrul…) (Canlı Kontrol açılır) */
+function kamAlicilar(env, sa) {
+  return async (title, body, tag) => {
+    const T = await telefonlar(sa);
+    const tek = T.filter(t => t.rol === "teknisyen");
+    const yon = T.filter(t => t.rol === "yonetim" || t.rol === "tesis" || (t.rol === "personel" && /y[öo]netim|m[üu]d[üu]r/i.test(String(t.grup || ""))));
+    if (tek.length) await gonder(env, sa, tek, { title, body, tag }, "kamera.html");
+    if (yon.length) await gonder(env, sa, yon, { title, body, tag }, "kontrol.html");
+  };
+}
 async function kamTopluKontrol(env, sa, pS, pv, simdi) {
   const rh = KAM_BELLEK.rehber; if (!rh || !Array.isArray(rh.liste) || rh.ts !== pv) return null;
   const durum = KAM_BELLEK.durum && simdi - (KAM_BELLEK.durum.ts || 0) < 15 * 6e4 ? KAM_BELLEK.durum : null;
-  const iptal = await kamIptalOku(env, sa), NV = (durum && durum.nvr) || [], top = {}, dus = {}, dusK = {};
+  const iptal = await kamIptalOku(env, sa), NV = (durum && durum.nvr) || [], top = {}, dus = {}, dusK = {}, ulas = {}, ulasNv = {};
   rh.liste.forEach((c, i) => {
     if (/^NVR/i.test(c.ch)) return;
     const gk = kamGrupKod(c.g), no = parseInt(String(c.ch || "").replace(/\D/g, "")) || 0;
     if (iptal[gk + "|" + no]) return;
     const b = kamBlokBul(c.ad); if (!b) return;
     const p = pS[i], nv = NV.find(x => kamGrupKod(x.ad) === gk), kanal = nv && nv.ok ? (nv.k || []).find(x => x[0] === no) : null;
-    const asagi = kanal ? (!kanal[2] && p !== "1") : p === "0";
+    // 6.10.1: "düştü" sadece kayıt cihazı (NVR) kanalı kapalı derse. NVR okunamadıysa ping tek başına "erişilemiyor" sayılır (yanlış alarm olmasın)
+    const asagi = kanal ? (!kanal[2] && p !== "1") : false, ulasmaz = !kanal && p === "0";
+    if (ulasmaz) { (ulas[b] = ulas[b] || []).push(String(c.ad || c.ip).replace(/^\d+-\s*/, "").slice(0, 30)); if (nv) (ulasNv[b] = ulasNv[b] || new Set()).add(nv.ad); else (ulasNv[b] = ulasNv[b] || new Set()).add(String(c.g || "").slice(0, 20)); }
     top[b] = (top[b] || 0) + 1; if (asagi) { (dus[b] = dus[b] || []).push(String(c.ad || c.ip).replace(/^\d+-\s*/, "").slice(0, 30));
       if (nv && no) { const K = (dusK[b] = dusK[b] || {}); (K[nv.ad] = K[nv.ad] || []).push(no); } }
   });
   const eski = (await rt(env, sa, "GET", "kamera/toplu").catch(() => null)) || {}, yeni = {}, olay = [];
-  const tel = async () => (await telefonlar(sa)).filter(t => t.rol === "teknisyen");
+  const tel = () => kamAlicilar(env, sa);
+  // a) Kayıt cihazının teyit ettiği toplu düşüş: art arda 2 rapor (≥4 dk)
   for (const [b, L] of Object.entries(dus)) {
     if (!(L.length >= 4 && L.length / top[b] >= 0.25)) continue;
-    const e = eski[b] || {}, x = { ilk: e.ilk || simdi, n: L.length, top: top[b], gonderildi: e.gonderildi || 0, ...(e.aid ? { aid: e.aid } : {}) };
-    if (!x.gonderildi && simdi - x.ilk >= 3 * 6e4) {
-      try { await gonder(env, sa, await tel(), { title: `⚡ ${b} bloğunda ${L.length} kamera birden düştü`, body: kisa(`${top[b]} kameradan ${L.length}'i ağdan düştü. Tek tek arıza değil gibi: önce ${b} switch'ini, PoE adaptörünü ve elektriğini kontrol edin. (${L.slice(0, 5).join(", ")}${L.length > 5 ? "…" : ""})`, 220), tag: "kamtoplu-" + b }, "kamera.html"); x.gonderildi = simdi; olay.push(b); } catch (err) {}
+    const e = eski[b] || {}, x = { ilk: e.ilk || simdi, say: (e.tur === "ulas" ? 0 : e.say || 0) + 1, tur: "dus", n: L.length, top: top[b], gonderildi: e.tur === "ulas" ? 0 : e.gonderildi || 0, ...(e.aid ? { aid: e.aid } : {}) };
+    if (!x.gonderildi && x.say >= 2 && simdi - x.ilk >= 4 * 6e4) {
+      try { await tel()(`⚡ ${b} bloğunda ${L.length} kamera birden düştü`, kisa(`Kayıt cihazı da doğruladı: ${top[b]} kameradan ${L.length}'i görüntü vermiyor. Tek tek arıza değil gibi: önce ${b} switch'ini, PoE adaptörünü ve elektriğini kontrol edin. (${L.slice(0, 5).join(", ")}${L.length > 5 ? "…" : ""})`, 230), "kamtoplu-" + b); x.gonderildi = simdi; olay.push(b); } catch (err) {}
       // 6.10.0: arıza kaydı da açılır (bir düşüşte bir kez). [kam:...] etiketi sayesinde kameralar 30 dk düzgün çalışınca kayıt kendiliğinden kapanır.
       if (x.gonderildi && !x.aid) { try { x.aid = await kamTopluAriza(sa, b, L, top[b], dusK[b] || {}, simdi); } catch (err) { x.aidHata = String(err.message || err).slice(0, 60); } }
+    }
+    yeni[b] = x;
+  }
+  // b) Kayıt cihazına da ulaşılamıyor, kameralar ping'e cevap vermiyor: farklı ve yumuşak uyarı, art arda 3 rapor (≥9 dk). Kısa ağ kopmaları bildirim yağdırmaz.
+  for (const [b, L] of Object.entries(ulas)) {
+    if (yeni[b] || !(L.length >= 4 && L.length / top[b] >= 0.25)) continue;
+    const e = eski[b] || {}, x = { ilk: e.ilk || simdi, say: (e.tur === "ulas" ? e.say || 0 : 0) + 1, tur: "ulas", n: L.length, top: top[b], gonderildi: e.tur === "ulas" ? e.gonderildi || 0 : 0 };
+    if (!x.gonderildi && x.say >= 3 && simdi - x.ilk >= 9 * 6e4) {
+      const nvL = [...(ulasNv[b] || [])].filter(Boolean).join(", ");
+      try { await tel()(`⚠️ ${b}: kameralara güvenlikten ulaşılamıyor`, kisa(`${Math.round((simdi - x.ilk) / 6e4)} dakikadır ${b} kameralarına${nvL ? " ve " + nvL + " kayıt cihazına" : ""} güvenlikteki bilgisayardan ulaşılamıyor. Kameralar kayda devam ediyor olabilir; güvenlik ile ${b} arasındaki bağlantıyı ya da elektriği kontrol edin.`, 230), "kamtoplu-" + b); x.gonderildi = simdi; olay.push(b + "?"); } catch (err) {}
     }
     yeni[b] = x;
   }
   for (const [b, e] of Object.entries(eski)) {
     if (yeni[b] || !e || !e.gonderildi) continue;
     const kalan = (dus[b] || []).length;
-    try { await gonder(env, sa, await tel(), { title: `✅ ${b} bloğunun kameraları geri geldi`, body: kalan ? `Toplu düşüş bitti; ${kalan} kamera hâlâ cevap vermiyor, Kamera Merkezi'nden bakın.` : `Düşen kameraların hepsi tekrar çalışıyor (${Math.round((simdi - (e.ilk || simdi)) / 6e4)} dk sürdü).`, tag: "kamtoplu-" + b }, "kamera.html"); olay.push(b + "+"); } catch (err) {}
+    const baslik = e.tur === "ulas" ? `✅ ${b} kameralarına tekrar ulaşılıyor` : `✅ ${b} bloğunun kameraları geri geldi`;
+    try { await tel()(baslik, kalan ? `Toplu sorun bitti; ${kalan} kamera hâlâ görüntü vermiyor, Kamera Merkezi'nden bakın.` : `Hepsi tekrar çalışıyor (${Math.round((simdi - (e.ilk || simdi)) / 6e4)} dk sürdü).`, "kamtoplu-" + b); olay.push(b + "+"); } catch (err) {}
   }
   if (JSON.stringify(eski) !== JSON.stringify(yeni)) await rt(env, sa, "PUT", "kamera/toplu", Object.keys(yeni).length ? yeni : null).catch(() => {});
   return olay.length ? olay : undefined;
@@ -971,7 +995,7 @@ async function kamOtoKapat(env, sa, durum, simdi) {
     if (!r.ok) continue;
     kapanan++; delete yeni[a.id];
     try { const ad = String(a.desc || "").replace(/\[kam:[^\]]*\]/, "").replace(/^📹\s*/, "").trim();
-      await gonder(env, sa, (await telefonlar(sa)).filter(t => t.rol === "teknisyen"), { title: "✅ Kamera geri geldi · arıza kapandı", body: kisa(ad, 170), tag: "kamkapat-" + a.id }, "teknik.html#panel"); } catch (e) {}
+      await kamAlicilar(env, sa)("✅ Kamera geri geldi · arıza kapandı", kisa(ad, 170), "kamkapat-" + a.id); } catch (e) {}
   }
   await rt(env, sa, "PUT", "kamera/geri", yeni).catch(() => {});
   return kapanan;
@@ -1580,7 +1604,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.10.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.10.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
