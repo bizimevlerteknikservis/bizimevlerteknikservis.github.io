@@ -186,6 +186,11 @@ kbd{font:700 11px var(--mono);padding:2px 6px;border-radius:6px;border:1px solid
 }
 .ik{width:1.15em;height:1.15em;vertical-align:-.2em;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:inline-block}
 button .ik{margin-right:.15em}
+.firmalar{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.firmalar button{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--panel2);font:700 13.5px var(--body);color:var(--ink)}
+.firmalar button kbd{font:600 10.5px var(--mono);color:var(--muted);border:1px solid var(--line2);border-radius:5px;padding:1px 4px}
+.firmalar button[aria-pressed="true"]{background:linear-gradient(135deg,#1563b8,#3f46d8);color:#fff;border-color:transparent}
+.firmalar button[aria-pressed="true"] kbd{color:#dbeafe;border-color:rgba(255,255,255,.4)}
 </style>
 </head>
 <body>
@@ -546,7 +551,16 @@ function kayitParca(){
     seg: [["arac","🚗 Araç"],["yaya","🚶 Yaya"],["motor","🏍️ Motor"]].map(([k,a])=>`<button type="button" data-mod="${k}" aria-pressed="${f.mod===k}">${a}</button>`).join(""),
     tip: TIPLER.map(([k,a])=>`<button type="button" data-ktip="${k}" aria-pressed="${f.tip===k}">${a}</button>`).join("")
   }; }
+/* Kargo / yemek firmaları: tek tuşla seçim (Alt+1…9). Liste Ayarlar'dan değiştirilir (girisAyar/genel.firmalar) */
+const FIRMA_VARS = {kargo:["Yurtiçi","Aras","DHL eCommerce (MNG)","PTT","Sürat","Trendyol Express","Hepsijet","Kolay Gelsin","UPS"], teslimat:["Yemeksepeti","Trendyol Go","Getir","Migros","Market","Restoran"]};
+function firmaListe(t){ const a = (typeof CANLI !== "undefined" && V.canli && CANLI.ayar && CANLI.ayar.firmalar) || {}; const L = Array.isArray(a[t]) && a[t].length ? a[t] : FIRMA_VARS[t]; return (L || []).slice(0, 9); }
+function firmaCipleri(){
+  const t = V.f.tip; if (!["kargo","teslimat"].includes(t)) return "";
+  return `<div class="firmalar">${firmaListe(t).map((n,i) => `<button type="button" tabindex="-1" data-firma="${esc(n)}" aria-pressed="${V.f.ad === n}"><kbd>Alt ${i+1}</kbd>${esc(n)}</button>`).join("")}</div>`;
+}
 function kayitYenile(){ const p = kayitParca(); const q = (id,h) => { const e = document.getElementById(id); if (e) e.innerHTML = h; };
+  q("firmaKap", firmaCipleri()); const _et = document.getElementById("fAdEt"); if (_et) _et.textContent = ["kargo","teslimat"].includes(V.f.tip) ? "Firma" : "Ad soyad";
+  const _fa = document.getElementById("fAd"); if (_fa) _fa.placeholder = V.f.tip === "kargo" ? "Kargo firması · Alt+1…9 ile seçin" : V.f.tip === "teslimat" ? "Yemek / market firması · Alt+1…9" : (V.canli ? "Ad Soyad (ör. Ahmet Yılmaz)" : "Ziyaretçinin adı");
   q("haneKap", p.hane); q("segKap", p.seg); q("tipKap", p.tip); q("goru", goruler());
   const pk = document.getElementById("plakaSatir"); if (pk) pk.style.display = V.f.mod==="yaya" ? "none" : "";
   q("sonKayit", sonKayitlar()); }
@@ -563,12 +577,13 @@ S.kayit = () => { const p = kayitParca(), f = V.f;
     <div class="adim" style="margin-top:16px"><i>2</i>Ziyaretçi <span class="seg" id="segKap">${p.seg}</span></div>
     <div class="form">
       <label id="plakaSatir" class="tam" style="${f.mod==="yaya"?"display:none":""}">Plaka<div class="plakagir"><i>★<br>TR</i><input id="fPlaka" value="${esc(f.plaka)}" placeholder="34 ABC 123" autocomplete="off"><button type="button" data-act="plakaCek" title="F9">📷 Plaka çek</button></div></label>
-      <label class="tam">Ad soyad<input id="fAd" value="${esc(f.ad)}" placeholder="${f.tip==="kargo"?"Kargo firması":"Ziyaretçinin adı"}" autocomplete="off"></label></div>
+      <label class="tam"><span id="fAdEt">${["kargo","teslimat"].includes(f.tip) ? "Firma" : "Ad soyad"}</span><input id="fAd" value="${esc(f.ad)}" placeholder="${f.tip==="kargo"?"Kargo firması":"Ziyaretçinin adı"}" autocomplete="off"></label>
+      <div class="tam" id="firmaKap">${firmaCipleri()}</div></div>
     <div class="tipler" id="tipKap" style="margin-top:12px">${p.tip}</div>
     <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="fBildir" ${f.bildir?"checked":""} style="width:20px;height:20px"> Sakine bildir (“${f.tip==="kargo"?"Kargonuz kulübede":"Misafiriniz geldi"}”)</label>
     <div style="display:flex;gap:10px;margin-top:14px"><button type="button" class="btn" data-act="temizle">Temizle<kbd>Esc</kbd></button><button type="button" class="btn ana" data-act="kaydet" style="flex:1;padding:15px;font-size:16px">Kaydet<kbd>Enter</kbd></button></div>
     <p class="not" id="fHata" style="color:#fbbf24;min-height:18px;margin:8px 0 0"></p>
-    <div class="kisayol"><span><kbd>Enter</kbd> kaydet</span><span><kbd>Esc</kbd> temizle</span><span><kbd>F2</kbd> kargo</span><span><kbd>F4</kbd> yaya</span><span><kbd>F8</kbd> motor</span><span><kbd>F9</kbd> plaka çek</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> ara</span><span><kbd>Alt</kbd>+<kbd>1–9</kbd> sekmeler</span></div>
+    <div class="kisayol"><span><kbd>Enter</kbd> kaydet</span><span><kbd>Esc</kbd> temizle</span><span><kbd>F2</kbd> kargo</span><span><kbd>F3</kbd> yemek/market</span><span><kbd>F4</kbd> yaya</span><span><kbd>F8</kbd> motor</span><span><kbd>F9</kbd> plaka çek</span><span><kbd>Ctrl</kbd>+<kbd>K</kbd> ara</span><span><kbd>Alt</kbd>+<kbd>1–9</kbd> ${["kargo","teslimat"].includes(f.tip) ? "firma seç" : "sekmeler"}</span></div>
   </section>
   <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
     <section class="kart"><h3>🧠 Akıllı kontrol <small>yazdıkça güncellenir</small></h3><div id="goru" style="display:flex;flex-direction:column;gap:8px">${goruler()}</div></section>
@@ -737,8 +752,9 @@ document.addEventListener("keydown", e => {
   if (e.key === "Escape"){ if (palet){ $("#palet").classList.remove("g"); return; } if (modal){ $("#modal").classList.remove("g"); return; } if ($("#alarm").classList.contains("g")){ $("#alarm").classList.remove("g"); return; } if (V.sekme === "kayit"){ e.preventDefault(); temizle(); $("#fHane")?.focus(); } return; }
   if (palet || modal) return;
   if (e.altKey && /^[1-9]$/.test(e.key)){ const s = SEK[+e.key-1]; if (s){ e.preventDefault(); V.sekme = s[0]; ciz(true); } return; }
-  if (["F2","F4","F8","F9"].includes(e.key)){ e.preventDefault(); if (V.sekme !== "kayit"){ V.sekme = "kayit"; ciz(true); }
+  if (["F2","F3","F4","F8","F9"].includes(e.key)){ e.preventDefault(); if (V.sekme !== "kayit"){ V.sekme = "kayit"; ciz(true); }
     if (e.key === "F2"){ V.f.tip = "kargo"; kayitYenile(); $("#fAd")?.focus(); }
+    if (e.key === "F3"){ V.f.tip = "teslimat"; kayitYenile(); }
     if (e.key === "F4"){ V.f.mod = "yaya"; kayitYenile(); }
     if (e.key === "F8"){ V.f.mod = "motor"; kayitYenile(); }
     if (e.key === "F9") plakaCek();
@@ -865,7 +881,7 @@ goruler = function(){
     if (oz || !f.daire) out.push(`<div class="goru"><b>🏠 ${esc(f.hane)}${oz ? " · " + esc((_haneSahibi(f.hane)||{}).ad || "") : f.daire ? " / " + esc(f.daire) : " Blok"}</b><small>${!oz && !f.daire ? "Daire numarasını yazın (ör. 12)" : bug ? `Bugün bu ${oz?"yere":"daireye"} ${bug} kayıt` : "Bugün ilk kayıt"}</small></div>`);
     V.duyuru.filter(d => d.hane === f.hane && (!d.daire || String(d.daire) === String(f.daire))).forEach(d => out.push(`<div class="goru dikkat"><b>📣 Yönetim notu</b><small>${esc(d.metin)} — ${esc(d.kim||"")}</small></div>`));
   }
-  if (!out.length) out.push(`<div class="goru"><b>Hazır</b><small>Blok (ör. B4) → daire → plaka → ad soyad → <kbd>Enter</kbd>. Yaya için <kbd>F4</kbd>, kargo için <kbd>F2</kbd>.</small></div>`);
+  if (!out.length) out.push(`<div class="goru"><b>Hazır</b><small>Blok (ör. B4) → daire → plaka → ad soyad → <kbd>Enter</kbd>. Yaya <kbd>F4</kbd> · Kargo <kbd>F2</kbd> · Yemek/market <kbd>F3</kbd> · firma <kbd>Alt</kbd>+<kbd>1…9</kbd></small></div>`);
   return out.join("");
 };
 plakaCek = function(){ if (!V.canli) return _plakaCek(); bildir("📷 Plaka kamerası henüz bağlı değil · plakayı elle yazın"); $("#fPlaka")?.focus(); };
@@ -981,6 +997,10 @@ function canliSekmeler(){
     <h3 style="margin-top:18px">📣 Kulübe duyuruları <small>üst bantta kayar · daireye özel olanlar kayıtta uyarı olarak çıkar</small></h3>
     <div class="liste">${V.duyuru.map((d,i) => `<div class="satir"><div class="bil"><b>${esc(d.metin)}</b><small>${esc(d.kim||"")}${d.hane ? ` · ${esc(d.hane)}${d.daire ? "/" + esc(d.daire) : ""}` : ""}</small></div><button class="btn" data-duyurusil="${i}">Sil</button></div>`).join("") || `<div class="bos">Duyuru yok</div>`}</div>
     <form id="duyuruForm" class="form" style="margin-top:10px;grid-template-columns:1fr 90px 90px"><label>Duyuru<input id="dMetin" placeholder="Örn. A5/14 taşınma bugün 14:00" autocomplete="off"></label><label>Blok<input id="dHane" placeholder="A5" autocomplete="off"></label><label>Daire<input id="dDaire" placeholder="14" inputmode="numeric" autocomplete="off"></label><button class="btn ana tam" style="padding:12px">Ekle</button></form></section>
+    <section class="kart"><h3>📦 Kargo ve yemek firmaları <small>kayıtta Alt+1…9 ile tek tuşla seçilir · en fazla 9'ar</small></h3>
+    <form id="firmaForm" class="form"><label class="tam">Kargo (F2)<input id="frmKargo" value="${esc(firmaListe("kargo").join(", "))}" autocomplete="off"></label>
+    <label class="tam">Yemek / market (F3)<input id="frmTes" value="${esc(firmaListe("teslimat").join(", "))}" autocomplete="off"></label>
+    <button class="btn ana tam" style="padding:12px">Kaydet</button><p class="not tam" style="margin:0">Virgülle ayırın. Sıra, kısayol sırasıdır (ilk yazılan Alt+1).</p></form></section>
     <section class="kart"><h3>🔐 Bu bilgisayar</h3><p class="not">Giriş yapan hesap: <b>${esc(CANLI.email)}</b><br>Nöbetçi: <b>${esc(V.nobet ? V.nobet.ad : "—")}</b> · ${kapiAd(V.kapi)}</p>
     <button class="btn" data-act="hesapCikis">Bu bilgisayardan hesabı kapat</button></section></div>`;
 }
@@ -1053,13 +1073,22 @@ document.addEventListener("click", async e => {
   if (b.dataset.sim || b.dataset.coz || b.dataset.gelen || b.dataset.onay || b.dataset.eslestir){ dur(); return; }
 }, true);
 document.addEventListener("submit", async e => {
-  if (!V.canli) return; const f = e.target; if (!["yasakForm","duyuruForm"].includes(f.id)) return;
+  if (!V.canli) return; const f = e.target; if (!["yasakForm","duyuruForm","firmaForm"].includes(f.id)) return;
   e.preventDefault(); e.stopImmediatePropagation(); const kim = V.nobet ? V.nobet.ad : "Kulübe";
   if (f.id === "yasakForm"){ const p = plakaDuzelt($("#yPlaka").value); if (!plakaTamam(p)){ bildir("Plaka biçimi hatalı (34 ABC 123)"); return; }
     if (V.yasak.some(y => y.plaka === p)){ bildir("Bu plaka zaten listede"); return; }
     try { await canliAyarYaz({yasak:[{plaka:p, neden:($("#yNeden").value.trim() || "Yönetim kararı").slice(0,120), tarih:new Date().toLocaleDateString("tr-TR"), kim}, ...V.yasak].slice(0,300)}); bildir("⛔ Yasaklı listeye eklendi"); f.reset(); } catch(_){ bildir("❌ Kaydedilemedi"); } }
+  if (f.id === "firmaForm"){ const ay = v => [...new Set(v.split(",").map(x => x.trim()).filter(Boolean))].slice(0, 9).map(x => x.slice(0, 30));
+    try { await canliAyarYaz({firmalar:{kargo:ay($("#frmKargo").value), teslimat:ay($("#frmTes").value)}}); bildir("Firma listesi kaydedildi"); } catch(_){ bildir("❌ Kaydedilemedi"); } return; }
   if (f.id === "duyuruForm"){ const m = $("#dMetin").value.trim(); if (!m) return; const h = $("#dHane").value.trim().toUpperCase(), d = $("#dDaire").value.replace(/\D/g,"");
     try { await canliAyarYaz({duyuru:[{metin:m.slice(0,200), ...(h ? {hane:h} : {}), ...(d ? {daire:d} : {}), kim, ts:Date.now()}, ...V.duyuru].slice(0,15)}); f.reset(); } catch(_){ bildir("❌ Kaydedilemedi"); } }
+}, true);
+function firmaSec(n){ V.f.ad = n; const a = $("#fAd"); if (a) a.value = n; V.hataSon = ""; kayitYenile();
+  const f = V.f, oz = OZEL.includes(f.hane); const t = !f.hane ? "fHane" : (!oz && !f.daire) ? "fDaire" : (f.mod !== "yaya" && !f.plaka) ? "fPlaka" : "fAd"; $("#" + t)?.focus(); }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-firma]"); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); firmaSec(b.dataset.firma); }, true);
+document.addEventListener("keydown", e => {
+  if (!e.altKey || e.ctrlKey || !/^Digit[1-9]$/.test(e.code) || $("#uyg").hidden || !["kargo","teslimat"].includes(V.f.tip)) return;
+  const n = firmaListe(V.f.tip)[+e.code.slice(5) - 1]; if (!n) return; e.preventDefault(); e.stopImmediatePropagation(); firmaSec(n);
 }, true);
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter" || e.ctrlKey || e.altKey || e.shiftKey) return;
@@ -1078,9 +1107,9 @@ document.addEventListener("keydown", e => {
   const t = $("#" + sonraki); if (t){ t.focus(); if (t.select) t.select(); }
 }, true);
 document.addEventListener("keydown", e => {
-  if (!["F2","F4","F8"].includes(e.key) || $("#uyg").hidden) return;
+  if (!["F2","F3","F4","F8"].includes(e.key) || $("#uyg").hidden) return;
   setTimeout(() => { const f = V.f, oz = OZEL.includes(f.hane);
-    const t = e.key === "F2" ? (f.hane ? "fAd" : "fHane") : !f.hane ? "fHane" : (!oz && !f.daire) ? "fDaire" : f.mod === "yaya" ? "fAd" : "fPlaka";
+    const t = (e.key === "F2" || e.key === "F3") ? (f.hane ? "fAd" : "fHane") : !f.hane ? "fHane" : (!oz && !f.daire) ? "fDaire" : f.mod === "yaya" ? "fAd" : "fPlaka";
     $("#" + t)?.focus(); }, 30);
 });
 document.addEventListener("input", e => { if (!V.canli) return;
