@@ -9228,7 +9228,7 @@ function syncForm(){
   [["kodAd","ad"],["kodRol","rol"],["kodVardiya","vardiya"],["kodYRol","yRol"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) KOD.form[k] = el.value; });
   const rl = document.getElementById("rolListe"); if (rl) S.rolTaslak = rl.value;
   const rt = document.getElementById("rolTesis"); if (rt) S.rolTesisTaslak = rt.value;
-  const rk = document.getElementById("rolKulube"); if (rk) S.rolKulubeTaslak = rk.value;
+  const rkb = document.getElementById("rolKulube"); if (rkb) S.rolKulubeTaslak = rkb.value;
   const f = S.form;
   [["desc","desc"],["name","name"],["block","block"],["flat","flat"],["phone","phone"]].forEach(([id,k]) => { const el = document.getElementById(id); if (el) f[k] = el.value; });
   document.querySelectorAll("[data-note]").forEach(el => S.notes[el.dataset.note] = el.value);
