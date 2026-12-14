@@ -1329,7 +1329,7 @@ function daireDuzenle(id){
 const daireId = (blok, no) => `${blok}-${no}`.replace(/[\/\s#?.]+/g,"").toLocaleUpperCase("tr");
 
 /* İçe aktarma: Excel'den yapıştır ya da CSV */
-const BASLIK = { blok:/^blok|^bina/i, no:/daire|^no$|kap[ıi] ?no|^d\.? ?no/i, ad:/ad|isim|malik|sakin|unvan/i, tel:/tel|gsm|cep/i, m2:/m2|m²|metrekare|brüt|net/i, aidat:/aidat|tutar/i, devir:/devir|bakiye|borç|borc/i, arsa:/arsa/i };
+const BASLIK = { kiraciTel:/kirac[ıi].*(tel|gsm|cep)|(tel|gsm|cep).*kirac[ıi]/i, kiraciAd:/kirac[ıi]/i, blok:/^blok|^bina/i, no:/daire|^no$|kap[ıi] ?no|^d\.? ?no/i, ad:/ad|isim|malik|sakin|unvan/i, tel:/tel|gsm|cep/i, m2:/m2|m²|metrekare|brüt|net/i, aidat:/aidat|tutar/i, devir:/devir|bakiye|borç|borc/i, arsa:/arsa/i };
 const arsaCoz = v => { const t = String(v ?? "").trim(); if (!t) return 0; const m = t.match(/^(\d+(?:[.,]\d+)?)\s*\/\s*\d+/); return m ? sayi(m[1]) || 0 : sayi(t) || 0; };
 function tabloOku(metin){
   const satirlar = metin.replace(/\r/g,"").split("\n").filter(s=>s.trim());
@@ -1351,7 +1351,7 @@ function daireCoz(metin){
     if (kolon.blok===undefined || (!no && blok)){ const m = String(blok||no).match(/^([A-ZÇĞİÖŞÜa-zçğıöşü]+\s*\d*)\s*[-\/ ]\s*(\w+)$/); if (m){ blok = m[1]; no = m[2]; } }
     blok = String(blok).trim().toLocaleUpperCase("tr").replace(/\s*BLOK$/,""); no = String(no).trim().toLocaleUpperCase("tr");
     if (!blok || !no){ hatali.push(i+1); return; }
-    L.push({id:daireId(blok,no), blok, no, ad:(r[kolon.ad]||"").trim(), tel:(r[kolon.tel]||"").trim(), m2:sayi(r[kolon.m2])||0, aidat:sayi(r[kolon.aidat])||0, arsa: kolon.arsa!==undefined ? arsaCoz(r[kolon.arsa]) : 0, devir: kolon.devir!==undefined ? sayi(r[kolon.devir]) : NaN});
+    L.push({id:daireId(blok,no), blok, no, ad:(r[kolon.ad]||"").trim(), tel:(r[kolon.tel]||"").trim(), kiraciAd: kolon.kiraciAd!==undefined ? String(r[kolon.kiraciAd]||"").trim() : "", kiraciTel: kolon.kiraciTel!==undefined ? String(r[kolon.kiraciTel]||"").trim() : "", m2:sayi(r[kolon.m2])||0, aidat:sayi(r[kolon.aidat])||0, arsa: kolon.arsa!==undefined ? arsaCoz(r[kolon.arsa]) : 0, devir: kolon.devir!==undefined ? sayi(r[kolon.devir]) : NaN});
   });
   return {L, kolon, hatali};
 }
@@ -1360,11 +1360,11 @@ function iceAktarModal(sekme = "yapistir"){
     <div class="seg" style="margin-bottom:12px">${[["yapistir","Excel'den yapıştır"],["hizli","Blok için hızlı oluştur"],["tek","Tek daire"]].map(([k,a])=>`<button aria-pressed="${sekme===k}" data-ice="${k}">${a}</button>`).join("")}</div>
     ${sekme==="yapistir" ? `
       <p style="margin:0 0 8px">Excel'de (ya da Bulut Pro'dan aldığınız listede) satırları seçip kopyalayın, buraya yapıştırın. İlk satır başlıksa sütunları kendisi tanır:</p>
-      <p class="note" style="margin:0 0 8px"><b>Blok · Daire · Ad Soyad · Telefon · m² · Aylık aidat · Devir bakiye</b> (devir: bugünkü borç, alacaklıysa eksi). Sadece Blok ve Daire zorunlu.</p>
+      <p class="note" style="margin:0 0 8px"><b>Blok · Daire · Ad Soyad · Telefon · m² · Aylık aidat · Devir bakiye</b> (devir: bugünkü borç, alacaklıysa eksi). Sadece Blok ve Daire zorunlu. Kiracı varsa <b>Kiracı Adı</b> ve <b>Kiracı Tel</b> sütunları da okunur. Excel dosyasını (.xlsx) doğrudan da seçebilirsiniz. Ad ve telefonlar Giriş Kontrol'deki güvenlik rehberine de geçer (aidat ve borç geçmez).</p>
       <textarea class="inp" id="iceMetin" placeholder="Blok	Daire	Ad Soyad	Telefon	m2	Aidat	Devir
 A1	1	Ayşe Yılmaz	05321234567	125	2750	0
 A1	2	Mehmet Kaya		110	2420	5420"></textarea>
-      <div class="arac" style="margin-top:8px"><label class="ibtn" style="cursor:pointer">📄 CSV dosyası seç<input type="file" id="iceDosya" accept=".csv,.txt,text/csv" hidden></label>
+      <div class="arac" style="margin-top:8px"><label class="ibtn" style="cursor:pointer">📄 Excel ya da CSV dosyası seç<input type="file" id="iceDosya" accept=".xlsx,.xls,.csv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" hidden></label>
         <label class="form" style="display:flex;flex-direction:row;gap:6px;align-items:center;font-size:13px;font-weight:600">Devir tarihi <input class="inp" type="date" id="iceDevirT" value="${isoGun(ST.ayar.devirT||NOW())}"></label></div>
       <div id="iceOn"></div>` :
     sekme==="hizli" ? `
@@ -1375,7 +1375,14 @@ A1	2	Mehmet Kaya		110	2420	5420"></textarea>
   if (sekme==="yapistir"){
     const on = () => iceOnizle();
     $("#iceMetin").addEventListener("input", on);
-    $("#iceDosya").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return; let m = await f.text(); if (m.includes("\uFFFD")){ const b = await f.arrayBuffer(); m = new TextDecoder("windows-1254").decode(b); } $("#iceMetin").value = m; on(); });
+    $("#iceDosya").addEventListener("change", async e => { const f = e.target.files[0]; if (!f) return;
+      if (/\.xlsx?$/i.test(f.name)){
+        try { if (!window.XLSX) await new Promise((ok, no) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc); });
+          const wb = XLSX.read(await f.arrayBuffer(), {type:"array"}), sh = wb.Sheets[wb.SheetNames[0]];
+          $("#iceMetin").value = XLSX.utils.sheet_to_csv(sh, {FS:"\t", blankrows:false}); on(); toast(`📄 ${f.name} · ilk sayfa okundu`); }
+        catch(err){ console.error(err); toast("Excel dosyası okunamadı; Excel'de satırları seçip kopyalayıp buraya yapıştırın"); }
+        return; }
+      let m = await f.text(); if (m.includes("\uFFFD")){ const b = await f.arrayBuffer(); m = new TextDecoder("windows-1254").decode(b); } $("#iceMetin").value = m; on(); });
   }
   if (sekme==="hizli") $("#hzForm").onsubmit = async e => { e.preventDefault();
     const blok = $("#hzBlok").value.trim().toLocaleUpperCase("tr").replace(/\s*BLOK$/,""), n = +$("#hzSayi").value, ilk = +$("#hzIlk").value || 1, aidat = sayi($("#hzAidat").value)||0;
@@ -1403,6 +1410,9 @@ async function iceKaydet(){
     const o = {id:x.id, blok:x.blok, no:x.no};
     if (x.ad || !var_) o.ad = x.ad; if (x.tel || !var_) o.tel = x.tel; if (x.m2 || !var_) o.m2 = x.m2; if (x.aidat || !var_) o.aidat = x.aidat; if (x.arsa) o.arsa = x.arsa;
     if (!var_){ o.kiraci = false; o.not = ""; }
+    if (x.kiraciAd || x.kiraciTel){   // kiracı sütunu doluysa: daire "kiracı oturuyor", kiracı kişiler listesine eklenir/güncellenir
+      const K = (var_ && Array.isArray(var_.kisiler) ? var_.kisiler : []).filter(k => !(k.rol === "Kiracı" && k.kaynak === "ice"));
+      K.push({ad:x.kiraciAd || "Kiracı", tel:x.kiraciTel, rol:"Kiracı", ts:NOW(), kaynak:"ice"}); o.kisiler = K; o.kiraci = true; }
     yaz.push(o);
     if (!isNaN(x.devir) && x.devir !== 0 && !(var_ && (var_.har||[]).some(h=>!h.iptal && h.tip==="devir")))
       har.push([x.id, {id:yeniId(), tip:"devir", tutar:x.devir, t:devT, vade:devT, acik:"Açılış bakiyesi (devir)", ts:NOW(), by:ST.kim}]);
