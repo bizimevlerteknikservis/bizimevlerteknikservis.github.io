@@ -1390,6 +1390,7 @@ body:has(.am-sheet) .d-alt,body:has(.am-sheet) #masaSerit{display:none}
 .dk-tamam .dk-ok{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:#e6f6ed}
 .dk-tamam .dk-ok svg{width:22px;height:22px;stroke:#17a46a;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .dk-tamam b{display:block;font:800 17px var(--display);color:#10233f}.dk-tamam small{color:#5b6b82;font-size:13px}
+.kod-yeni{width:120px;font:700 16px/1 ui-monospace,monospace;letter-spacing:2px;padding:8px 10px;border-radius:10px;border:1.5px solid #9db4cc;text-align:center}
 </style>
 <style id="masaStil">
 /* ===== Masaüstü yönetim ve operasyon merkezi (sadece ≥1100 px, yönetim/teknisyen hesapları). Telefon görünümü bu bloktan etkilenmez. ===== */
@@ -8787,6 +8788,7 @@ async function kodYokla(){
   }
 }
 /* ---------- Teknisyen paneli: kod yönetimi ---------- */
+document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target && e.target.id === "kodYeni"){ e.preventDefault(); const b = document.querySelector('[data-act="kodDegisKaydet"]'); if (b) b.click(); } });
 function kodPanel(){
   const L = KOD.liste.slice().sort((a,b)=>(a.tip+a.ad).localeCompare(b.tip+b.ad,"tr"));
   const f = KOD.form, link = location.origin + location.pathname.replace(/[^/]*$/, "");
@@ -8796,7 +8798,10 @@ function kodPanel(){
       <code>${esc(k.id)}</code>
       <div class="kod-btn">
         ${k.aktif===false ? `<button class="pill-btn" data-act="kodAktif" data-id="${k.id}" data-v="1">Aktif yap</button>`
+          : KOD.degis === k.id ? `<input id="kodYeni" class="kod-yeni" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="Yeni 6 hane" aria-label="Yeni kod (6 rakam)">
+             <button class="pill-btn ki-onay" data-act="kodDegisKaydet" data-id="${k.id}">Kaydet</button><button class="pill-btn" data-act="kodDegis" data-id="">Vazgeç</button>`
           : `<button class="pill-btn" data-act="kodPaylas" data-id="${k.id}">📤 Gönder</button>
+             <button class="pill-btn" data-act="kodDegis" data-id="${k.id}">Kodu değiştir</button>
              <button class="pill-btn cikis-btn" data-act="kodAktif" data-id="${k.id}" data-v="0">İşten ayrıldı · kapat</button>`}
       </div></div>`;
   const ist = KI.liste.filter(x => x.durum === "bekliyor").sort((a,b) => a.ts - b.ts);
@@ -9553,6 +9558,25 @@ document.addEventListener("click", async e => {
       if (!v.cmt.length && !v.paz.length){ toast("Listede kimse yok"); return; }
       try { await store.setIzin(v); IZN.v = v; toast("Liste yayınlandı"); } catch(e){ console.error(e); toast("Yayınlanamadı: " + (e.code||"")); }
       render(); return; }
+    else if (act==="kodDegis"){ KOD.degis = id || null; S.kodAcik = true; render(); if (id) setTimeout(() => { const i = $("#kodYeni"); if (i) i.focus(); }, 30); return; }
+    else if (act==="kodDegisKaydet"){
+      // Kişinin istediği kodu elle ver: eski kod silinir, yenisi aynı bilgilerle açılır
+      const k = KOD.liste.find(x=>x.id===id); if (!k) return;
+      const yeni = (($("#kodYeni")||{}).value || "").replace(/\D/g, "");
+      if (!/^\d{6}$/.test(yeni)){ toast("Kod 6 rakam olmalı"); return; }
+      if (yeni === id){ KOD.degis = null; render(); return; }
+      const ayni = /^(\d)\1{5}$/.test(yeni), sira = "0123456789012345".includes(yeni) || "9876543210987654".includes(yeni), tekrar = /^(\d\d)\1\1$/.test(yeni) || /^(\d{3})\1$/.test(yeni);
+      if (ayni || sira || tekrar){ toast("Bu kod çok kolay tahmin edilir (111111, 123456, 121212 gibi). Başka bir kod seçin."); return; }
+      if (KOD.liste.some(x=>x.id===yeni)){ toast("Bu kod başka birinde kullanılıyor"); return; }
+      try {
+        if (await store.kodOku(yeni)){ toast("Bu kod başka birinde kullanılıyor"); return; }
+        const { id: _i, ...veri } = k;
+        await store.setKod(yeni, {...veri, ts: Date.now(), elle: true});
+        await store.deleteKod(id);
+        KOD.degis = null; KOD.yeni = {id: yeni, ad: k.ad}; toast(`✓ ${String(k.ad).split(" ")[0]} için yeni kod: ${yeni}`); render();
+      } catch(err){ console.error(err); toast("Değiştirilemedi: " + (err.code || "")); }
+      return;
+    }
     else if (act==="kodPaylas"){
       const k = KOD.liste.find(x=>x.id===id); if (!k) return;
       const metin = kodMesaj(k);
