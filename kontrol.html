@@ -86,6 +86,9 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .tools{display:flex;gap:8px;align-items:center}
 .demo{font:600 11px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);border:1px dashed var(--muted);border-radius:999px;padding:7px 10px;white-space:nowrap}
 .iconbtn{border:1px solid var(--line);background:var(--panel-2);border-radius:12px;width:40px;height:40px;display:grid;place-items:center}
+html.gomulu #otoBtn{display:none}
+@media(max-width:700px){#otoBtn{display:none}}
+.otobtn{width:auto;display:flex;gap:6px;padding:0 11px;font-weight:700;font-size:13px;color:var(--muted)}.otobtn.on{background:#1f9d55;border-color:#1f9d55;color:#fff}.otobtn.on svg{stroke:#fff}
 .iconbtn svg{width:20px;height:20px;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* Gövde */
@@ -510,6 +513,7 @@ window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
       <button class="iconbtn" id="yaziBtn" aria-label="Yazı boyutu" title="Sağ paneldeki yazı boyutu (normal · büyük · çok büyük)">Aa</button>
       <button class="iconbtn" id="temaBtn" aria-label="Açık / koyu tema" title="Açık / koyu tema"></button>
       <button class="iconbtn" id="cikisBtn" aria-label="Çıkış yap" title="Çıkış yap" hidden><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+      <button class="iconbtn otobtn" id="otoBtn" aria-pressed="false" title="Otomatik ekran geçişi: Arıza → Tesis → Devriye kendiliğinden değişir"><svg viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg><span>Otomatik</span></button>
       <button class="iconbtn" id="tvBtn" aria-label="TV ekranı" title="TV ekranı (sesli uyarı + otomatik geçiş)"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="2"/><path d="M8 2l4 4 4-4"/></svg></button>
       <button class="iconbtn" id="fs" aria-label="Tam ekran"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
     </div>
@@ -2602,7 +2606,7 @@ $("#fs").onclick = async () => {
 
 
 /* ============ TV ekranı: otomatik geçiş + sesli uyarı ============ */
-const TV = {on:false, durak:0, sira:0, t:null, bas:0, sure:0, ses:null, kilit:null, uyT:null, kuyruk:[], konusuyor:false};
+const TV = {gecis:(()=>{ try { return localStorage.getItem("bz1-otogecis") === "1"; } catch(e){ return false; } })(), on:false, durak:0, sira:0, t:null, bas:0, sure:0, ses:null, kilit:null, uyT:null, kuyruk:[], konusuyor:false};
 const TV_AD = {gunduz:"Arıza", gece:"Devriye", tesis:"Tesis"};
 function tvSonYaz(t){ const e = $("#tvSon"); if (e) e.textContent = t; }
 function tvGeceMi(){ const h = new Date().getHours(); return h>=21 || h<7; }
@@ -2614,7 +2618,7 @@ function tvBar(){
   return b;
 }
 function tvAdim(){
-  clearTimeout(TV.t); if (!TV.on) return;
+  clearTimeout(TV.t); if (!TV.on || !TV.gecis){ const b = $("#tvbar"); if (b) b.remove(); return; }
   if (DUZENLE){ TV.t = setTimeout(tvAdim, 10000); return; }
   const kalan = TV.durak - Date.now();
   if (kalan > 0){ TV.t = setTimeout(tvAdim, kalan); const b = tvBar(); b.querySelector("span").textContent = TV.durakYazi; tvSonYaz(TV.durakYazi); return; }
@@ -2659,12 +2663,12 @@ function tvBaslat(){
   try { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); } catch(e){}
   tvKilit(); tvSesAc();
   if (DUZENLE) duzenleAc(false);
-  tvAkisCiz(); TV.sira = 0; TV.durak = 0; tvAdim();
+  tvAkisCiz(); TV.sira = 0; TV.durak = 0; otoGecisAyarla(true);
   ticker("📺 TV ekranı açık · yeni arızada sesli uyarı verilecek");
 }
 /* Ekranı kullanan (kaydıran, dokunan) olursa otomatik geçiş 2 dk bekler */
 function tvMesgul(e){
-  if (!TV.on || (e && e.target && e.target.closest && e.target.closest("#tvBasla,#tvSesAc,.modes"))) return;
+  if (!TV.on || !TV.gecis || (e && e.target && e.target.closest && e.target.closest("#tvBasla,#tvSesAc,.modes,#otoBtn"))) return;
   const once = TV.durak > Date.now();
   if (TV.durak < Date.now() + 120000){ TV.durak = Date.now() + 120000; if (TV.durakYazi !== "🔔 Uyarı gösteriliyor" || !once) TV.durakYazi = "✋ Ekran kullanılıyor · 2 dk sonra otomatik devam"; }
   if (!once) tvAdim();
@@ -2781,8 +2785,14 @@ function tvAkisCiz(){
 }
 setInterval(tvAkisCiz, 30000); setTimeout(tvAkisCiz, 1500);
 /* TV modunda ekran düğmesine elle basılırsa otomatik geçiş 2 dk bekler */
-document.querySelectorAll(".modes button").forEach(b=>b.addEventListener("click", ()=>{ if (!TV.on) return; TV.durak = Date.now() + 120000; TV.durakYazi = "✋ Elle seçildi · 2 dk sonra otomatik devam"; TV.sira = (tvPlan().findIndex(x=>x[0]===b.dataset.mode)+1) || 0; tvAdim(); }));
+document.querySelectorAll(".modes button").forEach(b=>b.addEventListener("click", ()=>{ if (!TV.on || !TV.gecis) return; TV.durak = Date.now() + 120000; TV.durakYazi = "✋ Elle seçildi · 2 dk sonra otomatik devam"; TV.sira = (tvPlan().findIndex(x=>x[0]===b.dataset.mode)+1) || 0; tvAdim(); }));
 $("#tvBtn").onclick = tvBaslat;
+/* Otomatik ekran geçişi: varsayılan KAPALI; kullanıcı açarsa hatırlanır. Sesli uyarılar bundan bağımsız hep açık. */
+function otoGecisAyarla(v, sessiz){ TV.gecis = !!v; try { localStorage.setItem("bz1-otogecis", v ? "1" : "0"); } catch(e){}
+  const b = $("#otoBtn"); if (b){ b.classList.toggle("on", TV.gecis); b.setAttribute("aria-pressed", TV.gecis ? "true" : "false"); b.querySelector("span").textContent = TV.gecis ? "Otomatik açık" : "Otomatik"; }
+  TV.durak = 0; if (TV.gecis){ TV.sira = 0; const p = tvPlan(); const i = p.findIndex(x => x[0] === MODE); TV.sira = i < 0 ? 0 : i; tvAdim(); if (!sessiz) ticker("🔁 Otomatik ekran geçişi açıldı"); } else { tvAdim(); tvSonYaz(""); if (!sessiz) ticker("⏸ Otomatik ekran geçişi kapalı · ekran siz değiştirene kadar sabit"); } }
+$("#otoBtn").onclick = () => otoGecisAyarla(!TV.gecis);
+otoGecisAyarla(TV.gecis, true);
 /* Yazı boyutu: kayıtlı tercih; yoksa geniş ekranda (TV) büyük başlar */
 (() => { const AD = {1:"Normal", 2:"Büyük", 3:"Çok büyük"};
   let y = 0; try { y = +localStorage.getItem("bz1-kmyazi") || 0; } catch(e){}

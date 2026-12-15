@@ -521,6 +521,11 @@ saat.addEventListener('input',()=>{HV.hemiBaz=hemi.intensity});
    Kontrol Merkezi M3h.olay / M3h.tasinma / M3h.devriye ile besler. Konumlar: blok adı, saha ya da 2D harita (x,y). */
 const DK=document.createElement('div');DK.id='detk';document.body.append(DK);
 const ETL=new Map();
+/* 3D: binaların arkasında kalan etiketleri gizle (0,25 sn'de bir; yalnız kule yüksekliğinin altındaki etiketler) */
+const ARKA={ray:new THREE.Raycaster(),son:0};
+function arkaKontrol(){const n=performance.now();if(n-ARKA.son<250)return;ARKA.son=n;const me=KULE.map(k=>k.me),c=camera.position;
+ const bak=e=>{if(!e.p||e.p.y>TH+2){e.arka=false;return}const d=e.p.clone().sub(c),L=d.length();ARKA.ray.set(c,d.normalize());ARKA.ray.far=L-3;e.arka=ARKA.ray.intersectObjects(me,false).length>0};
+ for(const[,e]of ETL)bak(e);for(const k in IS)bak(IS[k])}
 function etiket(k,html,p,cls){let e=ETL.get(k);if(!e){const d=document.createElement('div');d.className='et '+(cls||'');DK.append(d);e={d,html:''};ETL.set(k,e)}
  if(e.html!==html){e.d.innerHTML=html;e.html=html}e.p=p;e.canli=1;return e}
 const etBasla=on=>{for(const[k,e]of ETL)if(k.startsWith(on))e.canli=0};
@@ -545,12 +550,14 @@ let sonEl=Date.now(),sonUcus=0,OLAY_AKTIF=null;
 ['pointerdown','wheel','keydown'].forEach(ev=>addEventListener(ev,()=>{sonEl=Date.now();if(OLAY_AKTIF)OLAY_AKTIF.iptal=1},{capture:true,passive:true}));
 const yazi=(()=>{const d=document.createElement('div');d.id='olay';d.innerHTML='<i></i><div><b></b><small></small></div>';document.body.append(d);return d})();
 function olayYer(o){if(o.saha&&SAHA[o.saha])return[SAHA[o.saha].cx,SAHA[o.saha].cw];if(o.blok&&BLOK[o.blok]!=null){const a=ANK[BLOK[o.blok]];return[a.x,a.w]}if(o.x!=null)return harita2(o.x,o.y);return null}
+const OTO={on:(()=>{try{return localStorage.getItem('bz1-3doto')==='1'}catch(e){return false}})()};
+function otoAyarla(v){OTO.on=!!v;try{localStorage.setItem('bz1-3doto',v?'1':'0')}catch(e){}const b=$('oto');if(b){b.classList.toggle('on',OTO.on);b.setAttribute('aria-pressed',OTO.on?'true':'false');b.querySelector('span').textContent=OTO.on?'Otomatik takip: açık':'Otomatik takip: kapalı'}}
 function olay(o){
  const y=olayYer(o),r=OLAY_RENK[o.renk]||OLAY_RENK.info;if(y)isikSutunu(y[0],y[1],r);
  yazi.querySelector('i').style.background=r;yazi.querySelector('b').textContent=o.baslik||'';yazi.querySelector('small').textContent=o.alt||'';
  yazi.classList.add('ac');clearTimeout(yazi.zam);yazi.zam=setTimeout(()=>yazi.classList.remove('ac'),10000);
  const gizli=window.frameElement&&frameElement.offsetParent===null;
- if(!y||gizli||OLAY_AKTIF||RG.g||mode==='yuru'||fotoMode||Date.now()-sonEl<45000||Date.now()-sonUcus<60000)return;
+ if(!y||!OTO.on||gizli||OLAY_AKTIF||RG.g||mode==='yuru'||fotoMode||Date.now()-sonEl<45000||Date.now()-sonUcus<60000)return;
  sonUcus=Date.now();const kayit={mode,p:camera.position.clone(),t:controls.target.clone()};OLAY_AKTIF=kayit;
  if(mode==='tur')setMode('orbit');
  const T=V(y[0],14,y[1]),yon=new THREE.Vector3(camera.position.x-T.x,0,camera.position.z-T.z);if(yon.lengthSq()<1)yon.set(1,0,1);yon.normalize();
@@ -794,8 +801,8 @@ renderer.setAnimationLoop(()=>{
  for(const c of movers){c.t=(c.t+c.d*dt*.012+1)%1;route.getPointAt(c.t,tmp);const q=route.getTangentAt(c.t);c.g.rotation.y=Math.atan2(q.x,q.z);c.g.position.set(tmp.x+q.z*3*c.d,0,tmp.z-q.x*3*c.d)}
  sky.position.copy(camera.position);
  renderer.render(scene,camera);
- for(const k in IS){const o=IS[k];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,${o.k=='ust'?'-100%':o.k=='alt'?'3px':'-50%'})`}
- for(const[,e]of ETL){tmp.copy(e.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;e.d.style.visibility=g?'visible':'hidden';if(g)e.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
+ for(const k in IS){const o=IS[k];tmp.copy(o.p).project(camera);const g=!o.arka&&tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,${o.k=='ust'?'-100%':o.k=='alt'?'3px':'-50%'})`}
+ arkaKontrol();for(const[,e]of ETL){tmp.copy(e.p).project(camera);const g=!e.arka&&tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;e.d.style.visibility=g?'visible':'hidden';if(g)e.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
  for(const id in SAHA){const S=SAHA[id];if(!S.et||S.et.hidden)continue;tmp.copy(S.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;S.et.style.visibility=g?'visible':'hidden';if(g)S.et.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
  for(const o of KET){tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
  for(const id in ET){const o=ET[id];tmp.copy(o.p).project(camera);const g=tmp.z<1&&Math.abs(tmp.x)<1.15&&Math.abs(tmp.y)<1.25;o.d.style.visibility=g?'visible':'hidden';if(g)o.d.style.transform=`translate(${((tmp.x+1)/2*innerWidth).toFixed(1)}px,${((1-tmp.y)/2*innerHeight).toFixed(1)}px) translate(-50%,-100%)`}
@@ -804,4 +811,4 @@ renderer.setAnimationLoop(()=>{
 let saatElle=0;const gercekSaat=()=>{const d=new Date();return d.getHours()+d.getMinutes()/60+d.getSeconds()/3600};
 const saatCanli=(zorla)=>{if(!zorla&&Date.now()-saatElle<5*6e4)return;const t=gercekSaat();saat.value=t;setTime(t);HV.hemiBaz=hemi.intensity};
 saat.addEventListener('input',()=>{saatElle=Date.now()});saatCanli(true);setInterval(saatCanli,60000);try{const ph=parent.document.documentElement,tvK=()=>document.body.classList.toggle('tv',ph.classList.contains('tvb'));tvK();new MutationObserver(tvK).observe(ph,{attributes:true,attributeFilter:['class']})}catch(e){}
-go('foto');ust('g3ModelHazir');HV.hemiBaz=hemi.intensity;havaGetir();setInterval(havaGetir,15*6e4);
+go('foto');ust('g3ModelHazir');{const b=$('oto');if(b){b.onclick=e=>{e.stopPropagation();otoAyarla(!OTO.on)};otoAyarla(OTO.on)}}HV.hemiBaz=hemi.intensity;havaGetir();setInterval(havaGetir,15*6e4);
