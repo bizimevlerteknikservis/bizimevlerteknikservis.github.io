@@ -2847,7 +2847,8 @@ window.g3Mod = function(){
   const uygun = MODE!=="afet" && !DUZENLE;
   $("#g3Btn").hidden = !uygun;
   blokDetayKapat();
-  let tercih = true; try { if (localStorage.getItem("bz1-3dilk") !== "1"){ localStorage.setItem("bz1-3dilk", "1"); localStorage.setItem("bz1-3d", "1"); } tercih = localStorage.getItem("bz1-3d") !== "0"; } catch(e){}
+  let tercih = true; if (!window.G3_ILK){ window.G3_ILK = 1; try { localStorage.setItem("bz1-3d", "1"); } catch(e){} }   // sayfa her açıldığında önce 3D
+  else { try { tercih = localStorage.getItem("bz1-3d") !== "0"; } catch(e){} }
   if (!uygun){ if (G3.acik || $("#map").style.display === "none"){ g3Ac(false); try { localStorage.setItem("bz1-3d", tercih ? "1" : "0"); } catch(e){} } return; }
   if (tercih !== G3.acik) g3Ac(tercih); else if (G3.acik && G3.yuklu) g3Goster();
 };
