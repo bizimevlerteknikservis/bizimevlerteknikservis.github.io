@@ -970,6 +970,41 @@ async function plakaYaz(env, sa, g, ip) {
   if (!r.ok) { B.liste = null; return { hata: "yaz " + r.status, kod: 502 }; }
   return { ok: true, plaka: p };
 }
+/* 6.12.0: Misafir ön bildirimi (sakin uygulaması → güvenlik "Beklenen")
+   Yalnızca yönetimin doğruladığı sakin oturumu (aktivasyon kodu ya da onaylı başvuru) bildirebilir; daire bilgisi istemciden değil oturumdan alınır.
+   Sadece Malik ve Kiracı bildirebilir; dairede kiracı oturuyorsa yalnız kiracı. Kayıt: girisBeklenen/{id}
+   POST {tur:"misafir", idToken, token, islem:"bildir"|"liste"|"iptal", ad, plaka?, bas, sure (saat), not?, id?} */
+const MB_ROL = ["Malik", "Kiracı"];
+async function misafirIslem(env, sa, g, ip) {
+  const x = await sakinIzin(env, sa, g, ip); if (x.hata) return x;
+  const token = String(g.token || ""); if (!/^[a-z0-9]{32}$/.test(token)) return { hata: "Oturumunuz bulunamadı, tekrar giriş yapın", kod: 401 };
+  const o = await fsOku(sa, "muhasebe/veri/sakinOturum/" + token);
+  if (!o || o.iptal) return { hata: "Oturumunuz kapatılmış. Yönetimden yeni kod isteyin.", kod: 401 };
+  const hane = String(o.blok || ""), daire = String(o.no || ""), did = adDaireId(hane, daire), simdi = Date.now();
+  const L = (await fsSorgu(sa, "girisBeklenen", [["daireId", "EQUAL", did]])).filter(b => (+b.bit || 0) > simdi - 7 * 864e5).sort((a, c) => (+c.bas || 0) - (+a.bas || 0));
+  const disari = b => ({ id: b.id, ad: b.ad, plaka: b.plaka || "", bas: +b.bas || 0, bit: +b.bit || 0, durum: b.durum || "bekliyor", gelis: +b.gelis || 0, kim: b.kim || "", not: b.not || "" });
+  if (g.islem === "liste") return { ok: true, liste: L.slice(0, 30).map(disari), yetki: MB_ROL.includes(o.rol) };
+  if (!MB_ROL.includes(o.rol)) return { hata: "Misafir bildirimi daire sahibi ya da kiracı içindir. Hane üyesiyseniz sahibinden ya da kiracıdan isteyin.", kod: 403 };
+  const d = await fsOku(sa, "muhasebe/veri/daireler/" + encodeURIComponent(did));
+  if (!d) return { hata: "Daire kaydınız bulunamadı, yönetime başvurun", kod: 404 };
+  if (d.kiraci && o.rol === "Malik") return { hata: "Dairenizde kiracı oturduğu için misafir bildirimini kiracı yapar.", kod: 403 };
+  if (g.islem === "iptal") {
+    const b = L.find(z => z.id === String(g.id || "")); if (!b) return { hata: "Kayıt bulunamadı", kod: 404 };
+    if (b.durum !== "bekliyor") return { hata: "Misafir gelmiş, iptal edilemez", kod: 409 };
+    await fsYama(sa, "girisBeklenen/" + b.id, { durum: "iptal", iptalTs: simdi }, true); return { ok: true };
+  }
+  if (g.islem !== "bildir") return { hata: "geçersiz istek", kod: 400 };
+  if (!hsSinir("mb" + did, 6)) return { hata: "Çok sık bildirim yapıldı, bir dakika sonra tekrar deneyin", kod: 429 };
+  const ad = kmTemiz(g.ad, 50).replace(/\s+/g, " ").trim(), notu = kmTemiz(g.not, 120), pl = arPlaka(g.plaka);
+  if (ad.length < 3) return { hata: "Misafirin adını yazın", kod: 400 };
+  if (pl && !/^(0[1-9]|[1-7]\d|8[01])[A-Z]{1,3}\d{2,5}$/.test(pl)) return { hata: "Plaka geçersiz görünüyor (örn. 34 ABC 123)", kod: 400 };
+  const bas = Math.max(simdi - 30 * 6e4, Math.min(+g.bas || simdi, simdi + 7 * 864e5)), sure = Math.max(1, Math.min(12, +g.sure || 4)), bit = bas + sure * 36e5;
+  if (L.filter(b => b.durum === "bekliyor" && (+b.bit || 0) > simdi).length >= 10) return { hata: "Aynı anda en fazla 10 beklenen misafir olabilir", kod: 429 };
+  const plaka = pl ? pl.replace(/^(\d{2})([A-Z]{1,3})(\d+)$/, "$1 $2 $3") : "";
+  const id = "B" + skRast(12);
+  await fsYama(sa, "girisBeklenen/" + id, { daireId: did, hane, daire, ad, plaka, not: notu, bas, bit, kim: kmTemiz(o.ad, 40), rol: o.rol, durum: "bekliyor", ts: simdi }, false);
+  return { ok: true, id };
+}
 /* 6.5.1: İptal edilen (sökülmüş / kullanılmayan) kameralar: kamera/iptal {"D1|25": {ad, ts, kim}}.
    Kayıt cihazında kanal dursa bile durumdan çıkarılır → sayılara, arızaya, haritaya girmez. */
 async function kamIptalOku(env, sa) {
@@ -1631,7 +1666,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.11.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.12.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");
@@ -1675,11 +1710,11 @@ export default {
         return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }
-    if (tur === "sakinFoto" || tur === "siteDurum" || tur === "duyuruYayinla") {
+    if (tur === "sakinFoto" || tur === "siteDurum" || tur === "duyuruYayinla" || tur === "misafir") {
       let saS; try { saS = JSON.parse(env.SERVICE_ACCOUNT); } catch (e) { return new Response(JSON.stringify({ hata: "SERVICE_ACCOUNT" }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
       if (!env.SITE) env = { ...env, SITE: "https://bizimevlerteknikservis.github.io/" };
       const ip = req.headers.get("cf-connecting-ip") || "?";
-      try { const r = tur === "sakinFoto" ? await sakinFoto(env, saS, g, ip) : tur === "siteDurum" ? await siteDurum(env, saS, ip) : await duyuruYayinla(env, saS, g);
+      try { const r = tur === "misafir" ? await misafirIslem(env, saS, g, ip) : tur === "sakinFoto" ? await sakinFoto(env, saS, g, ip) : tur === "siteDurum" ? await siteDurum(env, saS, ip) : await duyuruYayinla(env, saS, g);
         return new Response(JSON.stringify(r), { status: r.kod || 200, headers: { "content-type": "application/json", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 500, headers: { "content-type": "application/json", ...CORS } }); }
     }

@@ -478,6 +478,8 @@ const API = {
   async aktivasyon(kod, tel, ad){ if (CANLI()){ const j = await postaci({tur:"sakinAktivasyon", kod, tel, ad}); return j.oturum; }
     await this.bekle(700); const k = AKTIVASYON[kod.toUpperCase().replace(/\s/g,"")]; if (!k) throw new Error("Kod geçersiz ya da daha önce kullanılmış."); return {...k, tel}; },
   async talepDurum(t){ if (!CANLI() || !t || !t.id) return null; return await postaci({tur:"sakinDurum", id:t.id, gizli:t.gizli}); },
+  /* Misafir ön bildirimi: daire oturumdan (sunucuda) alınır; yalnız malik / kiracı bildirebilir */
+  async misafir(islem, v = {}){ return await postaci({tur:"misafir", islem, token: (V.oturum || {}).token || "", ...v}); },
   async talep(v){ if (CANLI()){ const j = await postaci({tur:"sakinTalep", blok:v.blok, no:v.daire, ad:v.ad, rol:v.rol, tel:v.tel}); return {ok:true, no:j.no, id:j.id, gizli:j.gizli}; }
     await this.bekle(800); return {ok:true, no:"T-" + Math.floor(1000 + Math.random()*9000)}; }
 };
@@ -613,7 +615,7 @@ async function kodIste(){ const t = g().tel; if (!/^5\d{9}$/.test(t)){ g().hata 
   g().yukleniyor = true; girisCiz();
   try { await API.kodGonder(t); g().adim = "kod"; sayacBaslat(); } catch(e){ g().hata = e.message; }
   g().yukleniyor = false; girisCiz(); }
-function oturumAc(o){ $("#sms").classList.remove("g"); V.oturum = {...o, cihaz:Date.now()}; yerel("bz1-sakin-oturum", V.oturum); ortakCek(false); V.sayfa = "ana"; toast(`Hoş geldiniz, ${o.ad.split(" ")[0]}`); uygCiz(); }
+function oturumAc(o){ $("#sms").classList.remove("g"); V.oturum = {...o, cihaz:Date.now()}; yerel("bz1-sakin-oturum", V.oturum); ortakCek(false); V.sayfa = "ana"; toast(`Hoş geldiniz, ${o.ad.split(" ")[0]}`); if (MIS_CANLI()){ V.misafir = []; misafirYukle(); } uygCiz(); }
 
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target;
@@ -640,7 +642,17 @@ const SEK = [["ana","home","Ana sayfa"],["misafir","users","Misafir"],["kargo","
 function tabCiz(){ const kg = V.kargo.filter(k=>k.durum==="kulube").length, ust = {rez:1,duyuru:1,acil:1,yaz:1,hane:1,bildirim:1,profil:1,bildAyar:1,market:1,kuafor:1,ariza:1,arizaDetay:1};
   $("#tab").innerHTML = SEK.map(([id,ikn,ad]) => `<button data-git="${id}" aria-current="${V.sayfa===id || (id==="daha" && ust[V.sayfa]===1)}">${ic(ikn)}${ad}${id==="kargo"&&kg?`<em>${kg}</em>`:""}</button>`).join(""); $("#tab").hidden = false; }
 function uygCiz(){ if (!V.oturum){ girisCiz(); return; } $("#ekran").innerHTML = (S[V.sayfa] || S.ana)(); tabCiz(); }
-function git(s){ V.sayfa = s; uygCiz(); scrollTo(0,0); }
+const MIS_CANLI = () => CANLI() && V.oturum && V.oturum.token;
+async function misafirYukle(){
+  if (!MIS_CANLI() || V.misYuk) return; V.misYuk = true;
+  try { const j = await API.misafir("liste"); V.misYetki = !!j.yetki;
+    V.misafir = (j.liste || []).map(b => ({id:b.id, ad:b.ad, plaka:b.plaka, bas:b.bas, bit:b.bit, tip:"tek", not:b.not, kim:b.kim, giris:b.gelis,
+      durum: b.durum === "geldi" ? "geldi" : b.durum === "iptal" ? "iptal" : b.bit < Date.now() ? "gelmedi" : "bekleniyor"}));
+    V.misHata = ""; }
+  catch(e){ V.misHata = e.message; }
+  finally { V.misYuk = false; if (V.sayfa === "misafir" || V.sayfa === "ana") uygCiz(); }
+}
+function git(s){ V.sayfa = s; uygCiz(); scrollTo(0,0); if (s === "misafir") misafirYukle(); }
 const ustBar = (b, sag="", geri="ana") => `<div class="ust-bar">${geri?`<button class="ib" data-git="${geri}" aria-label="Geri">${ic("back")}</button>`:""}<h1>${b}</h1>${sag}</div>`;
 const selam = () => { const h = new Date().getHours(); return h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar"; };
 const S = {};
@@ -686,14 +698,17 @@ S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"),
 function anketCiz(){ const t = V.anket.secenek.reduce((a,b)=>a+b[1],0), oy = V.anket.oy; return V.anket.secenek.map(([a,n],i) => `<button data-oy="${i}" class="${oy===i?"sec":""}" ${oy!==null?"disabled":""}>${oy!==null?`<i style="width:${Math.round(n/t*100)}%"></i>`:""}<span>${esc(a)}</span>${oy!==null?`<em>%${Math.round(n/t*100)}</em>`:""}${oy===i?`<span style="color:var(--accent)">${ic("check",1)}</span>`:""}</button>`).join("") + `<p class="not" style="margin:10px 0 0">${oy===null?"Her daire bir oy kullanabilir.":"Oyunuz kaydedildi."}</p>`; }
 
 /* ---------- misafir ---------- */
-const MDUR = {bekleniyor:["Bekleniyor","r-mavi"], iceride:["İçeride","r-yesil"], cikti:["Çıktı","r-gri"], surekli:["Sürekli izin","r-sari"], iptal:["İptal edildi","r-gri"]};
-S.misafir = () => { const akt = V.misafir.filter(m=>["bekleniyor","iceride","surekli"].includes(m.durum)), ges = V.misafir.filter(m=>["cikti","iptal"].includes(m.durum));
-  return `${ustBar("Misafirlerim", `<button class="bt kucuk" data-yeni="misafir">${ic("plus",1)} Bildir</button>`, "")}<main>
-  <section class="kart ic" style="display:flex;gap:12px;background:var(--accent-soft);border-color:transparent;box-shadow:none"><span style="color:var(--accent)">${ic("info")}</span><div class="not" style="color:var(--ink2)">Misafirinizi önceden bildirin. Plakası varsa kamera tanır, yoksa gönderdiğiniz <b>QR davet kartını</b> kapıda gösterir. Geldiğinde size bildirim gelir.</div></section>
+const MDUR = {geldi:["Geldi","r-yesil"], gelmedi:["Gelmedi","r-gri"], bekleniyor:["Bekleniyor","r-mavi"], iceride:["İçeride","r-yesil"], cikti:["Çıktı","r-gri"], surekli:["Sürekli izin","r-sari"], iptal:["İptal edildi","r-gri"]};
+S.misafir = () => { const akt = V.misafir.filter(m=>["bekleniyor","iceride","surekli"].includes(m.durum)), ges = V.misafir.filter(m=>["cikti","iptal","geldi","gelmedi"].includes(m.durum));
+  const yetkisiz = MIS_CANLI() && V.misYetki === false;
+  return `${ustBar("Misafirlerim", yetkisiz ? "" : `<button class="bt kucuk" data-yeni="misafir">${ic("plus",1)} Bildir</button>`, "")}<main>
+  ${V.misHata ? `<section class="kart ic" style="box-shadow:none"><div class="not" style="color:#b42318">${esc(V.misHata)}</div></section>` : ""}
+  ${yetkisiz ? `<section class="kart ic" style="display:flex;gap:12px;box-shadow:none"><span style="color:var(--muted)">${ic("lock")}</span><div class="not">Misafir bildirimi yalnızca <b>daire sahibi</b> ya da <b>kiracı</b> içindir. Hane üyesiyseniz misafirinizi onlardan bildirmelerini isteyin.</div></section>` : ""}
+  <section class="kart ic" style="display:flex;gap:12px;background:var(--accent-soft);border-color:transparent;box-shadow:none"><span style="color:var(--accent)">${ic("info")}</span><div class="not" style="color:var(--ink2)">${MIS_CANLI() ? "Misafirinizi önceden bildirin. Güvenlik ekranında <b>“Beklenen misafir”</b> olarak görünür, kapıda sizi aramalarına gerek kalmaz. Geldiğinde burada <b>“Geldi”</b> yazar." : "Misafirinizi önceden bildirin. Plakası varsa kamera tanır, yoksa gönderdiğiniz <b>QR davet kartını</b> kapıda gösterir. Geldiğinde size bildirim gelir."}</div></section>
   <div class="bolum">Aktif</div><section class="kart">${akt.map(misafirSatir).join("") || `<div class="bos">Aktif misafir kaydınız yok.</div>`}</section>
   <div class="bolum">Geçmiş</div><section class="kart">${ges.map(misafirSatir).join("") || `<div class="bos">—</div>`}</section></main>`; };
-function misafirSatir(m){ const [d,c] = MDUR[m.durum]; const alt = m.durum==="surekli" ? `${esc(m.gunler)} · ${gunAd(m.bit)} tarihine kadar` : m.durum==="cikti" ? `${gunAd(m.giris)} ${saat(m.giris)}–${saat(m.cikis)}` : m.durum==="iceride" ? `${saat(m.giris)} itibarıyla sitede` : m.durum==="iptal" ? "Davet iptal edildi" : `${gunAd(m.bas)} ${saat(m.bas)}–${saat(m.bit)}`;
-  const tikla = ["bekleniyor","surekli"].includes(m.durum) ? `data-davet="${m.id}"` : "";
+function misafirSatir(m){ const [d,c] = MDUR[m.durum]; const alt = m.durum==="geldi" ? `${gunAd(m.giris)} ${saat(m.giris)} geldi` : m.durum==="gelmedi" ? `${gunAd(m.bas)} ${saat(m.bas)} bekleniyordu` : m.durum==="surekli" ? `${esc(m.gunler)} · ${gunAd(m.bit)} tarihine kadar` : m.durum==="cikti" ? `${gunAd(m.giris)} ${saat(m.giris)}–${saat(m.cikis)}` : m.durum==="iceride" ? `${saat(m.giris)} itibarıyla sitede` : m.durum==="iptal" ? "Davet iptal edildi" : `${gunAd(m.bas)} ${saat(m.bas)}–${saat(m.bit)}`;
+  const tikla = ["bekleniyor","surekli"].includes(m.durum) ? (MIS_CANLI() ? `data-misdetay="${m.id}"` : `data-davet="${m.id}"`) : "";
   return `<button class="satir" ${tikla}><span class="ik ${m.durum==="iceride"?"yesil":m.durum==="surekli"?"sari":m.durum==="bekleniyor"?"mavi":""}">${ic(m.tip==="surekli"?"repeat":"user",1)}</span><div class="m"><b>${esc(m.ad)}</b><small>${alt}</small><div style="margin-top:6px;display:flex;gap:6px;align-items:center">${m.plaka?plaka(m.plaka):`<span class="rozet r-gri">${ic("walk",1)} Yaya</span>`}<span class="rozet ${c}">${d}</span></div></div>${tikla?`<span class="s">${ic("qr",1)}</span>`:""}</button>`; }
 function misafirFormu(){ const t = new Date(Date.now()+30*6e4), hh = String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0");
   sheet(`<div class="tutamak"></div><h3>Misafir bildir</h3><p class="alt">Güvenlik ekranına “beklenen misafir” olarak düşer.</p>
@@ -703,6 +718,8 @@ function misafirFormu(){ const t = new Date(Date.now()+30*6e4), hh = String(t.ge
    <div class="iki"><label class="alan"><span>Gün</span><div class="girdi"><select id="mGun">${[0,1,2,3,4,5,6].map(i=>`<option value="${i}">${gunAd(Date.now()+i*864e5)}</option>`).join("")}</select></div></label><label class="alan"><span>Geliş saati</span><div class="girdi"><input id="mSaat" type="time" value="${hh}"></div></label></div>
    <label class="alan"><span>Güvenliğe not <span style="color:var(--muted);font-weight:500">· isteğe bağlı</span></span><div class="girdi"><input id="mNot" autocomplete="off" placeholder="Örn. otoparka alınabilir"></div></label>
    <button class="bt" style="margin-top:6px">Bildir ve davet kartı oluştur</button></form>`);
+  if (MIS_CANLI()){ const t = $("#mTip"); if (t) t.style.display = "none"; const btn = $("#misafirForm .bt"); if (btn) btn.textContent = "Güvenliğe bildir";
+    const s = $("#mSaat"); if (s){ const l = s.closest("label"); l.insertAdjacentHTML("afterend", `<label class="alan"><span>Ne kadar süre beklensin</span><div class="girdi"><select id="mSure"><option value="2">2 saat</option><option value="4" selected>4 saat</option><option value="8">8 saat</option><option value="12">12 saat</option></select></div></label>`); } }
   $("#mTip").onclick = e => { const b = e.target.closest("[data-mt]"); if (!b) return; $("#mTip").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed", x===b)); $("#misafirForm").dataset.tip = b.dataset.mt; };
 }
 function davetGoster(id){ const m = V.misafir.find(x=>x.id===id); if (!m) return; const o = V.oturum;
@@ -1024,6 +1041,9 @@ document.addEventListener("click", async e => {
   if (b.dataset.yeni === "kargo"){ sheet(`<div class="tutamak"></div><h3>Kargo bekliyorum</h3><p class="alt">Görevli kargo gelince kime ait olduğunu hemen bilir.</p><form id="bkForm"><label class="alan"><span>Kargo firması</span><div class="girdi"><select id="bkFirma">${["Yurtiçi Kargo","Aras Kargo","MNG Kargo","PTT Kargo","Trendyol Express","Hepsijet","Sürat Kargo","Diğer"].map(f=>`<option>${f}</option>`).join("")}</select></div></label><label class="alan"><span>Not <span style="color:var(--muted);font-weight:500">· isteğe bağlı</span></span><div class="girdi"><input id="bkNot" placeholder="Örn. büyük koli"></div></label><button class="bt">Ekle</button></form>`); return; }
   if (b.dataset.yeni === "arac"){ sheet(`<div class="tutamak"></div><h3>Araç ekle</h3><p class="alt">Yönetim onaylayınca kamera aracınızı tanır, bariyer kendiliğinden açılır.</p><form id="aracForm"><label class="alan"><span>Plaka</span><div class="girdi"><input id="aPlaka" required placeholder="34 ABC 123" style="font-family:var(--mono);text-transform:uppercase;font-size:20px"></div></label><label class="alan"><span>Renk ve marka</span><div class="girdi"><input id="aMarka" placeholder="Örn. Beyaz Renault Clio"></div></label><label class="alan"><span>Ruhsat fotoğrafı <span style="color:var(--muted);font-weight:500">· onay için</span></span><div class="girdi"><input type="file" accept="image/*" style="padding:14px;height:auto"></div></label><button class="bt">Onaya gönder</button></form>`); return; }
   if (b.dataset.davet){ davetGoster(b.dataset.davet); return; }
+  if (b.dataset.misdetay){ const m = V.misafir.find(x => x.id === b.dataset.misdetay); if (!m) return;
+    sheet(`<div class="tutamak"></div><h3>${esc(m.ad)}</h3><p class="alt">${gunAd(m.bas)} ${saat(m.bas)}–${saat(m.bit)} arası bekleniyor${m.plaka ? " · " + esc(m.plaka) : " · yaya"}. Güvenlik ekranında “Beklenen misafir” olarak görünüyor; geldiğinde burada “Geldi” olur.</p>${m.not ? `<p class="alt">Not: ${esc(m.not)}</p>` : ""}<button class="bt" style="background:#b42318" data-misiptal="${esc(m.id)}">Bildirimi iptal et</button>`); return; }
+  if (b.dataset.misiptal){ b.disabled = true; try { await API.misafir("iptal", {id:b.dataset.misiptal}); kapat(); toast("İptal edildi"); misafirYukle(); } catch(err){ toast(err.message, "info"); b.disabled = false; } return; }
   if (b.dataset.iptal){ V.misafir.find(x=>x.id===b.dataset.iptal).durum = "iptal"; kapat(); toast("Davet iptal edildi"); uygCiz(); return; }
   if (b.dataset.kopya){ try { await navigator.clipboard.writeText(b.dataset.kopya); toast("Bağlantı kopyalandı"); } catch(_){ toast("Kopyalanamadı"); } return; }
   if (b.dataset.tercih){ const [id,t] = b.dataset.tercih.split("|"); V.kargo.find(k=>k.id===id).tercih = t; toast({kulube:"Görevli bilgilendirildi",kapi:"Görevli uygun olduğunda kapınıza getirecek",komsu:"Komşunuzun adını görevliye iletin"}[t]); uygCiz(); return; }
@@ -1053,6 +1073,11 @@ function uygSubmit(e){ const f = e.target;
     const bas = new Date(); bas.setDate(bas.getDate()+gn); bas.setHours(hh, mm, 0, 0); const pl = $("#mPlaka").value.trim().toUpperCase();
     if (pl && !plakaGecerli(pl)){ toast(plakaHata(pl), "info"); return; }
     const m = {id:"m"+Date.now(), ad:$("#mAd").value.trim(), plaka: pl ? plakaBicim(pl) : "", bas:bas.getTime(), bit: tip==="surekli" ? Date.now()+30*864e5 : bas.getTime()+6*36e5, tip, gunler: tip==="surekli" ? "Her gün" : "", durum: tip==="surekli" ? "surekli" : "bekleniyor", kod:Math.random().toString(36).slice(2,8).toUpperCase(), not:$("#mNot").value.trim()};
+    if (MIS_CANLI()){ const btn = f.querySelector(".bt"); if (btn){ btn.disabled = true; btn.textContent = "Gönderiliyor…"; }
+      API.misafir("bildir", {ad:m.ad, plaka:m.plaka, bas:m.bas, sure: +(($("#mSure")||{}).value || 4), not:m.not})
+        .then(() => { kapat(); toast("Güvenliğe bildirildi · geldiğinde burada görünür"); misafirYukle(); })
+        .catch(err => { toast(err.message, "info"); if (btn){ btn.disabled = false; btn.textContent = "Güvenliğe bildir"; } });
+      return; }
     V.misafir.unshift(m); kapat(); toast("Güvenliğe bildirildi"); uygCiz(); setTimeout(() => davetGoster(m.id), 200);
     if (tip === "tek" && gn === 0) setTimeout(() => { if (m.durum !== "bekleniyor") return; m.durum = "iceride"; m.giris = Date.now(); m.kapi = "Alt Kapı"; bildir("walk", `${m.ad} siteye giriş yaptı`, `${saat(m.giris)} · Alt Kapı${m.plaka?" · "+m.plaka:""}`, "misafir"); toast(`${m.ad} siteye giriş yaptı`, "bell"); if (!$("#sheet").classList.contains("g")) uygCiz(); }, 15000);
     return; }
@@ -1079,7 +1104,7 @@ document.addEventListener("scroll", () => { const u = document.querySelector(".u
 const URL_AKT = (() => { try { const k = new URLSearchParams(location.search).get("akt"); return k ? k.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) : ""; } catch(e){ return ""; } })();
 function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false;
   if (!V.oturum && URL_AKT){ V.g.adim = "akt"; girisCiz(); const i = $("#aktIn"); if (i){ i.value = URL_AKT.replace(/^(.{4})(.{4})$/, "$1-$2"); const a = $("#aktAd"); if (a) a.focus(); } return; }
-  if (V.oturum){ ortakCek(false); uygCiz(); } else { if (V.talep){ V.g.adim = "bekliyor"; setTimeout(() => talepKontrol(false), 300); } girisCiz(); } }
+  if (V.oturum){ if (MIS_CANLI()){ V.misafir = []; misafirYukle(); } ortakCek(false); uygCiz(); } else { if (V.talep){ V.g.adim = "bekliyor"; setTimeout(() => talepKontrol(false), 300); } girisCiz(); } }
 async function talepKontrol(elle){
   const t = V.talep; if (!t || !t.id || !CANLI()) return;
   try { const r = await API.talepDurum(t); if (!r) return;

@@ -337,6 +337,21 @@ service cloud.firestore {
         && request.resource.data.personel is string && request.resource.data.personel.size() <= 60;
       allow read, delete: if isTech() || isYonetim();
     }
+    // Sakinin önceden bildirdiği misafir. Yalnızca postacı oluşturur (sakin oturumu ve dairesi sunucuda doğrulanır: sadece malik / kiracı).
+    // Kulübe "geldi" diye işaretler; 30 günü geçenleri siler.
+    match /girisBeklenen/{id} {
+      allow read: if isTech() || isYonetim() || isKulube();
+      allow update: if (isTech() || isKulube())
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum','gelis','personel'])
+        && request.resource.data.durum in ['geldi','gelmedi'];
+      allow delete: if isTech() || (isKulube() && resource.data.bit < request.time.toMillis() - 2592000000);
+      allow create: if false;
+    }
+    // Plaka kamerasının son okumaları (postacı yazar, kulübe okur)
+    match /girisKapida/{id} {
+      allow read: if isTech() || isKulube();
+      allow write: if false;
+    }
     // Giriş Kontrol ayarları: yasaklı plakalar, kulübe duyuruları, vardiya devir notu
     match /girisAyar/{id} {
       allow read: if isTech() || isYonetim() || isKulube();
