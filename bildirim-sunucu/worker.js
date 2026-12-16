@@ -25,7 +25,7 @@
 const BAHCIVAN = "Bahçıvan / Peyzaj";
 const GRUP = { "Güvenlik": "guvenlik", "Temizlik": "temizlik", [BAHCIVAN]: "bahce" };
 const KAT = { p_isik: "Aydınlatma", p_kapi: "Kapı / kilit", p_asansor: "Asansör", p_kabin: "Asansör kabini", p_su: "Su / tesisat", p_hasar: "Kırık / hasar", p_bahce: "Bahçe / peyzaj",
-  p_temiz: "Temizlik / koku", p_diger: "Diğer", p_malzeme: "Malzeme talebi", elektrik: "Elektrik", su: "Su tesisatı", kombi: "Kombi / ısıtma", kapi: "Kapı / kilit", asansor: "Asansör", diger: "Diğer" };
+  p_temiz: "Temizlik / koku", p_diyafon: "Diyafon / interkom", diyafon: "Diyafon / zil", p_diger: "Diğer", p_malzeme: "Malzeme talebi", elektrik: "Elektrik", su: "Su tesisatı", kombi: "Kombi / ısıtma", kapi: "Kapı / kilit", asansor: "Asansör", diger: "Diğer" };
 const YONETICI = ["teknisyen", "yonetim", "tesis"];
 const TAZE_MS = 15 * 60e3;
 const sade = x => String(x || "").trim().toLocaleLowerCase("tr").replace(/\s+/g, " ");
@@ -1666,7 +1666,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.12.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.12.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

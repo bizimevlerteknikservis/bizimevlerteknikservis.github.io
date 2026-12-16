@@ -453,6 +453,7 @@ section.step{display:grid;gap:12px;margin-bottom:14px;background:var(--surface);
 .cat[data-v="p_bahce"]{--c:#15a34a;--c2:#4ade80}
 .cat[data-v="p_malzeme"]{--c:#c2620c;--c2:#f6a43a}
 .cat[data-v="p_temiz"]{--c:#d1338c;--c2:#f47ec4}
+.cat[data-v="diyafon"],.cat[data-v="p_diyafon"]{--c:#0284c7;--c2:#38bdf8}
 .cat[data-v="diger"],.cat[data-v="p_diger"]{--c:#475569;--c2:#94a3b8}
 .cat svg{width:50px;height:50px;padding:12px;border-radius:15px;background:linear-gradient(140deg,var(--c),var(--c2));stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;box-shadow:0 6px 14px -6px var(--c)}
 .cat[aria-pressed="true"]{border-color:var(--c);background:linear-gradient(180deg,color-mix(in srgb,var(--c) 10%,#fff),color-mix(in srgb,var(--c) 20%,#fff));box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 28%,transparent),0 8px 20px -8px var(--c)}
@@ -1929,14 +1930,16 @@ const KATEGORI = [
   {id:"kombi", ad:"Kombi / ısıtma", ic:'<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M9 17h6"/>'},
   {id:"kapi", ad:"Kapı / kilit", ic:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'},
   {id:"asansor", ad:"Asansör", ic:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="m9 9 3-3 3 3M9 15l3 3 3-3"/>'},
+  {id:"diyafon", ad:"Diyafon / zil", ic:'<rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8.5" y="6" width="7" height="5" rx="1"/><circle cx="12" cy="15.5" r="1.3"/><path d="M10 18.5h4"/>'},
   {id:"diger", ad:"Diğer", ic:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'}
 ];
 /* Her arıza türü için olası arızalar — istediğiniz gibi ekleyip çıkarabilirsiniz */
 const ARIZALAR = {
-  elektrik: ["Sigorta / şalter atıyor","Priz çalışmıyor","Lamba / avize yanmıyor","Dairede elektrik yok","Prizde kıvılcım, yanık kokusu","Zil / diyafon çalışmıyor","Düğme (anahtar) bozuk","Diğer"],
+  elektrik: ["Sigorta / şalter atıyor","Priz çalışmıyor","Lamba / avize yanmıyor","Dairede elektrik yok","Prizde kıvılcım, yanık kokusu","Düğme (anahtar) bozuk","Diğer"],
   su:       ["Musluk damlatıyor","Lavabo / gider tıkalı","Tuvalet / rezervuar arızası","Su sızıntısı, kaçak","Su basıncı düşük","Sıcak su gelmiyor","Duş / banyo bataryası","Diğer"],
   kombi:    ["Gaz kokusu var","Kombi çalışmıyor","Petekler ısınmıyor","Sıcak su gelmiyor","Basınç düşüyor","Hata kodu veriyor","Kombi ses yapıyor","Petek / vana sızdırıyor","Diğer"],
-  kapi:     ["Kilit dönmüyor / bozuk","Anahtar içeride kaldı","Kapı kapanmıyor, sürtüyor","Kapı kolu kırık","Bina giriş kapısı","Diyafonla kapı açılmıyor","Diğer"],
+  kapi:     ["Kilit dönmüyor / bozuk","Anahtar içeride kaldı","Kapı kapanmıyor, sürtüyor","Kapı kolu kırık","Bina giriş kapısı","Diğer"],
+  diyafon:  ["Diyafon çalışmıyor","Aşağıdan görüntü gelmiyor","Ses gelmiyor / gitmiyor","Diyafonla kapı açılmıyor","Daire zili çalmıyor","Dış kapı zili / paneli çalışmıyor","Güvenliği arayamıyorum","Diğer"],
   asansor:  ["İçeride mahsur kalan var","Asansör çalışmıyor","Kapısı açılmıyor / kapanmıyor","Katta düzgün durmuyor","Ses veya sarsıntı yapıyor","Işık / buton arızası","Diğer"],
   diger:    ["Cam / pencere","Dolap / mobilya tamiri","Boya / badana","Ortak alan arızası","Çatı / balkon akıntısı","Diğer"]
 };
@@ -1987,6 +1990,7 @@ const PKAT = [
   {id:"p_bahce", ad:"Bahçe / peyzaj", ic:'<path d="M12 22V12"/><path d="M12 12c-4 0-7-3-7-7 4 0 7 3 7 7zM12 12c4 0 7-3 7-7-4 0-7 3-7 7z"/>'},
   {id:"p_malzeme", ad:"Malzeme talebi", ic:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>'},
   {id:"p_temiz", ad:"Temizlik / koku", ic:'<path d="M15 3 11 11"/><path d="M6 12h10l2 9H4z"/><path d="M9 16v5M12.5 16v5"/>'},
+  {id:"p_diyafon", ad:"Diyafon / interkom", ic:'<rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8.5" y="6" width="7" height="5" rx="1"/><circle cx="12" cy="15.5" r="1.3"/><path d="M10 18.5h4"/>'},
   {id:"p_diger", ad:"Diğer", ic:'<circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/>'}
 ];
 const PARIZA = {
@@ -2000,6 +2004,7 @@ const PARIZA = {
   p_bahce:  ["Sulama sistemi / fıskiye arızalı","Hortum / vana / musluk arızalı","Ağaç / dal tehlikeli","Budama gerekiyor","Çim / bitki kurudu","Ağaç / bitki dikimi gerekiyor","İlaçlama gerekiyor","Çim biçme makinesi / tırpan arızalı","Bahçe malzemesi lazım (gübre, toprak, tohum)","Oyun parkı hasarlı","Bank / çöp kutusu kırık","Çit / tel örgü hasarlı","Diğer"],
   p_malzeme:["Çöp poşeti","Çöp kovası / kutusu (kırık)","Deterjan / temizlik ilacı","Çamaşır suyu / dezenfektan","Paspas / mop","Süpürge / faraş","Kova","Eldiven","Bez / cam sileceği","Tuvalet kağıdı / kağıt havlu","Ampul","Diğer malzeme"],
   p_temiz:  ["Çöp odası / konteyner sorunu","Kötü koku","Haşere / fare görüldü","Rutubet / küf","Diğer"],
+  p_diyafon:["Dış kapı zili / paneli çalışmıyor","Aşağıdan görüntü gelmiyor","Diyafonda ses yok / cızırtı","Diyafondan kapı açılmıyor","Daire diyafonu arızalı","Güvenlik çağrısı çalışmıyor","Diğer"],
   p_diger:  ["Diğer"]
 };
 /* Tehlikeli arızalar: kayıt "acil" işaretlenir (teknisyen listesinde en üstte, bildirim önemli), bildirene ilk yapılacaklar gösterilir */
@@ -4149,6 +4154,9 @@ const SES_SOZ = {
   p_malzeme: {k:["lazım","bitti","ihtiyaç","poşet","deterjan","çamaşır suyu","eldiven","paspas","mop","süpürge","faraş","kova","bez","tuvalet kağıdı","havlu","istiyorum","gerekiyor"], i:{
     "Çöp poşeti":["poşet"], "Çöp kovası / kutusu (kırık)":["çöp kova","çöp kutu"], "Deterjan / temizlik ilacı":["deterjan","temizlik ilac","sabun"], "Çamaşır suyu / dezenfektan":["çamaşır suyu","dezenfektan","kireç"],
     "Paspas / mop":["paspas","mop"], "Süpürge / faraş":["süpürge","faraş"], "Kova":["kova"], "Eldiven":["eldiven"], "Bez / cam sileceği":["bez","cam silec"], "Tuvalet kağıdı / kağıt havlu":["tuvalet kağıd","havlu","peçete"], "Ampul":["ampul"]}},
+  p_diyafon: {k:["diyafon","diafon","dıyafon","interkom","intercom","görüntülü","zil","görüntü"], i:{
+    "Dış kapı zili / paneli çalışmıyor":["dış kapı","kapı zil","panel","zil"], "Aşağıdan görüntü gelmiyor":["görüntü","ekran kara","siyah"], "Diyafonda ses yok / cızırtı":["ses","duyul","cızırt","parazit"],
+    "Diyafondan kapı açılmıyor":["kapı açılmıyor","kapıyı açmıyor","kapı açma"], "Daire diyafonu arızalı":["daire"], "Güvenlik çağrısı çalışmıyor":["güvenlik","kulübe"]}},
   p_temiz: {k:["koku","kokuyor","çöp oda","konteyner","haşere","fare","böcek","hamam böceği","rutubet","küf","nem","kirli","pis"], i:{
     "Çöp odası / konteyner sorunu":["çöp oda","konteyner"], "Kötü koku":["koku","kokuyor"], "Haşere / fare görüldü":["haşere","fare","böcek","sıçan"], "Rutubet / küf":["rutubet","küf","nem"]}}
 };
@@ -4194,8 +4202,10 @@ function sesCoz(ham, rol){
     for (const ks of Object.values(d.i)) if (ks.some(k => t.includes(k))) puan += .5;
     if (puan > enP){ enP = puan; en = cat; }
   }
-  if (/asans[öo]r/.test(t) && rol !== BAHCIVAN) en = "p_asansor";   // asansör geçiyorsa hep asansör
+  if (/asans[öo]r/.test(t) && rol !== BAHCIVAN) en = "p_asansor";   // asansör geçiyorsa hep asansör (kabin interkomu dahil)
+  else if (rol !== BAHCIVAN && !/kamera/.test(t) && /diyafon|diafon|dıyafon|interkom|intercom|görüntülü|zil(?:i|in|ler)?\s|(?:görüntü|ekran)\s*(?:\S+\s+){0,2}(?:gelmiyor|yok|kara|siyah|gitti)/.test(t)) en = "p_diyafon";   // diyafon / zil / aşağıdan görüntü
   if (/fıskiye|sulama|çim|budama|ağaç|dal /.test(t)) en = "p_bahce";      // bahçe sözcükleri su/hasara baskın
+  if (en === "p_diyafon" && /kamera/.test(t) && !/diyafon|diafon|dıyafon|interkom|intercom|zil/.test(t)) en = null;   // güvenlik kamerası diyafon değil
   if (en){ o.cat = en; o.issues = Object.entries(SES_SOZ[en].i).filter(([, ks]) => ks.some(k => t.includes(k))).map(([ad]) => ad);
     if (en === "p_asansor" && o.issues.length > 1) o.issues = o.issues.filter(x => x !== "Asansör çalışmıyor / servis dışı");
     if (en === "p_isik" && !o.issues.length && /lamba|ampul|ışık/.test(t)) o.issues = ["Kat lambası yanmıyor"];
@@ -4282,7 +4292,7 @@ function sesKart(){
 const SKS = {
   elektrik:{k:["elektrik","priz","sigorta","şalter","salter","lamba","avize","ampul","zil","diyafon","düğme","kıvılcım","kivilcim","yanık koku","ışık","isik"], i:{
     "Sigorta / şalter atıyor":["sigorta","şalter","salter","atıyor"],"Priz çalışmıyor":["priz"],"Lamba / avize yanmıyor":["lamba","avize","ampul","ışık yanmıyor"],
-    "Dairede elektrik yok":["elektrik yok","elektrik gitti","elektrik kesik"],"Prizde kıvılcım, yanık kokusu":["kıvılcım","yanık"],"Zil / diyafon çalışmıyor":["zil","diyafon"],"Düğme (anahtar) bozuk":["düğme"]}},
+    "Dairede elektrik yok":["elektrik yok","elektrik gitti","elektrik kesik"],"Prizde kıvılcım, yanık kokusu":["kıvılcım","yanık"],"Düğme (anahtar) bozuk":["düğme"]}},
   su:{k:["su ","suyu","musluk","lavabo","gider","tıka","tika","tuvalet","rezervuar","sifon","sızıntı","sizinti","sızdır","kaçak","akıyor","damlıyor","damlatıyor","duş","batarya","basınç"], i:{
     "Musluk damlatıyor":["musluk","damlıyor","damlatıyor"],"Lavabo / gider tıkalı":["lavabo","gider","tıka","tika"],"Tuvalet / rezervuar arızası":["tuvalet","rezervuar","sifon","klozet"],
     "Su sızıntısı, kaçak":["sızıntı","sizinti","sızdır","kaçak","akıyor"],"Su basıncı düşük":["basınç","az geliyor","zayıf"],"Sıcak su gelmiyor":["sıcak su"],"Duş / banyo bataryası":["duş","batarya"]}},
@@ -4291,7 +4301,10 @@ const SKS = {
     "Sıcak su gelmiyor":["sıcak su"],"Basınç düşüyor":["basınç"],"Hata kodu veriyor":["hata"],"Kombi ses yapıyor":["ses yapıyor","ses geliyor","gürültü"],"Petek / vana sızdırıyor":["vana","sızdır"]}},
   kapi:{k:["kapı","kapi","kilit","kilid","anahtar","kol "], i:{
     "Kilit dönmüyor / bozuk":["kilit","kilid","dönmüyor"],"Anahtar içeride kaldı":["anahtar içeri","anahtarım içeri","içeride kaldı"],"Kapı kapanmıyor, sürtüyor":["kapanmıyor","sürtüyor"],"Kapı kolu kırık":["kolu","kol "],
-    "Bina giriş kapısı":["bina giriş","giriş kapı","dış kapı"],"Diyafonla kapı açılmıyor":["diyafon"]}},
+    "Bina giriş kapısı":["bina giriş","giriş kapı","dış kapı"]}},
+  diyafon:{k:["diyafon","diafon","dıyafon","interkom","intercom","görüntülü","zil","görüntü"], i:{
+    "Diyafon çalışmıyor":["çalışmıyor","bozuk","arıza"],"Aşağıdan görüntü gelmiyor":["görüntü","ekran"],"Ses gelmiyor / gitmiyor":["ses","duyul","cızırt"],"Diyafonla kapı açılmıyor":["kapı açılmıyor","kapıyı açmıyor","kapı açma"],
+    "Daire zili çalmıyor":["zil çalmıyor","zili çalmıyor","daire zil"],"Dış kapı zili / paneli çalışmıyor":["dış kapı","panel"],"Güvenliği arayamıyorum":["güvenlik","kulübe"]}},
   asansor:{k:["asansör","asansor","mahsur"], i:{
     "İçeride mahsur kalan var":["mahsur","içinde kaldı","içeride kaldı","sıkıştı"],"Asansör çalışmıyor":["çalışmıyor","gelmiyor","durdu"],"Kapısı açılmıyor / kapanmıyor":["kapı"],
     "Katta düzgün durmuyor":["düzgün durmuyor","hizada"],"Ses veya sarsıntı yapıyor":["ses","sarsıntı","titri"],"Işık / buton arızası":["ışık","lamba","buton","düğme"]}},
@@ -4315,7 +4328,9 @@ function sakinSesCoz(ham){
   for (const [cat, d] of Object.entries(SKS)){ let p = d.k.filter(k => t.includes(k)).length; for (const ks of Object.values(d.i)) if (ks.some(k => t.includes(k))) p += .5; if (p > enP){ enP = p; en = cat; } }
   if (/gaz koku|gaz kokuyor/.test(t)) en = "kombi";
   else if (/asans[öo]r|mahsur/.test(t)) en = "asansor";
+  else if (!/kamera/.test(t) && /diyafon|diafon|dıyafon|interkom|intercom|görüntülü|zil(?:i|in|ler)?\s|(?:görüntü|ekran)\s*(?:\S+\s+){0,2}(?:gelmiyor|yok|kara|siyah|gitti)/.test(t)) en = "diyafon";
   else if (/sıcak su/.test(t) && /kombi|petek/.test(t)) en = "kombi";
+  if (en === "diyafon" && /kamera/.test(t) && !/diyafon|diafon|dıyafon|interkom|intercom|zil/.test(t)) en = null;
   if (en){ o.cat = en; o.issues = Object.entries(SKS[en].i).filter(([, ks]) => ks.some(k => t.includes(k))).map(([a]) => a).slice(0, 3); }
   return o;
 }
@@ -4412,7 +4427,7 @@ function mesajCoz(){
   const p = S.p, t = String(p.desc || "").trim(); if (t.length < 3) return false;
   const o = sesCoz(sesNormal(t), p.rol), on = p._oto || {};
   // yazıda yalnız madde sözcüğü geçiyorsa (ör. "giriş") tür tahmin etme: ana anahtar sözcük şart (asansör ve bahçe kuralı hariç)
-  { const tl = " " + t.toLocaleLowerCase("tr") + " "; if (o.cat && !/asans[öo]r|fıskiye|sulama|çim|budama|ağaç/.test(tl) && !SES_SOZ[o.cat].k.some(k => tl.includes(k))){ o.cat = null; o.issues = []; } }
+  { const tl = " " + t.toLocaleLowerCase("tr") + " "; if (o.cat && o.cat !== "p_diyafon" && !/asans[öo]r|fıskiye|sulama|çim|budama|ağaç/.test(tl) && !SES_SOZ[o.cat].k.some(k => tl.includes(k))){ o.cat = null; o.issues = []; } }
   // önceki cümleden kendiliğinden gelen yer artık yazıda yoksa temizle
   if (!o.block && on.block && p.block === on.block){ p.block = ""; if (p.kat === on.kat) p.kat = ""; }
   if (!o.alan && on.alan && p.alan === on.alan) p.alan = "";
@@ -5301,7 +5316,7 @@ function pBildirimlerKart(){
   const gun = t => { const d = new Date(t), b = new Date(); return d.toDateString() === b.toDateString() ? saatYaz(t) : "Dün " + saatYaz(t); };
   const goster = S.pbTum ? L : L.slice(0, 2);
   return `<section class="d-kart pb-kart"><div class="d-bas"><h2>📋 Bildirimler</h2><span class="pb-say">Son 2 gün · ${L.length}</span></div>
-    <div class="pb-liste">${goster.map(a => `<div class="pb${a.cat==="p_asansor" ? " as" : ""}"><span class="pb-ic" style="--c:${({p_isik:"#f08c00",p_kapi:"#7c3aed",p_asansor:"#0e9f9a",p_kabin:"#0b7f7b",p_su:"#1d6ff2",p_hasar:"#e11d48",p_bahce:"#15a34a",p_malzeme:"#c2620c",p_temiz:"#d1338c"})[a.cat] || "#475569"}"><svg viewBox="0 0 24 24">${(PKAT.find(k => k.id === a.cat) || {ic:""}).ic}</svg></span>
+    <div class="pb-liste">${goster.map(a => `<div class="pb${a.cat==="p_asansor" ? " as" : ""}"><span class="pb-ic" style="--c:${({p_isik:"#f08c00",p_kapi:"#7c3aed",p_asansor:"#0e9f9a",p_kabin:"#0b7f7b",p_su:"#1d6ff2",p_hasar:"#e11d48",p_bahce:"#15a34a",p_malzeme:"#c2620c",p_temiz:"#d1338c",p_diyafon:"#0284c7"})[a.cat] || "#475569"}"><svg viewBox="0 0 24 24">${(PKAT.find(k => k.id === a.cat) || {ic:""}).ic}</svg></span>
       <div class="pb-m"><b>${esc(catOf(a.cat).ad)} · ${esc(yer(a))}</b><small>${esc(metin(a).slice(0, 90))}</small><div class="pb-alt"><span class="pb-kim">👤 ${esc(a.name || "Personel")} · ${bolum(a.rol)}</span>${durum(a)}<time>${gun(a.createdAt)}</time></div>${asWaBtn(a, "pill-btn pb-wa")}${String(a.note||"").trim() ? `<p class="pb-not">${a.karan && a.karan !== "Teknisyen" ? "💬" : "🔧"} <b>${esc(a.karan || "Teknisyen")}:</b> ${esc(String(a.note).trim().slice(0, 160))}</p>` : ""}${yzsBtn(a, "pill-btn pb-wa")}</div></div>`).join("")}</div>
     ${L.length > 2 ? `<button class="pill-btn" data-act="pbTum" style="margin-top:10px;width:100%">${S.pbTum ? "Daha az göster" : `+${L.length - 2} bildirim daha · tümünü göster`}</button>` : ""}</section>`;
 }
@@ -7223,7 +7238,7 @@ function vRandevularim(){
    İş mantığı aynı: tüm düğmeler mevcut eylemleri (durum, not, iptal, foto, asWa, asAdim) kullanır.
    ====================================================================== */
 const AM_RENK = {elektrik:["#f08c00","#ffc93c"],p_isik:["#f08c00","#ffc93c"],su:["#1d6ff2","#5aa8ff"],p_su:["#1d6ff2","#5aa8ff"],kombi:["#e5482c","#ff9a5a"],kapi:["#7c3aed","#a98bfa"],p_kapi:["#7c3aed","#a98bfa"],
-  asansor:["#0e9f9a","#34d3c6"],p_asansor:["#0e9f9a","#34d3c6"],p_kabin:["#0e9f9a","#34d3c6"],p_hasar:["#e11d48","#ff6b85"],p_bahce:["#15a34a","#4ade80"],p_malzeme:["#c2620c","#f6a43a"],p_temiz:["#d1338c","#f47ec4"]};
+  asansor:["#0e9f9a","#34d3c6"],p_asansor:["#0e9f9a","#34d3c6"],p_kabin:["#0e9f9a","#34d3c6"],p_hasar:["#e11d48","#ff6b85"],p_bahce:["#15a34a","#4ade80"],p_malzeme:["#c2620c","#f6a43a"],p_temiz:["#d1338c","#f47ec4"],diyafon:["#0284c7","#38bdf8"],p_diyafon:["#0284c7","#38bdf8"]};
 const amRenk = c => AM_RENK[c] || ["#475569","#94a3b8"];
 const AM_D = {bekliyor:["Yeni","yeni"], onaylandi:["İlgileniliyor","isl"], tamamlandi:["Çözüldü","ok"], iptal:["İptal","iptal"]};
 const AM_SVG = {
