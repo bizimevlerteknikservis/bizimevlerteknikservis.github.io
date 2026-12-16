@@ -33,6 +33,7 @@ svg.i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 svg.i.k{width:18px;height:18px}
 .uyg{max-width:520px;margin:0 auto;min-height:100vh;position:relative;background:var(--bg)}
 @media (min-width:700px){ body{background:var(--line)} .uyg{box-shadow:0 0 0 1px var(--line2),0 30px 80px -30px rgba(0,0,0,.35)} }
+.test[hidden]{display:none!important}
 .test{display:flex;align-items:center;justify-content:center;gap:8px;background:#fff7e6;color:#8a5300;font:600 12px var(--font);padding:6px 10px;border-bottom:1px solid #f3dfb5}
 :root[data-theme="dark"] .test{background:#2a2110;color:#f4cf86;border-color:#3d3016}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .test{background:#2a2110;color:#f4cf86;border-color:#3d3016} }
@@ -344,7 +345,7 @@ nav.tab em{box-shadow:0 0 0 2px var(--surface)}
   <button class="bt" style="margin-top:12px">Giriş yap</button><p class="hatayazi" id="kHata"></p></form>
 </div>
 <div class="uyg" id="uyg" hidden>
-  <div class="test"><svg class="i k" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>Deneme modu · veriler örnektir · yalnızca sen görüyorsun</div>
+  <div class="test" id="denemeSerit"><svg class="i k" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>Deneme modu · veriler örnektir · yalnızca sen görüyorsun</div>
   <div id="ekran"></div>
   <nav class="tab" id="tab" hidden></nav>
 </div>
@@ -549,12 +550,14 @@ G.hos = () => `<div class="giris"><div class="marka">
    <div class="logo">${ic("building")}</div><b>Bizimevler 1</b><span>Site sakinleri uygulaması</span>
    <div class="ozellik">
      <div><i>${ic("users",1)}</i><span><b style="color:var(--ink)">Misafirlerinizi önceden bildirin.</b> Kapıda bekleme olmaz, geldiğinde haberiniz olur.</span></div>
-     <div><i>${ic("package",1)}</i><span><b style="color:var(--ink)">Kargonuz gelince bildirim alın.</b> Teslim koduyla güvenle teslim alın.</span></div>
-     <div><i>${ic("car",1)}</i><span><b style="color:var(--ink)">Aracınızı tanıtın.</b> Bariyer sizi tanır.</span></div>
+     ${CANLI() ? `<div><i>${ic("shield",1)}</i><span><b style="color:var(--ink)">Yalnızca dairenizin sahibi ve kiracısı.</b> Giriş, yönetimin verdiği aktivasyon kodu ya da onayıyla yapılır.</span></div>
+     <div><i>${ic("package",1)}</i><span><b style="color:var(--ink)">Yakında:</b> kargo, araç ve arıza bildirimi.</span></div>` : `<div><i>${ic("package",1)}</i><span><b style="color:var(--ink)">Kargonuz gelince bildirim alın.</b> Teslim koduyla güvenle teslim alın.</span></div>
+     <div><i>${ic("car",1)}</i><span><b style="color:var(--ink)">Aracınızı tanıtın.</b> Bariyer sizi tanır.</span></div>`}
    </div></div>
    <div class="alt-alan">
-     <button class="bt" data-g="tel">${ic("phone",1)} ${CANLI() ? "Telefon numarasıyla başvur" : "Telefon numarasıyla giriş"}</button>
-     <button class="bt ikincil" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>
+     ${CANLI() ? `<button class="bt" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>
+     <button class="bt ikincil" data-g="tel">${ic("phone",1)} Kodum yok, başvur</button>` : `<button class="bt" data-g="tel">${ic("phone",1)} Telefon numarasıyla giriş</button>
+     <button class="bt ikincil" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>`}
      <p class="kvkk">Devam ederek <a href="#" data-kvkk>Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okuduğunuzu kabul edersiniz.</p>
    </div></div>`;
 G.tel = () => `<div class="giris"><div class="ust"><button class="geri" data-g="hos" aria-label="Geri">${ic("back")}</button></div>
@@ -598,7 +601,7 @@ G.onay = () => { const o = g().bulunan; return `<div class="giris"><div class="m
    <div class="daire-kart" style="margin-top:26px;width:100%;text-align:left"><span class="no">${esc(o.blok)}</span><div style="flex:1"><b style="font-size:17px">${esc(o.blok)} Blok · Daire ${o.daire}</b><div class="not">${esc(o.ad)} · ${esc(o.rol)}</div></div></div>
    <p class="not" style="margin-top:16px">Bu bilgiler yönetimin kayıtlarından gelir. Yanlışsa yönetime bildirin.</p></div>
    <div class="alt-alan"><button class="bt" data-g="gir">Devam et</button><button class="bt metin" data-g="yanlis">Bu benim dairem değil</button></div></div>`; };
-function girisCiz(){ const f = G[g().adim] || G.hos; $("#ekran").innerHTML = f(); $("#tab").hidden = true; girisBagla(); }
+function girisCiz(){ { const d = $("#denemeSerit"); if (d) d.hidden = CANLI() && (!V.oturum || !!V.oturum.token); } const f = G[g().adim] || G.hos; $("#ekran").innerHTML = f(); $("#tab").hidden = true; girisBagla(); }
 function girisBagla(){
   const ti = $("#telIn"); if (ti){ ti.focus(); ti.oninput = () => { const s = ti.selectionStart; ti.value = telBicim(ti.value); g().tel = ti.value.replace(/\D/g,""); }; }
   const at = $("#aktTel"); if (at) at.oninput = () => { at.value = telBicim(at.value); };
@@ -639,9 +642,15 @@ document.addEventListener("submit", async e => {
    UYGULAMA
    ====================================================================== */
 const SEK = [["ana","home","Ana sayfa"],["misafir","users","Misafir"],["kargo","package","Kargo"],["arac","car","Araçlarım"],["daha","menu","Daha"]];
-function tabCiz(){ const kg = V.kargo.filter(k=>k.durum==="kulube").length, ust = {rez:1,duyuru:1,acil:1,yaz:1,hane:1,bildirim:1,profil:1,bildAyar:1,market:1,kuafor:1,ariza:1,arizaDetay:1};
+/* CANLI sakin oturumu (gerçek daire): yalnızca gerçekten çalışan bölümler görünür. Diğerleri hazır olunca eklenecek. */
+const SADE = () => CANLI() && V.oturum && V.oturum.token;
+const SADE_SAYFA = ["ana","misafir","profil"];
+const SEK_SADE = [["ana","home","Ana sayfa"],["misafir","users","Misafir"],["profil","user","Hesabım"]];
+function tabCiz(){ if (SADE()){ $("#tab").innerHTML = SEK_SADE.map(([id,ikn,ad]) => `<button data-git="${id}" aria-current="${V.sayfa===id}">${ic(ikn)}${ad}</button>`).join(""); $("#tab").hidden = false; return; }
+  const kg = V.kargo.filter(k=>k.durum==="kulube").length, ust = {rez:1,duyuru:1,acil:1,yaz:1,hane:1,bildirim:1,profil:1,bildAyar:1,market:1,kuafor:1,ariza:1,arizaDetay:1};
   $("#tab").innerHTML = SEK.map(([id,ikn,ad]) => `<button data-git="${id}" aria-current="${V.sayfa===id || (id==="daha" && ust[V.sayfa]===1)}">${ic(ikn)}${ad}${id==="kargo"&&kg?`<em>${kg}</em>`:""}</button>`).join(""); $("#tab").hidden = false; }
-function uygCiz(){ if (!V.oturum){ girisCiz(); return; } $("#ekran").innerHTML = (S[V.sayfa] || S.ana)(); tabCiz(); }
+function uygCiz(){ { const d = $("#denemeSerit"); if (d) d.hidden = CANLI() && (!V.oturum || !!V.oturum.token); }   // gerçek uygulamada "deneme" şeridi yok
+  if (!V.oturum){ girisCiz(); return; } if (SADE() && !SADE_SAYFA.includes(V.sayfa)) V.sayfa = "ana"; $("#ekran").innerHTML = (S[V.sayfa] || S.ana)(); tabCiz(); }
 const MIS_CANLI = () => CANLI() && V.oturum && V.oturum.token;
 async function misafirYukle(){
   if (!MIS_CANLI() || V.misYuk) return; V.misYuk = true;
@@ -656,7 +665,23 @@ function git(s){ V.sayfa = s; uygCiz(); scrollTo(0,0); if (s === "misafir") misa
 const ustBar = (b, sag="", geri="ana") => `<div class="ust-bar">${geri?`<button class="ib" data-git="${geri}" aria-label="Geri">${ic("back")}</button>`:""}<h1>${b}</h1>${sag}</div>`;
 const selam = () => { const h = new Date().getHours(); return h < 6 ? "İyi geceler" : h < 12 ? "Günaydın" : h < 18 ? "İyi günler" : "İyi akşamlar"; };
 const S = {};
-S.ana = () => { const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"), bek = V.misafir.filter(m=>m.durum==="bekleniyor"), ice = V.misafir.filter(m=>m.durum==="iceride"), rz = V.rez;
+S.anaSade = () => { const o = V.oturum, bek = V.misafir.filter(m => m.durum === "bekleniyor").sort((a,b) => a.bas - b.bas), son = V.misafir.filter(m => m.durum === "geldi").slice(0,3);
+  const yetkisiz = V.misYetki === false;
+  return `<header class="bas">
+    <div class="bas-ust"><div class="bas-ad"><b>Bizimevler 1</b><small>${selam()}, ${esc(o.ad.split(" ")[0])}</small></div>
+      <button class="ib cam" data-git="profil" aria-label="Hesabım">${ic("user")}</button></div>
+    <span class="daire">${ic("building",1)} ${esc(o.blok)} Blok · Daire ${o.daire} · ${esc(o.rol || "")}</span>
+    <svg class="dalga" viewBox="0 0 400 46" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46V30C70 44 140 46 210 30S330 0 400 8v38z"/></svg>
+  </header>
+  <main>
+    ${yetkisiz ? `<section class="kart ic" style="display:flex;gap:12px;box-shadow:none"><span style="color:var(--muted)">${ic("lock")}</span><div class="not">Misafir bildirimi yalnızca <b>daire sahibi</b> ya da <b>kiracı</b> içindir. Misafirinizi onlardan bildirmelerini isteyin.</div></section>`
+      : `<section class="kart ic"><b style="font-size:17px">Misafiriniz mi gelecek?</b><p class="not" style="margin:6px 0 14px">Önceden bildirin; güvenlik ekranında “Beklenen misafir” olarak görünür, kapıda sizi aramalarına gerek kalmaz.</p><button class="bt" data-yeni="misafir">${ic("plus",1)} Misafir bildir</button></section>`}
+    ${bek.length ? `<div class="bolum">Beklenen misafirler</div><section class="kart">${bek.map(misafirSatir).join("")}</section>` : ""}
+    ${son.length ? `<div class="bolum">Son gelenler</div><section class="kart">${son.map(misafirSatir).join("")}</section>` : ""}
+    ${V.misHata ? `<section class="kart ic" style="box-shadow:none"><div class="not" style="color:#b42318">${esc(V.misHata)}</div></section>` : ""}
+    <section class="kart ic" style="box-shadow:none;background:var(--sunk)"><b style="font-size:14.5px">Yakında</b><div class="not" style="margin-top:4px">Kargo bildirimi, araç tanıtma, arıza bildirimi ve duyurular bu uygulamaya eklenecek.</div></section>
+  </main>`; };
+S.ana = () => { if (SADE()) return S.anaSade(); const o = V.oturum, kul = V.kargo.filter(k=>k.durum==="kulube"), bek = V.misafir.filter(m=>m.durum==="bekleniyor"), ice = V.misafir.filter(m=>m.durum==="iceride"), rz = V.rez;
   const hz = V.hizli.filter(h => h.bit > Date.now()), acik = V.ariza.filter(a => a.durum !== "cozuldu"), puansiz = V.ariza.filter(a => a.durum === "cozuldu" && !a.puan && !a.gizle);
   const ms = V.market.siparis.filter(x=>!["teslim","red"].includes(x.durum)), kr = V.kuafor.randevu.filter(x=>x.gun<=1 && x.durum!=="iptal");
   const akis = [
@@ -709,7 +734,7 @@ S.misafir = () => { const akt = V.misafir.filter(m=>["bekleniyor","iceride","sur
   <div class="bolum">Geçmiş</div><section class="kart">${ges.map(misafirSatir).join("") || `<div class="bos">—</div>`}</section></main>`; };
 function misafirSatir(m){ const [d,c] = MDUR[m.durum]; const alt = m.durum==="geldi" ? `${gunAd(m.giris)} ${saat(m.giris)} geldi` : m.durum==="gelmedi" ? `${gunAd(m.bas)} ${saat(m.bas)} bekleniyordu` : m.durum==="surekli" ? `${esc(m.gunler)} · ${gunAd(m.bit)} tarihine kadar` : m.durum==="cikti" ? `${gunAd(m.giris)} ${saat(m.giris)}–${saat(m.cikis)}` : m.durum==="iceride" ? `${saat(m.giris)} itibarıyla sitede` : m.durum==="iptal" ? "Davet iptal edildi" : `${gunAd(m.bas)} ${saat(m.bas)}–${saat(m.bit)}`;
   const tikla = ["bekleniyor","surekli"].includes(m.durum) ? (MIS_CANLI() ? `data-misdetay="${m.id}"` : `data-davet="${m.id}"`) : "";
-  return `<button class="satir" ${tikla}><span class="ik ${m.durum==="iceride"?"yesil":m.durum==="surekli"?"sari":m.durum==="bekleniyor"?"mavi":""}">${ic(m.tip==="surekli"?"repeat":"user",1)}</span><div class="m"><b>${esc(m.ad)}</b><small>${alt}</small><div style="margin-top:6px;display:flex;gap:6px;align-items:center">${m.plaka?plaka(m.plaka):`<span class="rozet r-gri">${ic("walk",1)} Yaya</span>`}<span class="rozet ${c}">${d}</span></div></div>${tikla?`<span class="s">${ic("qr",1)}</span>`:""}</button>`; }
+  return `<button class="satir" ${tikla}><span class="ik ${m.durum==="iceride"?"yesil":m.durum==="surekli"?"sari":m.durum==="bekleniyor"?"mavi":""}">${ic(m.tip==="surekli"?"repeat":"user",1)}</span><div class="m"><b>${esc(m.ad)}</b><small>${alt}</small><div style="margin-top:6px;display:flex;gap:6px;align-items:center">${m.plaka?plaka(m.plaka):`<span class="rozet r-gri">${ic("walk",1)} Yaya</span>`}<span class="rozet ${c}">${d}</span></div></div>${tikla?`<span class="s">${ic(MIS_CANLI() ? "chev" : "qr",1)}</span>`:""}</button>`; }
 function misafirFormu(){ const t = new Date(Date.now()+30*6e4), hh = String(t.getHours()).padStart(2,"0")+":"+String(t.getMinutes()).padStart(2,"0");
   sheet(`<div class="tutamak"></div><h3>Misafir bildir</h3><p class="alt">Güvenlik ekranına “beklenen misafir” olarak düşer.</p>
   <form id="misafirForm" data-tip="tek"><div class="secim" id="mTip" style="margin-bottom:16px"><button type="button" data-mt="tek" aria-pressed="true">Tek seferlik</button><button type="button" data-mt="surekli" aria-pressed="false">Sürekli izin</button></div>
@@ -771,10 +796,10 @@ S.daha = () => { const o = V.oturum; return `${ustBar("Daha fazla","", "")}<main
   <section class="kart">${satirLink("market","store","Can Market","Sipariş verin, kapınıza gelsin")}${satirLink("kuafor","scissors","Kuaför salonu","Randevu alın")}</section>
   <section class="kart">${satirLink("rez","cal","Rezervasyon","Halı saha, kamelya, toplantı salonu")}${satirLink("duyuru","mega","Duyurular","Yönetim ve teknik servis")}${satirLink("acil","siren","Acil ve rehber","Güvenlik, teknik servis, yönetim")}${satirLink("yaz","mail","Yönetime yaz","Öneri, şikâyet, teşekkür")}${satirLink("hane","users","Hane üyeleri","Ailenizi ekleyin")}${satirLink("bildirim","msg","Bildirim geçmişi","")}</section>
   <section class="kart">${satirLink("ariza","wrench","Arızalarım","Bildir, takip et, puanla")}${satirLink("bildAyar","bell","Bildirim ayarları", bildIzin()==="granted" ? "Açık" : "Kapalı")}<button class="satir" data-tema><span class="ik">${ic("sun",1)}</span><div class="m"><b>Görünüm</b><small>Açık / koyu</small></div><span class="s">${ic("chev",1)}</span></button><button class="satir" data-kvkk><span class="ik">${ic("lock",1)}</span><div class="m"><b>Kişisel veriler</b><small>Aydınlatma metni</small></div><span class="s">${ic("chev",1)}</span></button></section></main>`; };
-S.profil = () => { const o = V.oturum; return `${ustBar("Hesabım","","daha")}<main>
+S.profil = () => { const o = V.oturum; return `${ustBar("Hesabım","",SADE() ? "ana" : "daha")}<main>
   <section class="kart ic" style="text-align:center"><div class="logo" style="margin:4px auto 12px;width:64px;height:64px;border-radius:20px;font:800 22px var(--font)">${esc(o.ad.split(" ").map(x=>x[0]).join("").slice(0,2))}</div><b style="font-size:19px">${esc(o.ad)}</b><div class="not">${esc(o.rol)}</div></section>
   <section class="kart"><div class="satir"><span class="ik">${ic("building",1)}</span><div class="m"><b>${esc(o.blok)} Blok · Daire ${o.daire}</b><small>Kayıtlı daire</small></div></div><div class="satir"><span class="ik">${ic("phone",1)}</span><div class="m"><b>+90 ${telGizle(o.tel)}</b><small>Doğrulanmış numara</small></div><span class="rozet r-yesil">${ic("check",1)} Doğrulandı</span></div><div class="satir"><span class="ik">${ic("shield",1)}</span><div class="m"><b>Bu telefonda oturum açık</b><small>${new Date(o.cihaz).toLocaleDateString("tr-TR",{day:"numeric",month:"long",year:"numeric"})} tarihinden beri</small></div></div></section>
-  <section class="kart"><button class="satir" data-cikis style="color:var(--bad)"><span class="ik kirmizi">${ic("logout",1)}</span><div class="m"><b>Çıkış yap</b><small>Tekrar girişte SMS kodu istenir</small></div></button></section>
+  <section class="kart"><button class="satir" data-cikis style="color:var(--bad)"><span class="ik kirmizi">${ic("logout",1)}</span><div class="m"><b>Çıkış yap</b><small>${SADE() ? "Tekrar girişte aktivasyon kodu ya da yönetim onayı gerekir" : "Tekrar girişte SMS kodu istenir"}</small></div></button></section>
   <p class="not" style="text-align:center">Bilgileriniz yanlışsa yönetime bildirin.</p></main>`; };
 S.duyuru = () => `${ustBar("Duyurular","","daha")}<main><section class="kart">${V.duyuru.map(d=>`<div class="satir" style="align-items:flex-start"><span class="ik ${d.onemli?"sari":""}">${ic(d.ik,1)}</span><div class="m"><b style="white-space:normal">${esc(d.baslik)}</b><small style="white-space:normal;margin-top:2px">${esc(d.metin)}</small><small style="margin-top:6px">${gunAd(d.ts)} · Yönetim</small></div></div>`).join("")}</section>
   <section class="kart ic anket"><div style="font-weight:700;display:flex;gap:8px;align-items:center">${ic("chart",1)} Anket</div><div style="margin-top:8px;font-weight:600">${esc(V.anket.soru)}</div>${anketCiz()}</section></main>`;
@@ -1137,9 +1162,8 @@ async function talepKontrol(elle){
         let ok = false; try { const r = await fsm.getDoc(fsm.doc(db, "ayar", "roller")); const R = r.exists() ? r.data() : {}, e = (u.email||"").toLowerCase();
           ok = false; } catch(_){}   // şimdilik yalnızca teknisyen
         if (ok){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık."); return; }
-      if (!u){ if (yerelKod()){ try { await au.signInAnonymously(auth); return; } catch(e){} } kilitle("Teknisyen hesabınla giriş yap ya da önce Bizimevler 1 uygulamasına yönetim kodunla gir."); return; }
-      const ad = await kodIzin();
-      if (ad){ if ($("#uyg").hidden) baslat(); } else kilitle("Bu önizleme şimdilik yalnızca davetlilere açık. Yönetim kodunla giriş yaptıysan teknisyene haber ver."); });
+      if (!u){ try { await au.signInAnonymously(auth); return; } catch(e){ kilitle("Bağlantı kurulamadı, sayfayı yenileyin."); return; } }
+      if ($("#uyg").hidden) baslat(); });   // sakinlere açık: daireye bağlanmayı postacı doğrular
   } catch(e){ $("#kilitYazi").textContent = "Bağlantı kurulamadı, sayfayı yenileyin."; }
 })();
 </script>
