@@ -1354,7 +1354,7 @@ async function fsYama(sa, yol, veri, varOlmali) {
   if (!r.ok) throw new Error("yazma " + yol + " " + r.status);
 }
 async function sakinIzin(env, sa, g, ip) {
-  if (!hsSinir("sk" + ip, 12)) return { hata: "Çok sık deneme yapıldı, bir dakika sonra tekrar deneyin", kod: 429 };
+  if (!hsSinir("sk" + ip, 40)) return { hata: "Çok sık deneme yapıldı, bir dakika sonra tekrar deneyin", kod: 429 };
   const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return { hata: "Oturum doğrulanamadı, sayfayı yenileyin", kod: 401 };
   const ayar = (await fsOku(sa, "muhasebe/ayar")) || {};
   let tek = false; try { const k = await hsKim(env, sa, g); tek = !!k && k.rol === "teknisyen"; } catch (e) {}
@@ -1666,7 +1666,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.12.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.12.1: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

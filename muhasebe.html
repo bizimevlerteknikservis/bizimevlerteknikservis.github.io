@@ -495,7 +495,7 @@ function arCsv(){
   const u = URL.createObjectURL(new Blob([csv], {type:"text/csv;charset=utf-8"})), l = document.createElement("a"); l.href = u; l.download = `araclar-${new Date().toISOString().slice(0,10)}.csv`; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u), 2000);
 }
 document.addEventListener("click", async e => {
-  const t = e.target.closest("[data-aronay],[data-arred],[data-arres],[data-arhik],[data-arcsv],[data-arekle],[data-arsil],[data-arayar],[data-arlimit]"); if (!t) return;
+  const t = e.target.closest("[data-aronay],[data-arred],[data-arres],[data-arhik],[data-arcsv],[data-arekle],[data-arsil],[data-arayar],[data-arlimit],[data-skayar]"); if (!t) return;
   if (t.dataset.aronay) arOnay(t.dataset.aronay, t);
   else if (t.dataset.arred) arRed(t.dataset.arred);
   else if (t.dataset.arres){ const x = (ST.arT||[]).find(y=>y.id===t.dataset.arres); if (x && x.ruhsat) modal(`<div class="bas"><h3>Ruhsat · ${esc(arBicim(x.plaka))}</h3><button class="ibtn" data-act="kapat">✕</button></div><img src="${x.ruhsat}" alt="Ruhsat" style="width:100%;border-radius:12px">`); }
@@ -504,6 +504,7 @@ document.addEventListener("click", async e => {
   else if (t.dataset.arekle) arElle();
   else if (t.dataset.arsil){ const a = (ST.arac||[]).find(x=>x.plaka===t.dataset.arsil); if (!a || !confirm(`${arBicim(a.plaka)} (${a.blok}/${a.no}) silinsin mi? Hikvision'dan da silmeyi unutmayın.`)) return;
     try { await DB.arYaz(a.plaka, {aktif:false, silTs:NOW(), silBy:ST.kim}); toast("Silindi · Hikvision'dan da silin"); } catch(err){ hata(err); } }
+  else if (t.dataset.skayar){ e.preventDefault(); try { await DB.ayarYaz({sakinAcik: t.dataset.skayar}); ST.ayar.sakinAcik = t.dataset.skayar; toast(t.dataset.skayar === "acik" ? "Sakin uygulaması sakinlere açıldı" : "Sakin uygulaması test moduna alındı"); skKodlarModal(); } catch(err){ hata(err); } }
   else if (t.dataset.arayar){ e.preventDefault(); try { await DB.ayarYaz({aracAcik: t.dataset.arayar}); toast(t.dataset.arayar==="acik" ? "Araç kaydı sakinlere açıldı" : "Araç kaydı yalnızca sizde (test)"); } catch(err){ hata(err); } }
   else if (t.dataset.arlimit){ e.preventDefault(); const v = prompt("Bir daire en fazla kaç araç kaydedebilsin? (1–6)", ST.ayar.aracLimit || 2); const n = parseInt(v,10); if (n>=1 && n<=6) try { await DB.ayarYaz({aracLimit:n}); } catch(err){ hata(err); } }
 });
@@ -1047,7 +1048,9 @@ function skKodlarModal(){
     <div class="arac">${kodsuz.length ? `<button class="btn" data-act="skTopluUret">Kodu olmayan ${kodsuz.length} daireye kod üret</button>` : ""}${kodlu.length ? `<button class="btn ikincil" data-act="skTopluYaz">🖨 ${kodlu.length} fişi yazdır (sayfada 8)</button><button class="btn ikincil" data-act="skCsv">⬇ Kod listesi (Excel)</button>` : ""}</div>
     <h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">Başvurular</h2>
     <div class="arac"><button class="btn ikincil" data-act="skListe">Başvuruları aç (${skBekleyen().length} bekliyor)</button></div>
-    <p class="note">Şu an test aşamasında: sakin uygulaması yalnızca sizin teknisyen hesabınızla açılır. Kodları sakinlere dağıtmadan önce bana haber verin, uygulamayı herkese birlikte açalım. SMS ile giriş daha sonra eklenecek.</p>`, skKodlarModal);
+    <h2 style="font-size:12.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px">Uygulama durumu</h2>
+    <div class="seg"><button aria-pressed="${ST.ayar.sakinAcik === "acik" ? "false" : "true"}" data-skayar="test">Test (yalnız siz)</button><button aria-pressed="${ST.ayar.sakinAcik === "acik" ? "true" : "false"}" data-skayar="acik">Sakinlere açık</button></div>
+    <p class="note">${ST.ayar.sakinAcik === "acik" ? "Açık: aktivasyon kodu olan ya da başvurusu onaylanan sakinler girebilir. Şimdilik uygulamada <b>misafir bildirimi</b> var; misafiri yalnız daire sahibi ve kiracı bildirebilir." : "Test: aktivasyon kodu ve başvurular yalnızca sizin teknisyen hesabınızla çalışır. Sakinler kodu girse de “henüz açılmadı” görür."} SMS ile giriş daha sonra eklenecek.</p>`, skKodlarModal);
 }
 document.addEventListener("click", async e => {
   const t = e.target.closest("[data-sksil],[data-skekle],[data-skuret],[data-skyaz],[data-skpay],[data-skonay],[data-skred],[data-act^='sk']"); if (!t) return;
