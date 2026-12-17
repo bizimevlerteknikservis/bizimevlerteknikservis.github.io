@@ -2366,8 +2366,11 @@ function FirebaseStore(cfg){
       return fs.onSnapshot(q, s => cb(s.docs.map(toObj)), e => { console.error(e); toast("Kayıtlar okunamadı: " + e.code); });
     },
     async create(a){
+      // Oturum düşmüşse (iPhone'da anonim giriş bazen geç gelir) bir kez daha dene
+      if (!user){ try { const c = await au.signInAnonymously(auth); user = c.user; } catch(e){ const x = new Error("oturum açılamadı"); x.code = "oturum/" + (e.code || "yok"); throw x; } }
       const ref = fs.doc(fs.collection(db,"appointments"));
-      const rec = {...a, uid: user.uid, status: "bekliyor", note: "", createdAt: Date.now()};
+      const temiz = Object.fromEntries(Object.entries(a).filter(([,v]) => v !== undefined));   // boş alan (undefined) Firestore'u reddettirir
+      const rec = {...temiz, uid: user.uid, status: "bekliyor", note: "", createdAt: Date.now()};
       await fs.setDoc(ref, rec);
       bildirimTetik("ariza", ref.id);
       return {...rec, id: ref.id};
@@ -2615,6 +2618,15 @@ function formEksik(){
   if (!f.name.trim()) E.push("ad soyad"); if (!f.flat.trim()) E.push("daire no");
   const t = f.phone.replace(/\D/g,""); if (t.length < 10) E.push(t.length ? "telefon (eksik rakam)" : "telefon");
   return E.length ? "Göndermek için eksik: <b>" + E.join(", ") + "</b>" : "";
+}
+/* Gönderme hatası: sebebi ve kısa kodu göster (teknisyen ekran görüntüsünden anlayabilsin) */
+function gonderHata(err){
+  const k = String((err && (err.code || err.name)) || "bilinmiyor").replace(/^firestore\//, "");
+  const neden = !navigator.onLine || /unavailable|network|deadline/.test(k) ? "İnternet bağlantısı yok ya da zayıf. Bağlantıyı kontrol edip tekrar deneyin."
+    : /oturum|unauthenticated/.test(k) ? "Uygulama sunucuya bağlanamadı. Sayfayı kapatıp yeniden açın, sonra tekrar deneyin."
+    : /resource-exhausted/.test(k) ? "Sistem şu an yoğun. Birkaç dakika sonra tekrar deneyin."
+    : "Beklenmeyen bir sorun oluştu. Tekrar deneyin; düzelmezse bu ekranın görüntüsünü teknisyene gönderin.";
+  return `Gönderilemedi. ${neden} (kod: ${k})`;
 }
 function formHazir(){
   const f = S.form;
@@ -9664,7 +9676,7 @@ document.addEventListener("click", async e => {
         p.foto = [];
         p.kayitli = true; p.kimlikAc = false;
         scrollTo(0,0);
-      } catch(err){ console.error(err); S.err = (err && err.code === "permission-denied") ? "Gönderilemedi: personel kodunuz geçersiz ya da pasif. Teknisyene başvurun." : "Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin."; if (err && err.code === "permission-denied") kodYokla(); }
+      } catch(err){ console.error(err); S.err = (err && err.code === "permission-denied") ? "Gönderilemedi: personel kodunuz geçersiz ya da pasif. Teknisyene başvurun." : gonderHata(err); if (err && err.code === "permission-denied") kodYokla(); }
       S.sending = false; render();
     }
     else if (/^kap[A-Z]/.test(act)){ await kapAksiyon(act, v); return; }
@@ -9716,7 +9728,7 @@ document.addEventListener("click", async e => {
         scrollTo(0,0);
       } catch(err){
         console.error(err);
-        S.err = "Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.";
+        S.err = gonderHata(err);
       }
       S.sending = false; render();
     }
