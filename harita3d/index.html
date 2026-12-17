@@ -62,4 +62,4 @@ function ac(v){p.classList.toggle("kapali",!v);b.setAttribute("aria-expanded",v?
 b.addEventListener("click",function(e){e.stopPropagation();ac(p.classList.contains("kapali"));});
 p.addEventListener("click",function(e){if(e.target!==b&&!b.contains(e.target)&&p.classList.contains("kapali")===false){clearTimeout(t);t=setTimeout(function(){ac(false)},15000);}});
 document.addEventListener("pointerdown",function(e){if(!p.contains(e.target))ac(false);});})();</script>
-<script type="module" src="model.js?v=23"></script></body></html>
+<script type="module" src="model.js?v=24"></script></body></html>
