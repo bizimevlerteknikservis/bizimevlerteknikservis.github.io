@@ -450,7 +450,10 @@ function ata(konum){const P=[];for(const id in konum){const c=konum[id];if(c)ANK
 const KR={bad:0xffd0cb,warn:0xffe3b8,ok:0xd5f0de},SIRA={ok:1,warn:2,bad:3};
 function durumUygula(){const kd={};for(const id in ET){const o=ET[id],s=DURUM[id];if(!s){o.i.hidden=true;continue}
   o.i.hidden=false;o.i.className=s.d;o.i.textContent=s.d=='ok'?'✓':s.n;const ki=ANK[BLOK[id]].ki;if(!kd[ki]||SIRA[s.d]>SIRA[kd[ki]])kd[ki]=s.d}
- KULE.forEach((k,ki)=>k.me.material.color.setHex(kd[ki]?KR[kd[ki]]:k.renk))}
+ KULE.forEach((k,ki)=>{const d=kd[ki];k.me.material.color.setHex(k.renk);   // bina kendi renginde kalır; yalnız tepesi durumu gösterir
+  if(d&&!k.tac){const f=1.018,P=k.pts.map(p=>[k.x+(p[0]-k.x)*f,k.w+(p[1]-k.w)*f]);k.tacM=M('#ffffff',{emissive:'#ffffff',emissiveIntensity:.45,roughness:.5});k.tac=extr(P,TH-2.4,2.9,k.tacM);k.tac.castShadow=false}
+  if(k.tac){k.tac.visible=!!d;if(d){k.tacM.color.setHex(TR[d]);k.tacM.emissive.setHex(TR[d])}}})}
+const TR={bad:0xef4444,warn:0xf59e0b,ok:0x22c55e};
 etk.addEventListener('click',e=>{const t=e.target.closest('.et');if(t)ust('g3BlokTik',t.dataset.blok)});
 let IS={};
 const isaret=list=>{const yeni={};for(const o of list||[]){let e=IS[o.k];delete IS[o.k];if(!e){const d=document.createElement('div');etk.append(d);e={d,html:null}}
