@@ -311,7 +311,8 @@ body.tek-kapi .tabela b{font-size:72px} body.tek-kapi .btn.buyuk{min-height:84px
 const P = new URLSearchParams(location.search);
 const SITE = {
   ad: P.get("site") || "Bizimevler 1",
-  bloklar: ["A1","A2","A3","A4","A5","A6","A7","B1","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","F1","F2"],
+  // Sitedeki bloklar, diyafon sistemindeki sırasıyla: A1=1 … A7=7, B2=8 … B6=12, C1=13 … C4=16, D1=17 … D4=20, F1=21, F2=22 (B1 yok)
+  bloklar: ["A1","A2","A3","A4","A5","A6","A7","B2","B3","B4","B5","B6","C1","C2","C3","C4","D1","D2","D3","D4","F1","F2"],
   daireMax: 200,
   geceBas: 23, geceBit: 7,
   calmaSn: 20,                         // deneme: 20 sn (gerçekte 45 sn)
@@ -319,6 +320,8 @@ const SITE = {
   beklenen: {"34 KYS 417": {blok:"C2", daire:8, ad:"Misafir (sakin önceden bildirdi)"}},
   sakinAraci: {"34 BZM 101": {blok:"A3", daire:12}}
 };
+/* Diyafon numarası: güvenlik telefonunda "blok sıra no - daire" diye aranır. A4/17 → 4-17, C1/45 → 13-45 */
+const diyafonNo = (blok, daire) => { const i = SITE.bloklar.indexOf(blok); return i < 0 ? "" : `${i + 1}-${daire}`; };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const saat = t => new Date(t).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
@@ -424,7 +427,7 @@ function tablet(d){ $("#tablet").dataset.durum = d; }
 async function kapiSoz(metin, duyulan){ $("#soz").textContent = metin; if (duyulan !== undefined) $("#duyulan").textContent = duyulan; tablet("konusuyor");
   if (MASA()) return new Promise(r => setTimeout(r, 500)); await soyle(metin, "kapi"); }
 function tabelaGoster(v){ const t = $("#tabela"); t.hidden = false; t.classList.remove("yeni"); void t.offsetWidth; t.classList.add("yeni");
-  $("#tabelaKod").textContent = v.plaka || `${v.blok} / ${v.daire}`; $("#tabelaTip").textContent = v.plaka ? (v.etiket || "Araç") : (v.tip || "Ziyaretçi") + (v.ad ? `, ${v.ad}` : ""); }
+  $("#tabelaKod").textContent = v.plaka || `${v.blok} / ${v.daire}`; $("#tabelaTip").textContent = v.plaka ? (v.etiket || "Araç") : (v.tip || "Ziyaretçi") + (v.ad ? `, ${v.ad}` : "") + (v.blok && v.daire ? `, diyafon ${diyafonNo(v.blok, v.daire)}` : ""); }
 const ADIM_SES = ["Dinlendi","Anlaşıldı","Daire arandı","Sakin onayı","Kapı"];
 const ADIM_PLAKA = ["Plaka okundu","Kayıtlarla eşleşti","Karar","Kapı"];
 function yeniVaka(o){ S.vaka = {id: Date.now(), bas: Date.now(), kanal:"ses", adim:"dinliyor", guvenlik:false, ...o};
@@ -466,7 +469,7 @@ function olcuCiz(){
 let calma = null;
 function daireCal(v){
   const kisi = {"Kurye":"Kapıda kurye var","Kargo":"Kapıda kargo var","Yemek / market":"Siparişiniz geldi","Teknik servis":"Kapıda servis var","Taksi":"Taksiniz geldi","Misafir":"Kapıda misafiriniz var"}[v.tip] || "Kapıda size gelen biri var";
-  $("#ekranDaire").textContent = `${v.blok} Blok, daire ${v.daire}`; $("#daireBaslik").textContent = `${v.blok}/${v.daire} dairesindeki diyafon`;
+  $("#ekranDaire").textContent = `${v.blok} Blok, daire ${v.daire} (diyafon ${diyafonNo(v.blok, v.daire)})`; $("#daireBaslik").textContent = `${v.blok}/${v.daire} dairesindeki diyafon`;
   $("#ekranBos").hidden = true; $("#cagri").hidden = false; $("#ekran").classList.add("caliyor");
   $("#cagriKim").textContent = kisi; $("#cagriNot").textContent = v.ad ? `Adını ${v.ad} olarak söyledi` : "Ana kapıdan, Nöbetçi arıyor";
   const cumle = {"Kurye":"Kapıda size gelen bir kurye var","Kargo":"Kapıda kargonuz var","Yemek / market":"Siparişiniz kapıda","Teknik servis":"Kapıda size gelen teknik servis var","Taksi":"Taksiniz kapıda","Misafir":"Kapıda size gelen bir misafir var"}[v.tip] || "Kapıda size gelen biri var";
@@ -534,7 +537,7 @@ async function onayla(evet){
   if (!evet){ v.adim = "dinliyor"; v.blok = v.daire = null; $("#tabela").hidden = true; adim(1, "suruyor", "düzeltiliyor"); await kapiSoz("Tamam. Blok ve daireyi tekrar söyler misiniz?"); if (!S.senaryo) dinle(); return; }
   if (S.gece && MASA() && !v.geceOk){ v.adim = "gece"; adim(2, "suruyor", "gece saati"); guvCiz(); if (S.senaryo) setTimeout(() => S.vaka === v && v.adim === "gece" && guvKarar("gecear"), 2200); return; }
   if (S.gece && !MASA()){ adim(2, "hata", "gece aranmaz"); return guvenlige(`Gece saatleri (${SITE.geceBas}:00–0${SITE.geceBit}:00): daire aranmadı, güvenliğe aktarıldı.`); }
-  v.adim = "araniyor"; adim(2, "suruyor", "çalıyor"); tablet("bekliyor");
+  v.adim = "araniyor"; adim(2, "suruyor", `${diyafonNo(v.blok, v.daire)} çalıyor`); tablet("bekliyor");
   $("#soz").textContent = MASA() ? `${v.blok} / ${v.daire} aranıyor…` : "Daireyi arıyorum, lütfen bekleyin";
   if (!MASA()) soyle("Daireyi arıyorum, lütfen bekleyin.");
   setTimeout(() => S.vaka === v && v.adim === "araniyor" && daireCal(v), 1800);
