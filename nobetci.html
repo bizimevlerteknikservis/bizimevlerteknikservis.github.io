@@ -167,6 +167,12 @@ body.tek-kapi .ipucu{font-size:19px;max-width:520px}
 .rozet.gec{background:rgba(43,182,107,.16);color:#7FE0AA}
 .rozet.dur{background:rgba(229,72,77,.16);color:#FF9A9D}
 .rozet.sinyal{background:rgba(244,180,0,.14);color:#FFD566}
+.gor{background:#1C2532;border:1px solid var(--cizgi);border-radius:var(--r1);padding:10px 12px;margin-top:14px;display:grid;gap:7px;font-size:14.5px;line-height:1.4}
+.gor p{margin:0;display:grid;grid-template-columns:64px 1fr;gap:8px}
+.gor p b{font-weight:700;font-size:13px;padding-top:1px}
+.gor .robot b{color:var(--bilgi)} .gor .sakin b{color:#7FE0AA} .gor .guv b{color:#FFD566}
+.gor .bek{color:var(--soluk);font-style:italic}
+.karar .uc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .kart h3.baslik{margin:0 0 10px;font:600 15px var(--govde);color:var(--soluk)}
 
 /* senaryolar */
@@ -206,6 +212,10 @@ body.tek-kapi .tabela b{font-size:72px} body.tek-kapi .btn.buyuk{min-height:84px
     <svg viewBox="0 0 40 40" aria-hidden="true"><rect x="3" y="3" width="34" height="34" rx="9" fill="#F4B400"/><path d="M11 27h18M14 27V17a6 6 0 0 1 12 0v10" fill="none" stroke="#1B2330" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="17" r="2.6" fill="#1B2330"/></svg>
     <div><b>Nöbetçi</b><span id="siteAd">Bizimevler 1 kapı asistanı</span></div>
   </div>
+  <div class="mod" id="girisSec" role="group" aria-label="Kim söyler">
+    <button data-giris="masa" aria-pressed="true">Güvenlik söyler</button>
+    <button data-giris="kapi" aria-pressed="false">Kapı ekranı</button>
+  </div>
   <div class="mod" role="group" aria-label="Çalışma şekli">
     <button data-mod="asistan" aria-pressed="true">Asistan</button>
     <button data-mod="yari" aria-pressed="false">Yarı otomatik</button>
@@ -218,15 +228,15 @@ body.tek-kapi .tabela b{font-size:72px} body.tek-kapi .btn.buyuk{min-height:84px
 
 <main class="sahne">
   <!-- KAPI EKRANI -->
-  <section class="bolum kapi" aria-labelledby="hKapi">
-    <h2 id="hKapi"><i id="kapiLed"></i>Kapıdaki ekran</h2>
+  <section class="bolum kapi" aria-label="Söyleme ekranı">
+    <h2><i id="kapiLed"></i><span id="hKapi">Kapıdaki ekran</span></h2>
     <div class="tablet" id="tablet" data-durum="hazir">
       <div class="site" id="tabletSite">Bizimevler 1</div>
       <div class="isaret" aria-hidden="true"><div class="halka"></div><div class="halka d2"></div>
         <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg></div></div>
       <p class="soz" id="soz" aria-live="polite">Hoş geldiniz</p>
       <p class="duyulan" id="duyulan"></p>
-      <div class="ipucu" id="ipucu"><p>Dokunun ve hangi blok, hangi daireye geldiğinizi söyleyin.</p><span>“A4, 17, kuryeyim”</span><span>“B2 blok 23, misafirim”</span><span>“C1 45, kargo”</span></div>
+      <div class="ipucu" id="ipucu"></div>
       <div class="tabela" id="tabela" hidden><b id="tabelaKod">A4 / 17</b><small id="tabelaTip">Kurye</small></div>
       <div class="evethayir" id="eh" hidden>
         <button class="btn gec" data-k="evet">Evet, doğru</button>
@@ -264,7 +274,7 @@ body.tek-kapi .tabela b{font-size:72px} body.tek-kapi .btn.buyuk{min-height:84px
       </div>
       <div class="marka2">Mevcut Hikvision daire monitörü</div>
     </div>
-    <p class="aciklama">Sakinin telefonunda uygulama gerekmez. Arama, dairedeki diyafon monitörüne normal kapı zili gibi düşer; sakin alışık olduğu <b>Kapı aç</b> tuşuna basar.</p>
+    <p class="aciklama" id="daireAciklama">Sakinin telefonunda uygulama gerekmez. Arama, dairedeki diyafon monitörüne normal kapı zili gibi düşer; sakin alışık olduğu <b>Kapı aç</b> tuşuna basar.</p>
   </section>
 
   <!-- GÜVENLİK EKRANI -->
@@ -314,12 +324,37 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const saat = t => new Date(t).toLocaleTimeString("tr-TR", {hour:"2-digit", minute:"2-digit"});
 
 /* ---------- durum ---------- */
-const S = { mod:"asistan", gece:false, ses:true, vaka:null, defter:[], tekrar:0, senaryo:null, zaman:[] };
+const S = { giris:"masa", mod:"asistan", gece:false, ses:true, vaka:null, defter:[], tekrar:0, senaryo:null, zaman:[] };
 const MODNOT = {
   asistan: "Asistan: Nöbetçi dinler, anlar, daireyi arar ve onayı alır. Kapıyı güvenlik tek tuşla açar.",
   yari: "Yarı otomatik: sakin onaylarsa ya da araç önceden bildirilmişse kapı kendiliğinden açılır. Belirsiz her durum güvenliğe gider.",
   otomatik: "Otomatik: güvenlik yalnızca istisnalara bakar. Yasaklı plaka ve reddedilen girişler yine güvenliğe gider."
 };
+
+const MASA = () => S.giris === "masa";
+/* Güvenlik söyler (masa): kapıya donanım yok. Güvenlik mikrofona söyler, robot daireyi arayıp sakinle konuşur, güvenlik hoparlörden dinler.
+   Kapı ekranı (kapi): ziyaretçi kapıdaki tablete söyler. İki şekil aynı beyni kullanır. */
+const METIN = {
+  masa: { baslik:"Güvenlik masası", site: () => `${SITE.ad} güvenlik kulübesi`, soz:"Kimin geldiğini söyleyin", btn:"Söylemek için dokunun (F2)", yaz:"ya da yazın: A4 17 kurye",
+    ipucu:`<p>Ziyaretçiyi dinleyin, sonra düğmeye basıp söyleyin. Robot daireyi arar, siz konuşmayı hoparlörden duyarsınız.</p><span>“A4 17 kurye”</span><span>“B2 23 misafir, adı Selin”</span><span>“C1 45 kargo”</span>`,
+    tus:["Kapı aç","“Gelsin”","“Gelmesin”"], aciklama:"Robot daireyi mevcut Hikvision diyafon sistemi üzerinden arar ve sakinle konuşur. Sakin “gelsin” der ya da alışık olduğu <b>Kapı aç</b> tuşuna basar. Sakinin telefonunda uygulama gerekmez." },
+  kapi: { baslik:"Kapıdaki ekran", site: () => SITE.ad, soz:"Hoş geldiniz", btn:"Konuşmak için dokunun", yaz:"ya da yazın: A4 17, kuryeyim",
+    ipucu:`<p>Dokunun ve hangi blok, hangi daireye geldiğinizi söyleyin.</p><span>“A4, 17, kuryeyim”</span><span>“B2 blok 23, misafirim”</span><span>“C1 45, kargo”</span>`,
+    tus:["Kapı aç","Konuş","Reddet"], aciklama:"Sakinin telefonunda uygulama gerekmez. Arama, dairedeki diyafon monitörüne normal kapı zili gibi düşer; sakin alışık olduğu <b>Kapı aç</b> tuşuna basar." }
+};
+function arayuz(){
+  const m = METIN[S.giris];
+  $("#hKapi").textContent = m.baslik; $("#tabletSite").textContent = m.site(); $("#ipucu").innerHTML = m.ipucu;
+  $("#konusBtn span").textContent = m.btn; $("#yazGir").placeholder = m.yaz; $("#daireAciklama").innerHTML = m.aciklama;
+  document.querySelectorAll(".tus").forEach((b, i) => b.lastChild.textContent = m.tus[i]);
+  document.querySelectorAll("#girisSec button").forEach(x => x.setAttribute("aria-pressed", x.dataset.giris === S.giris));
+  document.querySelectorAll("#eh button").forEach((x, i) => x.textContent = MASA() ? ["Hemen ara","Yanlış, iptal"][i] : ["Evet, doğru","Hayır"][i]);
+  $("#tablet").classList.toggle("masa", MASA());
+  $("#senaryolar").innerHTML = SENARYOLAR.map((s, i) => `<button data-sc="${i}">${esc(MASA() && s.masaAd || s.ad)}<small>${esc(MASA() && s.masaNot || s.not)}</small></button>`).join("");
+  if (!S.vaka) $("#soz").textContent = m.soz;
+  telefon(false);
+}
+function logla(kim, m){ const v = S.vaka; if (!v) return; (v.log = v.log || []).push({kim, m}); guvCiz(); }
 
 /* ---------- ses: konuşma ve dinleme ---------- */
 let SES_TR = null;
@@ -386,7 +421,8 @@ function anla(ham){
 
 /* ---------- arayüz parçaları ---------- */
 function tablet(d){ $("#tablet").dataset.durum = d; }
-async function kapiSoz(metin, duyulan){ $("#soz").textContent = metin; if (duyulan !== undefined) $("#duyulan").textContent = duyulan; tablet("konusuyor"); await soyle(metin, "kapi"); }
+async function kapiSoz(metin, duyulan){ $("#soz").textContent = metin; if (duyulan !== undefined) $("#duyulan").textContent = duyulan; tablet("konusuyor");
+  if (MASA()) return new Promise(r => setTimeout(r, 500)); await soyle(metin, "kapi"); }
 function tabelaGoster(v){ const t = $("#tabela"); t.hidden = false; t.classList.remove("yeni"); void t.offsetWidth; t.classList.add("yeni");
   $("#tabelaKod").textContent = v.plaka || `${v.blok} / ${v.daire}`; $("#tabelaTip").textContent = v.plaka ? (v.etiket || "Araç") : (v.tip || "Ziyaretçi") + (v.ad ? `, ${v.ad}` : ""); }
 const ADIM_SES = ["Dinlendi","Anlaşıldı","Daire arandı","Sakin onayı","Kapı"];
@@ -401,7 +437,12 @@ function guvCiz(){
   const alt = v.kanal === "plaka" ? (v.blok ? `${v.blok} / ${v.daire}` : "Kapı girişi") : (v.blok ? `${v.blok} Blok, ${v.daire} numara` : "Daire bekleniyor");
   const kod = v.kanal === "plaka" ? `<div class="kod plaka">${esc(v.plaka)}</div>` : `<div class="kod">${v.blok ? `${v.blok}/${v.daire}` : "?"}</div>`;
   let karar = "";
-  if (v.adim === "onaylandi" && S.mod === "asistan") karar = `<div class="bilgi gec">Sakin onayladı. Kapıyı açabilirsiniz.</div><div class="iki"><button class="btn gec" data-g="ac">Kapıyı aç</button><button class="btn acik" data-g="red">Geri çevir</button></div>`;
+  const ikiBtn = `<div class="iki"><button class="btn gec" data-g="ac">Kapıyı aç</button><button class="btn acik" data-g="red">Geri çevir</button></div>`;
+  if (v.adim === "araniyor" && MASA()) karar = `<button class="btn acik" data-g="devral">Görüşmeyi devral</button>`;
+  else if (v.adim === "devral") karar = `<div class="bilgi sinyal">Görüşme sizde. Sakinle konuşun, sonra karar verin.</div>${ikiBtn}`;
+  else if (v.adim === "gece") karar = `<div class="bilgi sinyal">Gece saati, sakin uyuyor olabilir. Yine de arayayım mı?</div><div class="iki"><button class="btn sinyal" data-g="gecear">Ara</button><button class="btn acik" data-g="red">Vazgeç</button></div>`;
+  else if (v.adim === "cevapsiz") karar = `<div class="bilgi sinyal">Daire ${SITE.calmaSn} saniye cevap vermedi.</div><div class="uc"><button class="btn acik" data-g="tekrar">Tekrar ara</button><button class="btn gec" data-g="ac">Kapıyı aç</button><button class="btn acik" data-g="red">Geri çevir</button></div>`;
+  else if (v.adim === "onaylandi" && S.mod === "asistan") karar = `<div class="bilgi gec">${v.sesle ? "Sakin “gelsin” dedi." : "Sakin onayladı."} Kapıyı açabilirsiniz.</div><div class="iki"><button class="btn gec" data-g="ac">Kapıyı aç</button><button class="btn acik" data-g="red">Geri çevir</button></div>`;
   else if (v.adim === "beklenen" ) karar = `<div class="bilgi gec">Önceden bildirilmiş misafir. Plaka eşleşti.</div><div class="iki"><button class="btn gec" data-g="ac">Kapıyı aç</button><button class="btn acik" data-g="red">Geri çevir</button></div>`;
   else if (v.adim === "guvenlik") karar = `<div class="bilgi ${v.alarm ? "dur" : "sinyal"}">${esc(v.neden)}</div><div class="iki"><button class="btn gec" data-g="ac">Kapıyı aç</button><button class="btn ${v.alarm ? "dur" : "acik"}" data-g="red">Geri çevir</button></div>`;
   else if (v.adim === "aciliyor" || v.adim === "acildi") karar = `<div class="bilgi gec">Kapı açıldı${v.acan ? `: ${esc(v.acan)}` : ""}.</div>`;
@@ -409,9 +450,11 @@ function guvCiz(){
   else if (v.adim === "gorusme") karar = `<div class="bilgi sinyal">Sakin kapıdaki kişiyle konuşuyor.</div>`;
   k.innerHTML = `<div class="vaka-bas">${kod}<div><h3>${baslik}</h3><p>${alt} · ${saat(v.bas)}</p></div></div>
     <ol class="adimlar">${v.adimlar.map(a => `<li class="${a.d}"><span>${a.ad}</span><small>${esc(a.not)}</small></li>`).join("")}</ol>
+    ${v.log && v.log.length ? `<div class="gor" aria-live="polite">${v.log.map(x => `<p class="${x.kim}"><b>${{robot:"Robot",sakin:"Sakin",guv:"Güvenlik"}[x.kim]}</b><span>${esc(x.m)}</span></p>`).join("")}${v.adim === "araniyor" ? `<p class="bek"><b></b><span>Dinleniyor…</span></p>` : ""}</div>` : ""}
     ${karar ? `<div class="karar">${karar}</div>` : ""}`;
 }
-function telefon(caliyor, baslik, not){ $("#telefon").classList.toggle("caliyor", !!caliyor); $("#telBaslik").textContent = baslik || "Hikvision güvenlik telefonu"; $("#telNot").textContent = not || "Sessiz. Nöbetçi çözemediği durumları buraya aktarır."; }
+function telefon(caliyor, baslik, not){ $("#telefon").classList.toggle("caliyor", !!caliyor); $("#telBaslik").textContent = baslik || "Hikvision güvenlik telefonu (DS-KM9503)";
+  $("#telNot").textContent = not || (MASA() ? "Hat Nöbetçi'de. Görüşmeyi istediğiniz an ahizeden ya da “Görüşmeyi devral” ile alabilirsiniz." : "Sessiz. Nöbetçi çözemediği durumları buraya aktarır."); }
 function olcuCiz(){
   const L = S.defter; $("#oSayi").textContent = L.filter(x => x.sonuc === "gec").length;
   const sure = L.filter(x => x.sure).map(x => x.sure); $("#oSure").textContent = sure.length ? Math.round(sure.reduce((a,b)=>a+b,0) / sure.length) + " sn" : "–";
@@ -426,7 +469,10 @@ function daireCal(v){
   $("#ekranDaire").textContent = `${v.blok} Blok, daire ${v.daire}`; $("#daireBaslik").textContent = `${v.blok}/${v.daire} dairesindeki diyafon`;
   $("#ekranBos").hidden = true; $("#cagri").hidden = false; $("#ekran").classList.add("caliyor");
   $("#cagriKim").textContent = kisi; $("#cagriNot").textContent = v.ad ? `Adını ${v.ad} olarak söyledi` : "Ana kapıdan, Nöbetçi arıyor";
-  const msj = `Merhaba, ${SITE.ad} güvenlikten arıyorum. ${kisi.replace("Kapıda", "Kapıda size")}. Onaylıyorsanız kapı aç tuşuna basın. Görüşmek isterseniz konuş tuşuna basın.`.replace("size size", "size");
+  const cumle = {"Kurye":"Kapıda size gelen bir kurye var","Kargo":"Kapıda kargonuz var","Yemek / market":"Siparişiniz kapıda","Teknik servis":"Kapıda size gelen teknik servis var","Taksi":"Taksiniz kapıda","Misafir":"Kapıda size gelen bir misafir var"}[v.tip] || "Kapıda size gelen biri var";
+  const msj = MASA() ? `Merhaba, ${SITE.ad} güvenlikten arıyorum. ${cumle}${v.ad ? `, adı ${v.ad}` : ""}. Gelsin mi?`
+    : `Merhaba, ${SITE.ad} güvenlikten arıyorum. ${cumle}. Onaylıyorsanız kapı aç tuşuna basın. Görüşmek isterseniz konuş tuşuna basın.`;
+  if (MASA()){ logla("robot", msj); telefon(false, "Hikvision güvenlik telefonu (DS-KM9503)", "Görüşme Nöbetçi üzerinden. Hoparlörden canlı dinliyorsunuz."); }
   $("#cagriMesaj").textContent = "Sakin şunu duyuyor: “" + msj + "”";
   document.querySelectorAll(".tus").forEach(b => b.disabled = false);
   $("#daireLed").className = "canli";
@@ -452,12 +498,13 @@ function bitir(sonuc, not){
 function sifirla(){
   if (S.vaka && !S.vaka.bitti) return;
   S.vaka = null; S.tekrar = 0; tablet("hazir"); $("#tabela").hidden = true; $("#eh").hidden = true;
-  $("#soz").textContent = "Hoş geldiniz"; $("#duyulan").textContent = ""; daireSus(); telefon(false); guvCiz(); $("#kapiLed").className = "";
+  $("#soz").textContent = METIN[S.giris].soz; $("#duyulan").textContent = ""; daireSus(); telefon(false); guvCiz(); $("#kapiLed").className = "";
   $("#daireBaslik").textContent = "Dairedeki diyafon"; $("#ekranDaire").textContent = "Daire monitörü";
 }
 async function basla(){
   if (S.vaka && !S.vaka.bitti) return;
   yeniVaka({}); adim(0, "suruyor"); guvCiz(); $("#kapiLed").className = "canli";
+  if (MASA()){ $("#soz").textContent = "Dinliyorum…"; $("#duyulan").textContent = ""; if (!S.senaryo) dinle(); else tablet("dinliyor"); return; }
   await kapiSoz(S.gece ? "İyi geceler. Hangi blok ve daireye geldiniz?" : "Hoş geldiniz. Hangi blok ve daireye geldiniz?", "");
   if (!S.senaryo) dinle(); else tablet("dinliyor");
 }
@@ -469,14 +516,15 @@ async function gelen(metin){
   const o = anla(metin); Object.assign(v, {blok: o.blok || v.blok, daire: o.daire || v.daire, tip: o.tip || v.tip, ad: o.ad || v.ad});
   if (!v.blok || !v.daire){
     S.tekrar++;
-    if (S.tekrar >= 2){ adim(1, "hata", "anlaşılamadı"); return guvenlige("Nöbetçi blok ve daireyi anlayamadı. Kapıdaki kişiyle konuşun."); }
+    if (S.tekrar >= 2){ adim(1, "hata", "anlaşılamadı"); return guvenlige(MASA() ? "Söylenen anlaşılamadı. Blok ve daireyi yazarak girin ya da güvenlik telefonundan arayın." : "Nöbetçi blok ve daireyi anlayamadı. Kapıdaki kişiyle konuşun."); }
     adim(1, "suruyor", v.blok ? `${v.blok}, daire?` : "blok?");
-    await kapiSoz(v.blok ? `${v.blok} Blok, kaç numara?` : "Blok ve daire numarasını tekrar söyler misiniz? Örneğin A4, 17.");
+    await kapiSoz(MASA() ? (v.blok ? `${v.blok} Blok, kaç numara?` : "Blok ve daireyi anlayamadım, tekrar söyleyin.") : (v.blok ? `${v.blok} Blok, kaç numara?` : "Blok ve daire numarasını tekrar söyler misiniz? Örneğin A4, 17."));
     if (!S.senaryo) dinle(); else tablet("dinliyor"); return;
   }
   v.tip = v.tip || "Misafir";
   adim(1, "tamam", `${v.blok}/${v.daire}, ${v.tip.toLocaleLowerCase("tr-TR")}`);
   tabelaGoster(v); v.adim = "onay"; $("#eh").hidden = false;
+  if (MASA()){ $("#soz").textContent = `${v.blok} / ${v.daire} aranıyor…`; tablet("bekliyor"); setTimeout(() => S.vaka === v && v.adim === "onay" && onayla(true), 1600); return; }
   await kapiSoz(`${v.blok} Blok, ${v.daire} numara, ${v.tip.toLocaleLowerCase("tr-TR")}. Doğru mu?`);
   tablet("dinliyor");
   if (S.senaryo) setTimeout(() => S.vaka === v && v.adim === "onay" && onayla(true), 1500);
@@ -484,15 +532,32 @@ async function gelen(metin){
 async function onayla(evet){
   const v = S.vaka; if (!v || v.adim !== "onay") return; $("#eh").hidden = true;
   if (!evet){ v.adim = "dinliyor"; v.blok = v.daire = null; $("#tabela").hidden = true; adim(1, "suruyor", "düzeltiliyor"); await kapiSoz("Tamam. Blok ve daireyi tekrar söyler misiniz?"); if (!S.senaryo) dinle(); return; }
-  if (S.gece){ adim(2, "hata", "gece aranmaz"); return guvenlige(`Gece saatleri (${SITE.geceBas}:00–0${SITE.geceBit}:00): daire aranmadı, güvenliğe aktarıldı.`); }
+  if (S.gece && MASA() && !v.geceOk){ v.adim = "gece"; adim(2, "suruyor", "gece saati"); guvCiz(); if (S.senaryo) setTimeout(() => S.vaka === v && v.adim === "gece" && guvKarar("gecear"), 2200); return; }
+  if (S.gece && !MASA()){ adim(2, "hata", "gece aranmaz"); return guvenlige(`Gece saatleri (${SITE.geceBas}:00–0${SITE.geceBit}:00): daire aranmadı, güvenliğe aktarıldı.`); }
   v.adim = "araniyor"; adim(2, "suruyor", "çalıyor"); tablet("bekliyor");
-  $("#soz").textContent = "Daireyi arıyorum, lütfen bekleyin";
-  soyle("Daireyi arıyorum, lütfen bekleyin.");
+  $("#soz").textContent = MASA() ? `${v.blok} / ${v.daire} aranıyor…` : "Daireyi arıyorum, lütfen bekleyin";
+  if (!MASA()) soyle("Daireyi arıyorum, lütfen bekleyin.");
   setTimeout(() => S.vaka === v && v.adim === "araniyor" && daireCal(v), 1800);
-  if (S.senaryo && S.senaryo.sakin !== undefined) setTimeout(() => S.vaka === v && v.adim === "araniyor" && sakin(S.senaryo.sakin), 1800 + S.senaryo.bekle);
+  if (S.senaryo && S.senaryo.sakin !== undefined){ let c = S.senaryo.sakin; if (MASA() && c === "ac") c = "evet";
+    setTimeout(() => { if (S.vaka !== v || v.adim !== "araniyor") return; if (MASA() && c === "konus"){ guvKarar("devral"); setTimeout(() => S.vaka === v && v.adim === "devral" && kapiAc("güvenlik açtı"), 4200); } else sakin(c); }, 1800 + S.senaryo.bekle + (MASA() ? 1500 : 0)); }
 }
 async function sakin(c){
-  const v = S.vaka; if (!v || !["araniyor","gorusme"].includes(v.adim)) return;
+  const v = S.vaka; if (!v || !["araniyor","gorusme","devral"].includes(v.adim)) return;
+  if (MASA()){
+    if (c === "konus") c = "evet";
+    if (c === null){ daireSus("Cevapsız arama"); adim(2, "hata", `${SITE.calmaSn} sn cevap yok`); logla("robot", "(cevap yok)"); v.adim = "cevapsiz"; v.guvenlik = true; guvCiz(); $("#soz").textContent = "Daire cevap vermedi"; tablet("bekliyor");
+      if (S.senaryo && S.senaryo.guvenlik) setTimeout(() => S.vaka === v && v.adim === "cevapsiz" && guvKarar(S.senaryo.guvenlik), 3000); return; }
+    const devral = v.adim === "devral";
+    if (c === "red"){ daireSus("Gelmesin"); adim(2, "tamam", "cevaplandı"); adim(3, "hata", "istemedi");
+      if (!devral){ logla("sakin", "Hayır, tanımıyorum. Gelmesin."); logla("robot", "Anladım, iyi günler."); soyle("Anladım, iyi günler.", "daire"); }
+      v.adim = "kapandi"; v.neden = "sakin istemedi"; guvCiz(); tablet("dur"); $("#soz").textContent = "Sakin istemedi"; return bitir("dur", "Sakin istemedi"); }
+    // evet ya da kapı aç tuşu
+    v.sesle = c === "evet"; daireSus("Onaylandı"); adim(2, "tamam", "cevaplandı"); adim(3, "tamam", c === "evet" ? "“gelsin” dedi" : "kapı aç tuşu");
+    if (!devral){ logla("sakin", c === "evet" ? "Evet, gelsin." : "(Kapı aç tuşuna bastı)"); logla("robot", "Teşekkürler, iyi günler."); await soyle("Teşekkürler, iyi günler.", "daire"); }
+    if (S.mod === "asistan"){ v.adim = "onaylandi"; guvCiz(); tablet("bekliyor"); $("#soz").textContent = "Sakin onayladı";
+      if (S.senaryo) setTimeout(() => S.vaka === v && v.adim === "onaylandi" && kapiAc("güvenlik açtı"), 2600); return; }
+    return kapiAc("sakin onayıyla, otomatik");
+  }
   if (c === null){ daireSus("Cevapsız arama"); adim(2, "hata", `${SITE.calmaSn} sn cevap yok`); return guvenlige("Daire cevap vermedi. Kapıdaki kişiyle güvenlik telefonundan konuşun."); }
   if (c === "red"){ daireSus("Reddedildi"); adim(2, "tamam", "cevaplandı"); adim(3, "hata", "reddetti"); v.adim = "kapandi"; v.neden = "sakin onay vermedi"; tablet("dur"); guvCiz();
     await kapiSoz("Daire onay vermedi. Lütfen güvenlik kulübesine başvurun."); return bitir("dur", "Sakin reddetti"); }
@@ -507,7 +572,8 @@ async function sakin(c){
 }
 async function guvenlige(neden, alarm = false){
   const v = S.vaka; if (!v) return; v.adim = "guvenlik"; v.neden = neden; v.alarm = alarm; v.guvenlik = true;
-  telefon(true, alarm ? "Güvenlik telefonu çalıyor: ALARM" : "Güvenlik telefonu çalıyor", "Kapıdaki kişi hatta. Ahizeyi kaldırın ya da buradan karar verin.");
+  if (MASA()) telefon(!!alarm, alarm ? "ALARM" : undefined, alarm ? "Aracı durdurun. Kapıyı açmayın." : undefined);
+  else telefon(true, alarm ? "Güvenlik telefonu çalıyor: ALARM" : "Güvenlik telefonu çalıyor", "Kapıdaki kişi hatta. Ahizeyi kaldırın ya da buradan karar verin.");
   guvCiz(); tablet(alarm ? "dur" : "bekliyor");
   await kapiSoz(alarm ? "Lütfen bekleyin, güvenlik görevlisi geliyor." : "Sizi güvenliğe bağlıyorum, lütfen bekleyin.");
   if (S.senaryo && S.senaryo.guvenlik) setTimeout(() => S.vaka === v && v.adim === "guvenlik" && guvKarar(S.senaryo.guvenlik), 3200);
@@ -515,14 +581,19 @@ async function guvenlige(neden, alarm = false){
 async function kapiAc(kim){
   const v = S.vaka; if (!v || v.bitti) return; v.adim = "acildi"; v.acan = kim; telefon(false);
   adim(v.adimlar.length - 1, "tamam", "açıldı"); guvCiz(); tablet("acik");
-  await kapiSoz("Buyurun, kapı açıldı. İyi günler.");
+  await kapiSoz(MASA() ? "Kapı açıldı" : "Buyurun, kapı açıldı. İyi günler.");
   bitir("gec", kim);
 }
 function guvKarar(k){
   const v = S.vaka; if (!v || v.bitti) return;
+  if (k === "devral"){ if (v.adim !== "araniyor") return; v.adim = "devral"; v.guvenlik = true; try { speechSynthesis.cancel(); } catch(e){}
+    logla("guv", "Görüşmeyi devraldı."); clearInterval(calma); $("#ekran").classList.remove("caliyor"); $("#cagriKim").textContent = "Güvenlikle görüşüyor"; $("#sayac").textContent = "";
+    telefon(false, "Hikvision güvenlik telefonu (DS-KM9503)", "Görüşme sizde. Ahizeden ya da kulaklıktan konuşun."); guvCiz(); return; }
+  if (k === "gecear"){ if (v.adim !== "gece") return; v.geceOk = true; v.adim = "onay"; return onayla(true); }
+  if (k === "tekrar"){ if (v.adim !== "cevapsiz") return; v.adim = "onay"; logla("guv", "Tekrar aratıyor."); return onayla(true); }
   if (k === "ac") return kapiAc(v.adim === "guvenlik" ? "güvenlik açtı" : "güvenlik onayıyla");
   v.adim = "kapandi"; v.neden = "güvenlik geri çevirdi"; telefon(false); adim(v.adimlar.length - 1, "hata", "açılmadı"); guvCiz(); tablet("dur");
-  kapiSoz("Giriş verilmedi. Lütfen güvenlik kulübesine başvurun."); bitir("dur", "Güvenlik geri çevirdi");
+  daireSus(); kapiSoz(MASA() ? "Giriş verilmedi" : "Giriş verilmedi. Lütfen güvenlik kulübesine başvurun."); bitir("dur", v.adim === "kapandi" && v.neden === "güvenlik geri çevirdi" ? "Güvenlik geri çevirdi" : "Güvenlik geri çevirdi");
 }
 
 /* ---------- araç (plaka kamerası) ---------- */
@@ -541,19 +612,19 @@ async function arac(plaka){
   v.etiket = "Tanınmayan araç"; adim(1, "hata", "kayıt yok"); tabelaGoster(v);
   // tanınmayan araç: sürücüye sor, sesli akışa geç
   v.kanal = "ses"; v.adimlar = ADIM_SES.map(ad => ({ad, d:"", not:""})); adim(0, "suruyor", `${plaka} tanınmadı`); guvCiz();
-  await kapiSoz("Hoş geldiniz. Hangi blok ve daireye geldiniz?"); if (!S.senaryo) dinle(); else tablet("dinliyor");
+  await kapiSoz(MASA() ? "Tanınmayan araç. Sürücüye daireyi sorun ve söyleyin." : "Hoş geldiniz. Hangi blok ve daireye geldiniz?"); if (!S.senaryo) dinle(); else tablet("dinliyor");
 }
 
 /* ---------- senaryolar ---------- */
 const SENARYOLAR = [
-  {ad:"Kurye, sakin onaylıyor", not:"A4 17'ye motor kurye", metin:"A4 on yedi, kuryeyim", sakin:"ac", bekle:4200},
-  {ad:"Misafir, sakin konuşmak istiyor", not:"Önce konuşur, sonra açar", metin:"B2 blok 23 numaraya geldim, adım Selin", sakin:"konus", bekle:4000},
-  {ad:"Kargo, daire cevap vermiyor", not:"Süre dolar, güvenliğe düşer", metin:"C1 45 kargo", sakin:null, bekle:0, guvenlik:"ac"},
+  {ad:"Kurye, sakin onaylıyor", masaAd:"Kurye, sakin “gelsin” diyor", not:"A4 17'ye motor kurye", metin:"A4 on yedi, kuryeyim", masaMetin:"A4 on yedi kurye", sakin:"ac", bekle:4200},
+  {ad:"Misafir, sakin konuşmak istiyor", masaAd:"Güvenlik görüşmeyi devralıyor", not:"Önce konuşur, sonra açar", masaNot:"Robot arar, güvenlik araya girer", metin:"B2 blok 23 numaraya geldim, adım Selin", masaMetin:"B2 23 misafir, adı Selin", sakin:"konus", bekle:4000},
+  {ad:"Kargo, daire cevap vermiyor", not:"Süre dolar, güvenliğe düşer", masaNot:"Süre dolar, güvenlik karar verir", metin:"C1 45 kargo", sakin:null, bekle:0, guvenlik:"ac"},
   {ad:"Sakin reddediyor", not:"Tanımadığı biri gelmiş", metin:"D3 blok 9, misafir", sakin:"red", bekle:3800},
   {ad:"Beklenen misafir aracı", not:"Sakin uygulamadan bildirmişti", plaka:"34 KYS 417"},
   {ad:"Yasaklı plaka", not:"Alarm, güvenlik telefonu çalar", plaka:"34 YSK 001", guvenlik:"red"},
-  {ad:"Gece yarısı kurye", not:"Daire aranmaz, güvenliğe gider", metin:"A2 30 yemek siparişi", gece:true, guvenlik:"ac"},
-  {ad:"Anlaşılmayan konuşma", not:"İki denemede anlamazsa güvenliğe", metin:"merhaba şey bir paket vardı", metin2:"bilmiyorum ki", guvenlik:"red"}
+  {ad:"Gece yarısı kurye", not:"Daire aranmaz, güvenliğe gider", masaNot:"Aramadan önce güvenliğe sorar", metin:"A2 30 yemek siparişi", gece:true, guvenlik:"ac", sakin:"ac", bekle:3500},
+  {ad:"Anlaşılmayan konuşma", not:"İki denemede anlamazsa güvenliğe", masaNot:"İki denemede anlamazsa yazarak girilir", metin:"merhaba şey bir paket vardı", metin2:"bilmiyorum ki", guvenlik:"red"}
 ];
 async function oynat(sc){
   if (S.vaka && !S.vaka.bitti){ S.vaka.bitti = true; }
@@ -561,7 +632,7 @@ async function oynat(sc){
   if (sc.gece !== undefined){ geceAyarla(!!sc.gece); }
   if (sc.plaka){ await arac(sc.plaka); return; }
   await basla();
-  await yaziyorGibi(sc.metin); await gelen(sc.metin);
+  const mt = MASA() && sc.masaMetin || sc.metin; await yaziyorGibi(mt); await gelen(mt);
   if (sc.metin2 && S.vaka && !S.vaka.blok){ await new Promise(r => setTimeout(r, 600)); await yaziyorGibi(sc.metin2); await gelen(sc.metin2); }
 }
 function yaziyorGibi(m){ return new Promise(res => { let i = 0; $("#duyulan").textContent = ""; const t = setInterval(() => { i += 2; $("#duyulan").textContent = "“" + m.slice(0, i) + (i < m.length ? "…" : "") + "”"; if (i >= m.length){ clearInterval(t); setTimeout(res, 350); } }, 45); }); }
@@ -570,6 +641,7 @@ function yaziyorGibi(m){ return new Promise(res => { let i = 0; $("#duyulan").te
 function geceAyarla(g){ S.gece = g; $("#geceBtn").setAttribute("aria-pressed", g); $("#geceBtn span").textContent = g ? "Gece modu" : "Gece"; }
 document.addEventListener("click", e => {
   const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.giris){ if (S.vaka && !S.vaka.bitti) S.vaka.bitti = true; S.giris = b.dataset.giris; sifirla(); arayuz(); return; }
   if (b.dataset.mod){ S.mod = b.dataset.mod; document.querySelectorAll(".mod button").forEach(x => x.setAttribute("aria-pressed", x === b)); $("#modNot").textContent = MODNOT[S.mod]; guvCiz(); return; }
   if (b.id === "geceBtn") return geceAyarla(!S.gece);
   if (b.id === "sesBtn"){ S.ses = !S.ses; b.setAttribute("aria-pressed", S.ses); b.querySelector("span").textContent = S.ses ? "Ses açık" : "Ses kapalı"; if (!S.ses) try { speechSynthesis.cancel(); } catch(e){} return; }
@@ -579,15 +651,17 @@ document.addEventListener("click", e => {
   if (b.dataset.g){ return guvKarar(b.dataset.g); }
   if (b.dataset.sc !== undefined){ return oynat(SENARYOLAR[+b.dataset.sc]); }
 });
+document.addEventListener("keydown", e => { if (e.key === "F2"){ e.preventDefault(); $("#konusBtn").click(); } });
 $("#yazForm").addEventListener("submit", e => { e.preventDefault(); const m = $("#yazGir").value.trim(); if (!m) return; $("#yazGir").value = ""; S.senaryo = null;
   if (/^\d{2}\s*[a-zçğıöşü]{1,3}\s*\d{2,4}$/i.test(m)) return arac(m.toLocaleUpperCase("tr-TR").replace(/\s+/g, " ").replace(/^(\d{2})\s*([A-ZÇĞİÖŞÜ]+)\s*(\d+)$/, "$1 $2 $3"));
   if (!S.vaka || S.vaka.bitti){ yeniVaka({}); $("#kapiLed").className = "canli"; } gelen(m); });
 
 /* ---------- başlangıç ---------- */
 document.title = `Nöbetçi – ${SITE.ad} kapı asistanı`;
-$("#siteAd").textContent = `${SITE.ad} kapı asistanı`; $("#tabletSite").textContent = SITE.ad;
+$("#siteAd").textContent = `${SITE.ad} kapı asistanı`;
 $("#modNot").textContent = MODNOT[S.mod];
-$("#senaryolar").innerHTML = SENARYOLAR.map((s, i) => `<button data-sc="${i}">${esc(s.ad)}<small>${esc(s.not)}</small></button>`).join("");
+if (P.get("ekran") === "kapi" || P.get("giris") === "kapi") S.giris = "kapi";
+arayuz();
 const sa = () => $("#ekranSaat").textContent = saat(Date.now()); sa(); setInterval(sa, 15000);
 { const h = new Date().getHours(); if (h >= SITE.geceBas || h < SITE.geceBit) geceAyarla(true); }
 { const e = P.get("ekran"); if (["kapi","daire","guvenlik"].includes(e)){ document.body.classList.add("tek", "tek-" + e); document.querySelectorAll(".bolum").forEach(s => s.hidden = !s.classList.contains(e === "guvenlik" ? "guv" : e)); } }
