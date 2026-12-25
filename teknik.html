@@ -8821,7 +8821,7 @@ function kodPanel(){
   const f = KOD.form, link = location.origin + location.pathname.replace(/[^/]*$/, "");
   const guvYok = !L.some(k=>k.tip==="guvenlik");
   const satir = k => `<div class="kod-satir${k.aktif===false?" pasif":""}">
-      <div><b>${esc(k.ad)}</b><small>${k.tip==="guvenlik" ? "🛡️ " + esc(k.vardiya||"Güvenlik") : k.tip==="yonetim" ? "👔 " + esc(k.rol||"Yönetim") + " · Devriye + Personel" : "👷 " + esc(k.rol||"")}${k.aktif===false?" · <b>PASİF</b>":""}</small></div>
+      <div><b>${esc(k.ad)}</b><small>${k.tip==="guvenlik" ? "🛡️ " + esc(k.vardiya||"Güvenlik") : k.tip==="yonetim" ? "👔 " + esc(k.rol||"Yönetim") + " · Devriye + Personel" : "👷 " + esc(k.rol||"")}${k.aktif===false?" · <b>PASİF</b>":""}${k.kamera===true && k.aktif!==false?" · 📹 Kamera Merkezi izni":""}</small></div>
       <code>${esc(k.id)}</code>
       <div class="kod-btn">
         ${k.aktif===false ? `<button class="pill-btn" data-act="kodAktif" data-id="${k.id}" data-v="1">Aktif yap</button>`
@@ -8829,6 +8829,7 @@ function kodPanel(){
              <button class="pill-btn ki-onay" data-act="kodDegisKaydet" data-id="${k.id}">Kaydet</button><button class="pill-btn" data-act="kodDegis" data-id="">Vazgeç</button>`
           : `<button class="pill-btn" data-act="kodPaylas" data-id="${k.id}">📤 Gönder</button>
              <button class="pill-btn" data-act="kodDegis" data-id="${k.id}">Kodu değiştir</button>
+             <button class="pill-btn" data-act="kodKamera" data-id="${k.id}" data-v="${k.kamera===true?"0":"1"}" title="Kamera Merkezi'ni yalnız görme izni (IP, test, düzenleme yok)">${k.kamera===true?"📹 Kamera iznini kaldır":"📹 Kamera Merkezi izni ver"}</button>
              <button class="pill-btn cikis-btn" data-act="kodAktif" data-id="${k.id}" data-v="0">İşten ayrıldı · kapat</button>`}
       </div></div>`;
   const ist = KI.liste.filter(x => x.durum === "bekliyor").sort((a,b) => a.ts - b.ts);
@@ -8882,7 +8883,7 @@ function kodMesaj(k){
   const link = location.origin + location.pathname.replace(/[^/]*$/, "");
   const g = k.tip==="guvenlik" || k.tip==="yonetim";
   const q = "?kod=" + k.id;
-  return `Bizimevler 1 ${k.tip==="yonetim"?"yönetim":g?"güvenlik":"personel"} kodunuz: ${k.id}\n\n👉 Bu linke dokunun, kod otomatik girilir:\n${link}${g?"devriye.html":"personel.html"}${q}${g?`\n\nArıza bildirimi:\n${link}personel.html${q}`:""}\n\nKod sorarsa yukarıdaki 6 haneli kodu yazın.`;
+  return `Bizimevler 1 ${k.tip==="yonetim"?"yönetim":g?"güvenlik":"personel"} kodunuz: ${k.id}\n\n👉 Bu linke dokunun, kod otomatik girilir:\n${link}${g?"devriye.html":"personel.html"}${q}${g?`\n\nArıza bildirimi:\n${link}personel.html${q}`:""}${k.kamera===true?`\n\nKamera Merkezi:\n${link}kamera.html${q}`:""}\n\nKod sorarsa yukarıdaki 6 haneli kodu yazın.`;
 }
 async function yeniKod(){
   for (let i = 0; i < 20; i++){
@@ -9611,6 +9612,11 @@ document.addEventListener("click", async e => {
       if (navigator.share){ try { await navigator.share({text: metin}); } catch(e){} }
       else { try { await navigator.clipboard.writeText(metin); toast("Mesaj kopyalandı, istediğiniz yere yapıştırın"); } catch(e){ location.href = "https://wa.me/?text=" + encodeURIComponent(metin); } }
       return;
+    }
+    else if (act==="kodKamera"){
+      const k = KOD.liste.find(x=>x.id===id); if (!k) return;
+      try { await store.updateKod(id, {kamera: v==="1"}); k.kamera = v==="1"; } catch(err){ toast("Kaydedilemedi: " + (err.code || "")); return; }
+      toast(v==="1" ? `📹 ${String(k.ad).split(" ")[0]} Kamera Merkezi'ni görebilir · "Gönder" ile linkini yollayın` : "📹 Kamera Merkezi izni kaldırıldı"); render(); return;
     }
     else if (act==="kodAktif"){
       if (v==="0" && b.dataset.onay !== "1"){ b.dataset.onay = "1"; b.textContent = "Emin misiniz?"; return; }

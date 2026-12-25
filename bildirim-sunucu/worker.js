@@ -700,7 +700,7 @@ async function rollerOku(sa, env) {
     if (y) { ROLLER_ON = { r: y, son: Date.now() + 10 * 6e4 }; return y; }
     throw e; }
 }
-const kodYedekV = k => k ? { aktif: k.aktif === true, tip: k.tip || "", vardiya: k.vardiya || "", rol: k.rol || "", ad: k.ad || "" } : { aktif: false };
+const kodYedekV = k => k ? { aktif: k.aktif === true, tip: k.tip || "", vardiya: k.vardiya || "", rol: k.rol || "", ad: k.ad || "", kamera: k.kamera === true } : { aktif: false };
 async function kodOku(sa, env, kod) {
   const ya = "kod/" + await yedekAnahtar(kod);
   const y = await rt(env, sa, "GET", "cihaz/halisaha/yedek/" + ya).catch(() => null);
@@ -712,9 +712,9 @@ async function kodOku(sa, env, kod) {
 async function yetkiYedekle(env, sa) {
   if (!env.RTDB_URL) return { atla: "RTDB_URL yok" };
   const YON = ["Güvenlik Amiri", "Site Müdürü", "Yönetim", "Teknik"];
-  const L = await fsSorgu(sa, "kod", [["aktif", "EQUAL", true]], ["aktif", "tip", "vardiya", "rol", "ad"]);
+  const L = await fsSorgu(sa, "kod", [["aktif", "EQUAL", true]], ["aktif", "tip", "vardiya", "rol", "ad", "kamera"]);
   let n = 0;
-  for (const k of L) { const r = k.tip === "guvenlik" ? k.vardiya : k.rol; if (!YON.includes(r)) continue;
+  for (const k of L) { const r = k.tip === "guvenlik" ? k.vardiya : k.rol; if (!YON.includes(r) && k.kamera !== true) continue;
     await yedekYaz(env, sa, "kod/" + await yedekAnahtar(k.id), kodYedekV(k), true); n++; }
   try { const r = await fsOku(sa, "ayar/roller"); if (r) await yedekYaz(env, sa, "roller", { tesis: r.tesis || [], yonetim: r.yonetim || [], eski: r.eski || [] }, true); } catch (e) {}
   return { kod: n };
@@ -1089,8 +1089,18 @@ async function kameraIs(env, sa, g, ip) {   // nöbetçi soruyor: bekleyen test 
   if (Object.keys(eski).length) await rt(env, sa, "PATCH", "kamera/test", eski).catch(() => {});
   return { ok: true, testler: bekleyen.slice(0, 5), aktif: simdi - (+aktif || 0) < 10 * 6e4 };
 }
+/* 6.13.0: Kamera Merkezi izleyicisi. Teknisyen, kod kaydında "kamera" iznini açtığı kişiye (Ayarlar → kodlar → 📹)
+   Kamera Merkezi'ni yalnız GÖRMEK için açar. IP, port, telefon IP'si gönderilmez; test / rehber / iptal / arıza yetkisi yoktur. */
+async function kamIzleyici(env, sa, g) {
+  const kod = /^\d{6}$/.test(String(g.kod || "")) ? String(g.kod) : ""; if (!kod) return null;
+  const yuk = await kimlikYuk(g.idToken, sa.project_id); if (!yuk) return null;
+  const k = await kodOku(sa, env, kod).catch(() => null);
+  return k && k.aktif === true && k.kamera === true ? { ad: String(k.ad || "").replace(/[\u0000-\u001f<>]/g, "").slice(0, 40), rol: "izleyici" } : null;
+}
 async function kameraOku(env, sa, g) {
-  const kim = await hsKim(env, sa, g); if (!kim) return { hata: g._neden || "yetki", kod: 403 };
+  let kim = await hsKim(env, sa, g).catch(() => null);
+  if (!kim || kim.rol !== "teknisyen") { const iz = await kamIzleyici(env, sa, g); if (iz) kim = iz; }
+  if (!kim) return { hata: g._neden || "yetki", kod: 403 };
   await kamEskiTasi(sa);
   if (!KAM_BELLEK.ts || Date.now() - KAM_BELLEK.ts > 60e3) {
     const [d, n] = await Promise.all([rt(env, sa, "GET", "kamera/durum").catch(() => null), rt(env, sa, "GET", "kamera/nabiz").catch(() => null)]);
@@ -1103,6 +1113,12 @@ async function kameraOku(env, sa, g) {
     cevap.rehber = KAM_BELLEK.rehber || null; cevap.ping = KAM_BELLEK.ping || null; cevap.iptal = await kamIptalOku(env, sa);
     if (g.gecmis) cevap.gecmis = await rt(env, sa, "GET", "kamera/gecmis", undefined, '&orderBy="$key"&limitToLast=' + Math.max(1, Math.min(62, +g.gecmis || 31))).catch(() => null);
     if (g.aktif && Date.now() - (KAM_BELLEK.aktifYaz || 0) > 60e3) { KAM_BELLEK.aktifYaz = Date.now(); await rt(env, sa, "PUT", "kamera/aktif", Date.now()).catch(() => {}); }
+  } else if (kim.rol === "izleyici") {   // yalnız görme: kamera adları ve durum, IP yok
+    if (!KAM_BELLEK.rehberTs || Date.now() - KAM_BELLEK.rehberTs > 10 * 6e4) { KAM_BELLEK.rehber = await rt(env, sa, "GET", "kamera/rehber").catch(() => null); KAM_BELLEK.rehberTs = Date.now(); }
+    const r = KAM_BELLEK.rehber;
+    cevap.rehber = r && Array.isArray(r.liste) ? { ts: r.ts, onceki: r.onceki || [], liste: r.liste.map(c => ({ g: c.g, ch: c.ch, ad: c.ad, st: c.st })) } : null;
+    cevap.ping = KAM_BELLEK.ping || null; cevap.iptal = await kamIptalOku(env, sa); cevap.izleyici = kim.ad || true;
+    if (g.gecmis) cevap.gecmis = await rt(env, sa, "GET", "kamera/gecmis", undefined, '&orderBy="$key"&limitToLast=' + Math.max(1, Math.min(62, +g.gecmis || 31))).catch(() => null);
   }
   return cevap;
 }
@@ -1666,7 +1682,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.12.2: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.13.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi, kamera merkezi izleyici kodu)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

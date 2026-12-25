@@ -16,6 +16,7 @@
   };
 window.FB_TEKNISYEN = ["teknisyenzeynel91@gmail.com"];</script>
 <style>
+[hidden]{display:none!important}
 :root{
   --bg:#eef3f9; --panel:#fff; --panel2:#f5f8fc; --ink:#10233d; --muted:#5f7591; --line:#dde6f0;
   --accent:#2b7cd3; --ok:#1e9d5b; --warn:#d9851b; --bad:#d63a35; --vio:#7c5cd6;
@@ -103,10 +104,13 @@ table.t .sag{text-align:right}
 </head>
 <body>
 <div class="giris" id="giris" hidden>
-  <h2 style="margin:0 0 4px">📹 Kamera Merkezi</h2><p class="mut" style="margin:0">Sadece teknisyen hesabıyla girilir.</p>
+  <h2 style="margin:0 0 4px">📹 Kamera Merkezi</h2><p class="mut" style="margin:0">Teknisyen hesabıyla ya da kamera izni verilmiş kişisel kodla girilir.</p>
+  <form id="kodForm"><input class="inp" id="gKod" inputmode="numeric" maxlength="6" pattern="\d{6}" placeholder="6 haneli kod" autocomplete="off" required>
+  <button class="btn" style="width:100%;margin-top:12px">Kodla gir</button><p id="kHata" style="font-size:13px;color:var(--bad)"></p></form>
+  <details style="margin-top:6px"><summary class="mut" style="cursor:pointer;font-size:13px">Teknisyen girişi</summary>
   <form id="girisForm"><input class="inp" id="gEmail" type="email" placeholder="E-posta" autocomplete="username" required>
   <input class="inp" id="gSifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
-  <button class="btn" style="width:100%;margin-top:12px">Giriş</button><p id="gHata" style="font-size:13px;color:var(--bad)"></p></form>
+  <button class="btn" style="width:100%;margin-top:12px">Giriş</button><p id="gHata" style="font-size:13px;color:var(--bad)"></p></form></details>
 </div>
 <div class="wrap" id="app" hidden>
   <header class="top">
@@ -114,7 +118,7 @@ table.t .sag{text-align:right}
     <div><h1>Kamera Merkezi</h1><small id="durum">Bağlanıyor…</small></div>
     <div class="sag no-print">
       <button class="btn gh sm" id="yenile" title="Yenile">⟳</button>
-      <a class="btn gh sm" href="kontrol.html" style="text-decoration:none">Kontrol Merkezi</a>
+      <a class="btn gh sm" href="kontrol.html" id="kmLink" style="text-decoration:none">Kontrol Merkezi</a><button class="btn gh sm" id="cikis" hidden>Çıkış</button>
     </div>
   </header>
   <div class="kpis" id="kpis"></div>
@@ -192,9 +196,11 @@ function ciz(){
   $("#kpis").innerHTML = K.map(([k, s, t, c]) => `<button class="kpi ${c} ${ST.filtre === k && ST.sekme === "canli" ? "sec" : ""}" data-kpi="${k}"><b>${s}</b><span>${t}</span></button>`).join("")
     + `<div class="kpi" style="cursor:default"><b>${yuzde(oran)}</b><span>Bugün çalışma oranı</span></div>`;
   $("#uyarilar").innerHTML = teshis(A);
-  const T = [["canli", "📋 Canlı liste"], ["sorunlu", "📉 En sorunlu"], ["rapor", "🗓️ Aylık rapor"], ["rehber", "📥 Rehber"]];
+  const T = [["canli", "📋 Canlı liste"], ["sorunlu", "📉 En sorunlu"], ["rapor", "🗓️ Aylık rapor"], ["rehber", "📥 Rehber"]].filter(t => !ST.izle || t[0] !== "rehber");
+  if (ST.izle && ST.sekme === "rehber") ST.sekme = "canli";
   $("#tabs").innerHTML = T.map(([k, t]) => `<button class="tab ${ST.sekme === k ? "on" : ""}" data-sekme="${k}">${t}</button>`).join("");
   const ic = $("#icerik");
+  if (!rehber() && ST.izle){ ic.innerHTML = `<div class="card bos">Kamera listesi henüz hazır değil.</div>`; return; }
   if (!rehber()){ ic.innerHTML = ST.sekme === "rehber" ? rehberHtml() : `<div class="card bos">IP rehberi henüz yüklenmedi.<br><br><button class="btn" data-sekme="rehber">📥 Rehberi yükle</button></div>`; bagla(); return; }
   ic.innerHTML = ST.sekme === "canli" ? canliHtml(ST.filtre === "iptal" ? T0.filter(x => x.iptal) : A) : ST.sekme === "sorunlu" ? sorunluHtml(A) : ST.sekme === "rapor" ? raporHtml(A) : rehberHtml();
   bagla();
@@ -213,8 +219,8 @@ function teshis(A){
 }
 function kamSatir(x){ const N = NEDEN[x.d], secili = ST.sec && ST.sec.has(x.i);
   return `<div class="kam" data-kam="${x.i}" style="${secili ? "outline:2px solid var(--accent);background:var(--accbg)" : ""}${x.iptal ? ";opacity:.7" : ""}">${ST.sec ? `<span style="font-size:20px">${secili ? "☑️" : "⬜"}</span>` : ""}<i class="nok ${N[2]}"></i><div class="ic"><div class="ad">${nvrMi(x) ? "🗄️ " : ""}${esc(x.ad)}</div>
-    <div class="alt">${esc(x.ch)} · ${esc(grupKisa(x.g))}${x.iptal ? `<span class="rozet r-bil">🚫 iptal</span>` : x.d !== "ok" ? `<span class="rozet ${N[1]}">${N[0]}</span>` : ""}</div><div class="ip">${esc(x.ip)}${x.port && x.port !== "8000" ? `<span class="mut" style="font-size:11.5px"> · port ${esc(x.port)}</span>` : ""}</div></div>
-    <button class="btn gh sm" data-kopya="${esc(x.ip)}">Kopyala</button></div>`; }
+    <div class="alt">${esc(x.ch)} · ${esc(grupKisa(x.g))}${x.iptal ? `<span class="rozet r-bil">🚫 iptal</span>` : x.d !== "ok" ? `<span class="rozet ${N[1]}">${N[0]}</span>` : ""}</div>${ST.izle ? "" : `<div class="ip">${esc(x.ip)}${x.port && x.port !== "8000" ? `<span class="mut" style="font-size:11.5px"> · port ${esc(x.port)}</span>` : ""}</div>`}</div>
+    ${ST.izle ? "" : `<button class="btn gh sm" data-kopya="${esc(x.ip)}">Kopyala</button>`}</div>`; }
 function suz(A){ const q = ST.q.trim().toLocaleLowerCase("tr-TR");
   return A.filter(x => (ST.filtre === "ALL" || ST.filtre === "iptal" ? true : ST.filtre === "sorun" ? x.d !== "ok" : x.d === ST.filtre)
     && (ST.grup === "ALL" || (ST.grup === "NVR" ? nvrMi(x) : x.g === ST.grup && !nvrMi(x)))
@@ -224,11 +230,11 @@ function canliHtml(A){
   const ch = (k, t, cls = "") => `<button class="chip ${cls} ${ST.grup === k ? "on" : ""}" data-grup="${esc(k)}">${esc(t)}</button>`;
   const L = suz(A).sort((a, b) => (a.d === "ok") - (b.d === "ok") || a.i - b.i);
   if (ST.filtre === "iptal" && !A.length) ST.filtre = "ALL";
-  return `<div class="card">${ST.filtre === "iptal" ? `<p class="mut" style="margin:0 0 8px;font-size:13px">🚫 Bunlar iptal edildi: sayılara, arızaya ve haritaya girmez. Geri almak için kameraya dokunun.</p>` : ""}<input class="ara" id="ara" value="${esc(ST.q)}" placeholder="Kamera no, blok, isim ya da IP ara (D3, 250, PTS, 7.13)…" autocomplete="off">
+  return `<div class="card">${ST.filtre === "iptal" ? `<p class="mut" style="margin:0 0 8px;font-size:13px">🚫 Bunlar iptal edildi: sayılara, arızaya ve haritaya girmez. Geri almak için kameraya dokunun.</p>` : ""}<input class="ara" id="ara" value="${esc(ST.q)}" placeholder="${ST.izle ? "Kamera no, blok ya da isim ara (D3, 250, A4)…" : "Kamera no, blok, isim ya da IP ara (D3, 250, PTS, 7.13)…"}" autocomplete="off">
     <div class="chips">${ch("ALL", "Tüm gruplar")}${A.some(nvrMi) ? ch("NVR", "🗄️ Kayıt cihazları") : ""}${gr.map(g => ch(g, grupKisa(g))).join("")}
     <button class="chip kirmizi ${ST.filtre === "sorun" ? "on" : ""}" data-kpi="sorun">Sorunlu · ${ST.filtre === "iptal" ? "—" : sorun}</button>
     ${ST.iptalSay ? `<button class="chip ${ST.filtre === "iptal" ? "on" : ""}" data-kpi="iptal">🚫 İptal edilenler · ${ST.iptalSay}</button>` : ""}
-    <button class="chip ${ST.sec ? "on" : ""}" data-secmod>☑️ ${ST.sec ? "Seçimi bitir" : "Çoklu seç"}</button></div>
+    ${ST.izle ? "" : `<button class="chip ${ST.sec ? "on" : ""}" data-secmod>☑️ ${ST.sec ? "Seçimi bitir" : "Çoklu seç"}</button>`}</div>
     ${ST.sec ? `<div class="uyari acc" style="margin:8px 0 0;align-items:center"><div style="flex:1"><b>${ST.sec.size} kamera seçildi</b><small>Kameralara dokunarak seçin.</small></div>
       ${ST.filtre === "iptal" ? `<button class="btn sm" data-topluiptal="geri" ${ST.sec.size ? "" : "disabled"}>↩️ Listeye geri al</button>` : `<button class="btn sm" data-topluiptal="iptal" style="background:var(--bad)" ${ST.sec.size ? "" : "disabled"}>🚫 İptal edildi, listeden çıkar</button>`}</div>` : ""}
     <div class="liste" id="liste">${L.slice(0, 400).map(kamSatir).join("") || `<div class="bos">Eşleşen kamera yok.</div>`}</div></div>`; }
@@ -286,21 +292,21 @@ function detay(i){
   $("#sheet").innerHTML = `<div class="sheet" data-kapat="1"><div>
     <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h3>${nvrMi(x) ? "🗄️ " : "📹 "}${esc(x.ad)}</h3><div class="mut" style="font-size:13px">${esc(x.ch)} · ${esc(grupKisa(x.g))}${x.blok ? " · " + x.blok + " Blok" : ""}</div></div><button class="btn gh sm" data-kapat="1">✕</button></div>
     <div class="uyari ${x.d === "ok" ? "acc" : x.d === "ayar" ? "warn" : "bad"}" style="margin:12px 0 4px"><span class="rozet ${N[1]}" style="margin:0">${N[0]}</span><div><small style="color:inherit">${x.d === "ok" ? "Kayıt cihazı görüyor, kamera çalışıyor." : esc(N[3])}</small></div></div>
-    <div class="satir"><span class="mut">IP adresi</span><span><b class="mono">${esc(x.ip)}</b>${x.port ? `<span class="mut"> : ${esc(x.port)}</span>` : ""} <button class="btn gh sm" data-kopya="${esc(x.ip)}" style="margin-left:6px">Kopyala</button></span></div>
+    ${ST.izle ? "" : `<div class="satir"><span class="mut">IP adresi</span><span><b class="mono">${esc(x.ip)}</b>${x.port ? `<span class="mut"> : ${esc(x.port)}</span>` : ""} <button class="btn gh sm" data-kopya="${esc(x.ip)}" style="margin-left:6px">Kopyala</button></span></div>`}
     <div class="satir"><span class="mut">Son ping</span><b>${x.p === "1" ? "✅ cevap veriyor" : x.p === "0" ? "❌ cevap yok" : "—"}</b></div>
     ${nvrMi(x) ? "" : `<div class="satir"><span class="mut">Kayıt cihazı</span><b>${kanal}</b></div>`}
-    ${x.tel ? `<div class="satir"><span class="mut">Telefon statik IP</span><span class="mono">${esc(x.tel)} <span class="mut">/ geçit ${esc(x.tel.replace(/\.\d+$/, ".1"))}</span></span></div>` : ""}
+    ${x.tel && !ST.izle ? `<div class="satir"><span class="mut">Telefon statik IP</span><span class="mono">${esc(x.tel)} <span class="mut">/ geçit ${esc(x.tel.replace(/\.\d+$/, ".1"))}</span></span></div>` : ""}
     <div style="margin-top:10px"><b style="font-size:14px">Son ${gn.length || 0} gün</b> <span class="mut" style="font-size:13px">${gn.length ? `· çalışma ${yuzde(st.oran)} · ${sureYaz(st.dk)} kapalı · ${st.f} kez düştü` : "· geçmiş henüz yok"}</span>
       ${gn.length ? `<div class="gun30">${bar}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:11px"><span>${gn[0].t.slice(5)}</span><span>bugün</span></div>` : ""}</div>
     <div id="testSonuc"></div>
-    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
+    ${ST.izle ? "" : `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button class="btn" data-test="${i}" style="flex:1">🔍 Şimdi test et</button>
       ${!nvrMi(x) && x.d !== "ok" && !x.iptal ? `<button class="btn gh" data-ariza="${i}" style="flex:1">🔧 Arıza aç</button>` : ""}</div>
     ${nvrMi(x) ? "" : x.iptal ? `<div class="uyari acc" style="margin-top:12px"><div style="flex:1"><b>🚫 Bu kamera iptal edildi</b><small>${esc((((ST.veri || {}).iptal || {})[x.gk + "|" + kanalNo(x.ch)] || {}).kim || "")} · sayılara ve arızaya girmiyor</small></div><button class="btn sm" data-iptal="${i}" data-kaldir="1">↩️ Geri al</button></div>`
       : `<button class="btn gh" data-iptal="${i}" style="width:100%;margin-top:8px;color:var(--muted);font-size:13.5px">🚫 Bu kamera iptal edildi / söküldü · listeden çıkar</button>`}
-    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn gh" data-kamduz="${i}" style="flex:1;font-size:13.5px">✏️ Bilgileri düzenle</button><button class="btn gh" data-kamsil="${i}" style="flex:1;font-size:13.5px;color:var(--bad)">🗑️ Rehberden sil</button></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button class="btn gh" data-kamduz="${i}" style="flex:1;font-size:13.5px">✏️ Bilgileri düzenle</button><button class="btn gh" data-kamsil="${i}" style="flex:1;font-size:13.5px;color:var(--bad)">🗑️ Rehberden sil</button></div>`}
   </div></div>`;
-  try { history.replaceState(null, "", "#kam=" + encodeURIComponent(x.ip)); } catch(_){}
+  if (!ST.izle) try { history.replaceState(null, "", "#kam=" + encodeURIComponent(x.ip)); } catch(_){}
 }
 async function testEt(i, btn){
   const x = analiz().find(y => y.i === i); if (!x) return;
@@ -433,15 +439,28 @@ async function canli(){
   const V = "10.12.2", U = `https://www.gstatic.com/firebasejs/${V}/`;
   const [app, au] = await Promise.all([import(U + "firebase-app.js"), import(U + "firebase-auth.js")]);
   const auth = au.getAuth(app.initializeApp(window.FB_CONFIG));
+  const KK = "bz1-kamera-kod", kodAl = () => { try { return localStorage.getItem(KK) || ""; } catch(_){ return ""; } }, kodYaz = k => { try { k ? localStorage.setItem(KK, k) : localStorage.removeItem(KK); } catch(_){} };
+  const lk = (location.search.match(/[?&]kod=(\d{6})/) || [])[1]; if (lk){ kodYaz(lk); try { history.replaceState(null, "", location.pathname); } catch(_){} }
   const izinli = e => (window.FB_TEKNISYEN || []).map(x => x.toLowerCase()).includes((e || "").toLowerCase());
   const istek = async govde => { const idToken = await auth.currentUser.getIdToken();
-    const r = await fetch(SUNUCU, {method:"POST", body: JSON.stringify({idToken, kod:"", ad:"Teknisyen", ...govde})});
+    const r = await fetch(SUNUCU, {method:"POST", body: JSON.stringify({idToken, kod: ST.izle ? kodAl() : "", ad: ST.izle ? "" : "Teknisyen", ...govde})});
     const j = await r.json().catch(() => ({})); if (!r.ok || j.hata) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
   API = { oku: g => istek({tur:"kameraOku", aktif:true, ...(g ? {gecmis:62} : {})}), test: c => istek({tur:"kameraTest", ...c}), testOku: no => istek({tur:"kameraTest", anahtarNo: no}),
     ariza: L => istek({tur:"kameraAriza", kayitlar: L}), rehber: L => istek({tur:"kameraRehber", liste: L}), rehberUyumlu: L => istek({tur:"kameraRehber", liste: L, uyumlu: true}), iptal: L => istek({tur:"kameraIptal", liste: L}) };
   $("#girisForm").onsubmit = async e => { e.preventDefault(); $("#gHata").textContent = "";
     try { await au.signInWithEmailAndPassword(auth, $("#gEmail").value.trim(), $("#gSifre").value); } catch(_){ $("#gHata").textContent = "E-posta veya şifre hatalı."; } };
+  $("#kodForm").onsubmit = async e => { e.preventDefault(); $("#kHata").textContent = ""; const k = $("#gKod").value.trim();
+    if (!/^\d{6}$/.test(k)){ $("#kHata").textContent = "Kod 6 rakam olmalı."; return; }
+    kodYaz(k); try { if (auth.currentUser) izleyiciAc(auth.currentUser); else await au.signInAnonymously(auth); } catch(_){ $("#kHata").textContent = "Bağlantı kurulamadı."; } };
+  $("#cikis").onclick = async () => { kodYaz(""); ST.izle = false; ST.veri = null; try { await au.signOut(auth); } catch(_){} location.reload(); };
+  const izleyiciAc = async u => {
+    ST.izle = true; API.test = API.ariza = API.rehber = API.rehberUyumlu = API.iptal = async () => { throw new Error("Bu girişte yetki yok"); };
+    try { await yukle(true); if (!ST.veri || !ST.veri.izleyici) throw new Error(ST.hata || "yetki"); }
+    catch(e){ ST.izle = false; ST.veri = null; kodYaz(""); $("#app").hidden = true; $("#giris").hidden = false; $("#kHata").textContent = "Bu kodun Kamera Merkezi izni yok ya da kod pasif."; return; }
+    $("#giris").hidden = true; $("#app").hidden = false; $("#cikis").hidden = false; $("#kmLink").hidden = true; ciz();
+  };
   au.onAuthStateChanged(auth, u => {
+    if (u && (u.isAnonymous || !izinli(u.email)) && kodAl()){ izleyiciAc(u); return; }
     if (!u || u.isAnonymous || !izinli(u.email)){ $("#app").hidden = true; $("#giris").hidden = false; if (u && !u.isAnonymous && !izinli(u.email)) $("#gHata").textContent = "Bu sayfa sadece teknisyen hesabı içindir."; return; }
     $("#giris").hidden = true; $("#app").hidden = false; ciz(); yukle(true);
   });
