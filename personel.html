@@ -4926,6 +4926,7 @@ function yanMenuCiz(){
       ${L("#sayac", "sayac", "Sayaç Okuma", v==="sayac", "", "", "camgobegi")}
       ${hsiYetkili() ? L("#halisaha", "lamba", "Saha Işıkları", v==="halisaha") : ""}
       ${L("bizkontrol.html", "chart", "Raporlar")}
+      ${!tech && kamKod() ? L("kamera.html?kod=" + kamKod(), "kamera", "Kamera Merkezi") : ""}
       ${tech ? `</details><details class="ym-g" data-g="teknik"${ymAcik.teknik ? " open" : ""}><summary class="ym-grup">Teknik araçlar</summary>
       ${L("kamera.html", "kamera", "Kamera Merkezi")}
       ${L("#kasa", "wallet", "Kasa & Gider", v==="kasa", "", "", "altin")}
@@ -5414,7 +5415,7 @@ function vDash(isler, ayar){
     (store.isYetkili && store.isYetkili()) && T("#servis", "tutanak", "camgobegi", "Servis Raporları", srTileAlt()),
     tech && T("#kasa", "wallet", "yesil", "Kasa & Gider", ksTileAlt()),
     tech && T("muhasebe.html", "wallet", "altin", "Muhasebe", "Aidat · kasa · banka"),
-    tech && T("kamera.html", "kamera", "mavi", "Kamera Merkezi", "IP · test · rapor"),
+    tech ? T("kamera.html", "kamera", "mavi", "Kamera Merkezi", "IP · test · rapor") : kamKod() && T("kamera.html?kod=" + kamKod(), "kamera", "mavi", "Kamera Merkezi", "Durum · arızalar"),
     tech && T("index.html#aidat", "wallet", "camgobegi", "Aidat Ödeme", "Sakin ekranı · test"),
     hsiYetkili() && T("#halisaha", "lamba", "altin", "Saha Işıkları", "Halı saha · Tenis"),
     (store.isYetkili && store.isYetkili()) && T("#tasinma", "building", "mavi", "Taşınma & Tadilat", "Kayıt · bugün · yaklaşan"),
@@ -8726,6 +8727,8 @@ const onizlemeKart = () => onizlemeYetki() ? `<section class="step" style="borde
   <h2><span>🏠</span>Sakin Uygulaması · Deneme sürümü</h2><p class="hint" style="margin:0 0 10px">Size özel önizleme. Veriler örnektir; deneme numarası 532 111 11 12, kod ekranda SMS gibi çıkar.</p>
   <div class="prefs"><a class="pref" href="sakin.html" style="text-decoration:none">🏠 Sakin Uygulaması</a><a class="pref" href="isletme.html" style="text-decoration:none">🏪 İşletme Paneli</a></div></section>` : "";
 const kodSakla = (tip, v) => yerel("bz1-kod-" + tip, v);
+/* Kamera Merkezi izni verilmiş kişisel kod (Ayarlar → kodlar → 📹). İzin yoksa null. */
+const kamKod = () => { for (const t of ["personel", "guvenlik"]){ const k = yerel("bz1-kod-" + t); if (k && k.kod && k.kamera === true) return k.kod; } return null; };
 const kodAl = tip => yerel("bz1-kod-" + tip);
 /* Yanlış kod denemesi sınırı: 5 yanlışta 5 dk, 8'de 15 dk, 10 ve üstünde 1 saat bekleme (bu telefonda) */
 const KOD_DENEME = "bz1-kod-deneme";
@@ -8792,12 +8795,12 @@ async function kodDogrula(tip, kod){
 }
 function kodUygula(tip, kod, k){
   if (tip === "personel"){
-    kodSakla("personel", {kod, ad:k.ad, rol:k.rol});
+    kodSakla("personel", {kod, ad:k.ad, rol:k.rol, kamera:k.kamera === true});
     Object.assign(S.p, {kod, name:k.ad, rol:k.rol, kayitli:true, kimlikAc:false});
     if (k.rol === BAHCIVAN){ S.p.cat = "p_bahce"; S.p.yerTip = "alan"; }
     yerel("site-servis-personel", {rol:k.rol, name:k.ad});
   } else {
-    const kim = {ad:k.ad, vardiya:k.vardiya || "", kod};
+    const kim = {ad:k.ad, vardiya:k.vardiya || "", kod, kamera:k.kamera === true};
     kodSakla("guvenlik", kim); yerel("bz1-gorevli", kim); S.d.kim = kim; S.d.kimAc = false;
   }
 }
