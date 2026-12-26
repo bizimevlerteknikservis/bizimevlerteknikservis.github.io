@@ -835,6 +835,17 @@ function kmKanal(c) {
   const no = parseInt(c[0]); if (!(no > 0)) return null;
   return [Math.min(999, no), kmTemiz(c[1], 48), c[2] === true || c[2] === 1 || c[2] === "1" ? 1 : 0];
 }
+/* 6.15.0: Saatlik kamera geçmişi. Her ping turunda (en sık 4 dk'da bir sayılır) o saatin kutusuna yazılır:
+   kamera/saatlik/{gün}/{SS} = { n: tur sayısı, d: "kamera başına cevapsız tur sayısı, …", pv, ts }. 3 günden eskisi silinir. */
+async function kamSaatlik(env, sa, p, pv, simdi) {
+  const gun = trGun(simdi), sa2 = p2(new Date(simdi + TR).getUTCHours()), yol = `kamera/saatlik/${gun}/${sa2}`;
+  const eski = await rt(env, sa, "GET", yol).catch(() => null);
+  if (eski && eski.ts && simdi - eski.ts < 4 * 6e4) return;          // köprü sık yolladıysa aynı turu iki kez sayma
+  const ayni = eski && eski.pv === pv, d = ayni ? String(eski.d || "").split(",").map(x => parseInt(x) || 0) : [];
+  for (let i = 0; i < p.length; i++) d[i] = (d[i] || 0) + (p[i] === "0" ? 1 : 0);
+  await rt(env, sa, "PUT", yol, { n: Math.min(999, (ayni ? +eski.n || 0 : 0) + 1), d: d.slice(0, 600).map(x => Math.min(999, x)).join(","), pv, ts: simdi });
+  if (sa2 === "00" && !eski) await rt(env, sa, "DELETE", "kamera/saatlik/" + trGun(simdi - 3 * 864e5)).catch(() => {});
+}
 async function kameraYaz(env, sa, g, ip) {
   if (!hsSinir("kamera" + ip, 6)) return { hata: "çok sık", kod: 429 };
   if (!env.CIHAZ_KAMERA || !(await esitMi(g.anahtar || "", env.CIHAZ_KAMERA))) return { hata: "anahtar", kod: 401 };
@@ -850,6 +861,7 @@ async function kameraYaz(env, sa, g, ip) {
   const cevap = { ok: true };
   if (typeof g.p === "string" && /^[01]{1,600}$/.test(g.p) && +g.pv > 0) {
     const ping = { ts: simdi, pv: +g.pv, s: g.p }; await rt(env, sa, "PUT", "kamera/ping", ping); KAM_BELLEK.ping = ping;
+    try { await kamSaatlik(env, sa, g.p, +g.pv, simdi); } catch (e) { cevap.saatlikHata = String(e.message || e).slice(0, 80); }
     const gn = g.gun || {};
     if (/^\d{4}-\d{2}-\d{2}$/.test(String(gn.t || "")) && +gn.n > 0) {
       const sayi = x => String(x || "").split(",").slice(0, 600).map(v => Math.max(0, Math.min(999, parseInt(v) || 0))).join(",");
@@ -1112,6 +1124,7 @@ async function kameraOku(env, sa, g) {
     if (!KAM_BELLEK.rehberTs || Date.now() - KAM_BELLEK.rehberTs > 10 * 6e4) { KAM_BELLEK.rehber = await rt(env, sa, "GET", "kamera/rehber").catch(() => null); KAM_BELLEK.rehberTs = Date.now(); }
     cevap.rehber = KAM_BELLEK.rehber || null; cevap.ping = KAM_BELLEK.ping || null; cevap.iptal = await kamIptalOku(env, sa);
     if (g.gecmis) cevap.gecmis = await rt(env, sa, "GET", "kamera/gecmis", undefined, '&orderBy="$key"&limitToLast=' + Math.max(1, Math.min(62, +g.gecmis || 31))).catch(() => null);
+    if (g.saatlik) cevap.saatlik = await rt(env, sa, "GET", "kamera/saatlik", undefined, '&orderBy="$key"&limitToLast=2').catch(() => null);
     if (g.aktif && Date.now() - (KAM_BELLEK.aktifYaz || 0) > 60e3) { KAM_BELLEK.aktifYaz = Date.now(); await rt(env, sa, "PUT", "kamera/aktif", Date.now()).catch(() => {}); }
   } else if (kim.rol === "izleyici") {   // yalnız görme: kamera adları ve durum, IP yok
     if (!KAM_BELLEK.rehberTs || Date.now() - KAM_BELLEK.rehberTs > 10 * 6e4) { KAM_BELLEK.rehber = await rt(env, sa, "GET", "kamera/rehber").catch(() => null); KAM_BELLEK.rehberTs = Date.now(); }
@@ -1119,6 +1132,7 @@ async function kameraOku(env, sa, g) {
     cevap.rehber = r && Array.isArray(r.liste) ? { ts: r.ts, onceki: r.onceki || [], liste: r.liste.map(c => ({ g: c.g, ch: c.ch, ad: c.ad, st: c.st })) } : null;
     cevap.ping = KAM_BELLEK.ping || null; cevap.iptal = await kamIptalOku(env, sa); cevap.izleyici = kim.ad || true;
     if (g.gecmis) cevap.gecmis = await rt(env, sa, "GET", "kamera/gecmis", undefined, '&orderBy="$key"&limitToLast=' + Math.max(1, Math.min(62, +g.gecmis || 31))).catch(() => null);
+    if (g.saatlik) cevap.saatlik = await rt(env, sa, "GET", "kamera/saatlik", undefined, '&orderBy="$key"&limitToLast=2').catch(() => null);
   }
   return cevap;
 }
@@ -1701,7 +1715,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.14.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi, kamera merkezi izleyici kodu, sakin listeyle otomatik giriş)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.15.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi, kamera merkezi izleyici kodu, sakin listeyle otomatik giriş, kamera saatlik geçmişi)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

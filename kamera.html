@@ -86,6 +86,7 @@ button,input,select{font:inherit;color:inherit}
 .satir:last-child{border-bottom:0}
 .gun30{display:flex;gap:2px;align-items:flex-end;height:46px;margin:6px 0 2px}
 .gun30 i{flex:1;border-radius:3px;min-height:3px}
+.gun30 i.yok{background:var(--line,#2a3550);opacity:.5;height:8%!important}
 .test{border-radius:14px;padding:12px;margin-top:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
 table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}table.t th{font-size:12px;color:var(--muted);font-weight:700}
@@ -179,6 +180,12 @@ function gecmisGunler(){ const G = (ST.veri && ST.veri.gecmis) || {}, r = rehber
   const uy = new Set([r.ts, ...(Array.isArray(r.onceki) ? r.onceki : [])]);
   return Object.entries(G).filter(([, v]) => v && uy.has(v.pv) && v.n > 0).sort((a, b) => a[0] < b[0] ? -1 : 1)
     .map(([t, v]) => ({t, n: v.n, d: String(v.d || "").split(",").map(Number), f: String(v.f || "").split(",").map(Number)})); }
+/* Son 24 saat: kamera/saatlik/{gün}/{SS} kutularından (6.15.0). Veri olmayan saat gri. */
+function saatlikDizi(i){ const S = (ST.veri && ST.veri.saatlik) || {}, r = rehber(), pv = r ? r.ts : 0, L = [], simdi = (ST.veri && ST.veri.simdi) || Date.now();
+  for (let k = 23; k >= 0; k--){ const t = new Date(simdi - k * 36e5 + 3 * 36e5), gun = t.toISOString().slice(0, 10), ss = String(t.getUTCHours()).padStart(2, "0");
+    const b = S[gun] && S[gun][ss], ok = b && b.pv === pv && b.n > 0;
+    L.push({ss, o: ok ? 1 - (parseInt(String(b.d || "").split(",")[i]) || 0) / b.n : null}); }
+  return L; }
 function istatistik(i, gunler){ let n = 0, d = 0, f = 0; gunler.forEach(g => { n += g.n; d += g.d[i] || 0; f += g.f[i] || 0; }); return {oran: n ? 1 - d / n : null, dk: d * 5, f}; }
 const yuzde = x => x == null ? "—" : (x >= 0.9995 ? "%100" : "%" + (x * 100).toFixed(1).replace(".", ","));
 const sureYaz = dk => dk < 60 ? dk + " dk" : dk < 1440 ? (dk / 60).toFixed(1).replace(".", ",") + " sa" : (dk / 1440).toFixed(1).replace(".", ",") + " gün";
@@ -298,6 +305,9 @@ function detay(i){
     ${x.tel && !ST.izle ? `<div class="satir"><span class="mut">Telefon statik IP</span><span class="mono">${esc(x.tel)} <span class="mut">/ geçit ${esc(x.tel.replace(/\.\d+$/, ".1"))}</span></span></div>` : ""}
     <div style="margin-top:10px"><b style="font-size:14px">Son ${gn.length || 0} gün</b> <span class="mut" style="font-size:13px">${gn.length ? `· çalışma ${yuzde(st.oran)} · ${sureYaz(st.dk)} kapalı · ${st.f} kez düştü` : "· geçmiş henüz yok"}</span>
       ${gn.length ? `<div class="gun30">${bar}</div><div class="mut" style="display:flex;justify-content:space-between;font-size:11px"><span>${gn[0].t.slice(5)}</span><span>bugün</span></div>` : ""}</div>
+    ${(() => { const H = saatlikDizi(i), var_ = H.filter(h => h.o != null); return nvrMi(x) ? "" : `<div style="margin-top:12px"><b style="font-size:14px">Son 24 saat</b> <span class="mut" style="font-size:13px">${var_.length ? `· ${var_.filter(h => h.o > .98).length}/${var_.length} saat tam çalıştı` : "· saatlik kayıt yeni başladı, bir saat içinde dolmaya başlar"}</span>
+      <div class="gun30">${H.map(h => h.o == null ? `<i class="yok" title="${h.ss}:00 · kayıt yok"></i>` : `<i title="${h.ss}:00 · ${yuzde(h.o)}" style="height:${Math.max(8, h.o * 100)}%;background:${h.o > .98 ? "var(--ok)" : h.o > .9 ? "var(--warn)" : "var(--bad)"}"></i>`).join("")}</div>
+      <div class="mut" style="display:flex;justify-content:space-between;font-size:11px"><span>${H[0].ss}:00</span><span>${H[12].ss}:00</span><span>şimdi</span></div></div>`; })()}
     <div id="testSonuc"></div>
     ${ST.izle ? "" : `<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">
       <button class="btn" data-test="${i}" style="flex:1">🔍 Şimdi test et</button>
@@ -445,7 +455,7 @@ async function canli(){
   const istek = async govde => { const idToken = await auth.currentUser.getIdToken();
     const r = await fetch(SUNUCU, {method:"POST", body: JSON.stringify({idToken, kod: ST.izle ? kodAl() : "", ad: ST.izle ? "" : "Teknisyen", ...govde})});
     const j = await r.json().catch(() => ({})); if (!r.ok || j.hata) throw new Error(j.hata || ("HTTP " + r.status)); return j; };
-  API = { oku: g => istek({tur:"kameraOku", aktif:true, ...(g ? {gecmis:62} : {})}), test: c => istek({tur:"kameraTest", ...c}), testOku: no => istek({tur:"kameraTest", anahtarNo: no}),
+  API = { oku: g => istek({tur:"kameraOku", aktif:true, ...(g ? {gecmis:62, saatlik:1} : {})}), test: c => istek({tur:"kameraTest", ...c}), testOku: no => istek({tur:"kameraTest", anahtarNo: no}),
     ariza: L => istek({tur:"kameraAriza", kayitlar: L}), rehber: L => istek({tur:"kameraRehber", liste: L}), rehberUyumlu: L => istek({tur:"kameraRehber", liste: L, uyumlu: true}), iptal: L => istek({tur:"kameraIptal", liste: L}) };
   $("#girisForm").onsubmit = async e => { e.preventDefault(); $("#gHata").textContent = "";
     try { await au.signInWithEmailAndPassword(auth, $("#gEmail").value.trim(), $("#gSifre").value); } catch(_){ $("#gHata").textContent = "E-posta veya şifre hatalı."; } };
