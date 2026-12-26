@@ -270,8 +270,34 @@ function ozetHtml(A){
     ${O.oynak.length ? `<div class="uyari warn" style="margin:0 0 8px"><span style="font-size:20px">〰️</span><div><b>Ara ara düşen ${O.oynak.length} kamera</b><small>${O.oynak.slice(0, 6).map(o => esc(o.x.ad) + ` (${o.oy} saat)`).join(" · ")}${O.oynak.length > 6 ? " …" : ""} · Gevşek konnektör ya da zayıf PoE olabilir.</small></div></div>` : ""}
     ${O.E.slice(0, 40).map(e => `<div class="ola" data-kam="${e.x.i}"><time>${e.ss}:00</time><b>${esc(e.x.ad)}</b><span style="font-weight:800;color:${e.up ? "var(--ok)" : "var(--bad)"}">${e.up ? "geri geldi" : "düştü"}</span></div>`).join("")}`
     : `<div class="mut" style="font-size:13.5px">${varS.length ? "Son 24 saatte durum değişikliği olmadı." : "Saatlik kayıt başladığında (postacı 6.15) burada düşen ve geri gelen kameralar saat saat listelenir."}</div>`}</div>`;
-  return trend + `<div class="oz2"><div>${isler}</div><div>${bloklar}${akis}</div></div>`;
+  const TM = tamirler(A, gecmisGunler()).slice(0, 12);
+  const tamir = `<div class="card"><h2>🔧 Son tamir edilenler <span class="mut" style="font-weight:500">· çalışmaya dönen kameralar</span></h2>
+    ${TM.length ? TM.map(r => `<div class="ola" data-kam="${r.x.i}"><time>${esc(r.gel.slice(8))}.${esc(r.gel.slice(5, 7))}</time><b>${esc(r.x.ad)}</b><span class="mut" style="font-size:12.5px;white-space:nowrap">${sureYaz(r.dk)} kapalıydı</span></div>`).join("")
+      + `<p class="mut" style="font-size:12px;margin:8px 0 0">Aylık listenin tamamı ve yazdırılabilir hâli: 🗓️ Aylık rapor.</p>`
+      : `<div class="mut" style="font-size:13.5px">Son ${gecmisGunler().length} günde en az bir gün kapalı kalıp geri gelen kamera yok.</div>`}</div>`;
+  return trend + `<div class="oz2"><div>${isler}${tamir}</div><div>${bloklar}${akis}</div></div>`;
 }
+/* Tamir edilen / geri gelen kameralar: günlük geçmişte en az bir gün (yarısından çoğu) kapalı kalıp sonra çalışmaya dönenler.
+   Arıza kaydı açılmadan yapılan tamirler de buradan görünür. {x, bas, gel, dk} — bas: kapandığı gün, gel: geri geldiği gün */
+function tamirler(A, gunler){
+  const R = []; if (gunler.length < 2) return R;
+  A.filter(x => !nvrMi(x) && !x.iptal).forEach(x => {
+    const o = gunler.map(g => g.n ? 1 - (g.d[x.i] || 0) / g.n : null);
+    let j = 0;
+    while (j < gunler.length){
+      if (o[j] == null || o[j] >= .5){ j++; continue; }
+      let k = j, dk = 0; while (k < gunler.length && o[k] != null && o[k] < .5){ dk += (gunler[k].d[x.i] || 0) * 5; k++; }
+      if (k < gunler.length && o[k] != null && o[k] >= .5){
+        dk += (gunler[k].d[x.i] || 0) * 5;
+        const gel = o[k - 1] > .02 ? gunler[k - 1].t : gunler[k].t;   // son kapalı günün bir kısmında çalıştıysa o gün tamir edilmiş
+        R.push({x, bas: gunler[j].t, gel, dk});
+      }
+      j = k;
+    }
+  });
+  return R.sort((a, b) => a.gel < b.gel ? 1 : a.gel > b.gel ? -1 : b.dk - a.dk);
+}
+const gunYaz = t => new Date(t + "T12:00:00").toLocaleDateString("tr-TR", {day:"numeric", month:"long"});
 function istatistik(i, gunler){ let n = 0, d = 0, f = 0; gunler.forEach(g => { n += g.n; d += g.d[i] || 0; f += g.f[i] || 0; }); return {oran: n ? 1 - d / n : null, dk: d * 5, f}; }
 const yuzde = x => x == null ? "—" : (x >= 0.9995 ? "%100" : "%" + (x * 100).toFixed(1).replace(".", ","));
 const sureYaz = dk => dk < 60 ? dk + " dk" : dk < 1440 ? (dk / 60).toFixed(1).replace(".", ",") + " sa" : (dk / 1440).toFixed(1).replace(".", ",") + " gün";
@@ -366,6 +392,11 @@ function raporHtml(A){
     <h2 style="margin-top:16px">En çok kapalı kalan 5 kamera</h2>
     <table class="t"><thead><tr><th>Kamera</th><th class="sag">Kapalı süre</th><th class="sag">Çalışma</th></tr></thead><tbody>
     ${kotu.map(s => `<tr><td>${esc(s.x.ad)}</td><td class="sag">${sureYaz(s.dk)}</td><td class="sag">${yuzde(s.oran)}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">Bu ay kapalı kalan kamera yok.</td></tr>`}</tbody></table>
+    ${(() => { const T = tamirler(A, tum).filter(r => r.gel.startsWith(ay)), hala = kam.filter(x => x.d !== "ok");
+      return `<h2 style="margin-top:16px">🔧 Bu ay tamir edilen / çalışmaya dönen kameralar · ${T.length}</h2>
+      <table class="t"><thead><tr><th>Kamera</th><th>Kapandı</th><th>Çalışmaya döndü</th><th class="sag">Kapalı kaldığı süre</th></tr></thead><tbody>
+      ${T.map(r => `<tr><td>${esc(r.x.ad)}</td><td>${gunYaz(r.bas)}</td><td><b>${gunYaz(r.gel)}</b></td><td class="sag">${sureYaz(r.dk)}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Bu ay en az bir gün kapalı kalıp sonra çalışmaya dönen kamera yok.</td></tr>`}</tbody></table>
+      ${hala.length ? `<p style="margin:10px 0 0;font-size:13.5px"><b>Hâlâ çalışmayan ${hala.length} kamera:</b> ${hala.map(x => esc(x.ad) + (kapaliSure(x).txt ? ` (${esc(kapaliSure(x).txt)})` : "")).join(", ")}</p>` : `<p style="margin:10px 0 0;font-size:13.5px"><b>Şu an bütün kameralar çalışıyor.</b></p>`}`; })()}
     <p class="mut" style="font-size:12px;margin-top:12px">Kaynak: güvenlik odasındaki köprü her 5 dakikada bir kayıt cihazlarına ve kameralara sorar. Rapor ${new Date().toLocaleDateString("tr-TR")} tarihinde hazırlandı.</p></div>`; }
 function rehberHtml(){ const r = rehber();
   return `<div class="card"><h2>📥 IP rehberi</h2>
