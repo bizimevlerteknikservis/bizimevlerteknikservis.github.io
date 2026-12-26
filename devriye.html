@@ -8813,7 +8813,7 @@ async function kodYokla(){
       const k = await kodDogrula(tip, s.kod);
       if (!k){ kodSakla(tip, null); if (tip==="personel"){ S.p.kod = null; } else { S.d.kim = null; yerel("bz1-gorevli", null); }
         toast(tip==="personel" ? "Personel kodunuz artık geçerli değil" : "Güvenlik kodunuz artık geçerli değil"); render(); }
-      else kodUygula(tip, s.kod, k);
+      else { const once = !!s.kamera; kodUygula(tip, s.kod, k); if (once !== (k.kamera === true)) render(); }   // Kamera Merkezi izni değiştiyse kutu hemen çıksın / kaybolsun
     } catch(e){ /* çevrimdışı ya da kural henüz yok: dokunma */ }
   }
 }
@@ -10784,7 +10784,7 @@ function route(){
     history.replaceState(null, "", location.pathname + location.hash);
     linkKodu(lk.replace(/\D/g,""));
   }
-  else if ((S.view === "personel" || S.view === "devriye") && store.kodOku && Date.now() - (S.kodYoklandi||0) > 60000){ S.kodYoklandi = Date.now(); kodYokla(); }
+  else if ((S.view === "personel" || S.view === "devriye" || kodAl("personel") || kodAl("guvenlik")) && store.kodOku && Date.now() - (S.kodYoklandi||0) > 60000){ S.kodYoklandi = Date.now(); kodYokla(); }
   S.err = ""; S.armed = null;
   render();
 }
