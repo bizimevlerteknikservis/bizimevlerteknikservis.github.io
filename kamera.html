@@ -99,6 +99,14 @@ button,input,select{font:inherit;color:inherit}
 .blk>div.kotu{border-color:rgba(214,58,53,.5);background:var(--badbg)}.blk>div.orta{border-color:rgba(217,133,27,.45);background:var(--warnbg)}
 .blk b{font-size:14px}.blk small{float:right;color:var(--muted);font-weight:700;font-size:12px;margin-top:2px}
 .nk{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.nk i{width:13px;height:13px;border-radius:4px;cursor:pointer}
+.blk>div{cursor:pointer}.blk>div.acik{grid-column:1/-1}
+.bk-ar{margin-top:7px;display:flex;flex-direction:column;gap:3px}
+.bk-ar span{font-size:12.5px;font-weight:700;color:var(--bad);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk-ar span.w{color:var(--warn)}
+.bk-tum{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:4px 12px;margin-top:9px;padding-top:8px;border-top:1px dashed var(--line)}
+.bk-tum div{display:flex;align-items:center;gap:7px;font-size:13px;padding:4px 2px;border-radius:8px;cursor:pointer;min-width:0}
+.bk-tum div:hover{background:var(--accbg)}.bk-tum i{width:10px;height:10px;border-radius:3px;flex:none}
+.bk-tum b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ola{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px;cursor:pointer}.ola:last-child{border-bottom:0}
 .ola time{font:700 12.5px ui-monospace,Consolas,monospace;color:var(--muted);min-width:44px}.ola b{flex:1;font-weight:600}
 .test{border-radius:14px;padding:12px;margin-top:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
@@ -248,9 +256,15 @@ function ozetHtml(A){
         + L.slice(0, 40).map(({x, s}) => `<div class="is" data-kam="${x.i}"><i class="nok ${NEDEN[k][2]}" style="width:10px;height:10px;border-radius:50%"></i><div class="ic"><div class="ad">${esc(x.ad)}</div><small>${esc(x.blok || grupKisa(x.g))} · ${esc(x.ch)}</small></div><span class="sure" style="color:${s.dk >= 1440 ? "var(--bad)" : "var(--muted)"}">${esc(s.txt)}</span></div>`).join(""); }).join("")
       : `<div class="bos" style="padding:18px">✅ Bütün kameralar çalışıyor.</div>`}</div>`;
   const B = {}; kam.forEach(x => (B[x.blok || "Diğer"] = B[x.blok || "Diğer"] || []).push(x));
-  const bloklar = `<div class="card"><h2>Bloklar <span class="mut" style="font-weight:500">· her kare bir kamera, dokunun</span></h2><div class="blk">${Object.keys(B).sort((a, b) => a === "Diğer" ? 1 : b === "Diğer" ? -1 : a.localeCompare(b, "tr", {numeric:true})).map(b => {
+  // "54- B3 OTOPARK" → "OTOPARK" (blok kutusunun içinde blok adı tekrar yazılmasın)
+  const kisaAd = (x, b) => String(x.ad).replace(/^\s*\d+\s*[-–.]\s*/, "").replace(new RegExp("^" + b + "\\b[\\s-]*", "i"), "") || x.ad;
+  const bloklar = `<div class="card"><h2>Bloklar <span class="mut" style="font-weight:500">· bloğa dokunun: kameraların adları açılır</span></h2><div class="blk">${Object.keys(B).sort((a, b) => a === "Diğer" ? 1 : b === "Diğer" ? -1 : a.localeCompare(b, "tr", {numeric:true})).map(b => {
       const L = B[b], ok = L.filter(x => x.d === "ok").length, oran = ok / L.length;
-      return `<div class="${oran < .75 ? "kotu" : oran < 1 ? "orta" : ""}"><b>${esc(b)}</b><small>${ok}/${L.length}</small><div class="nk">${L.map(x => `<i class="${NEDEN[x.d][2]}" data-kam="${x.i}" title="${esc(x.ad)} · ${NEDEN[x.d][0]}"></i>`).join("")}</div></div>`; }).join("")}</div></div>`;
+      const acik = ST.acikBlok === b, boz = L.filter(x => x.d !== "ok");
+      return `<div class="${oran < .75 ? "kotu" : oran < 1 ? "orta" : ""}${acik ? " acik" : ""}" data-blok="${esc(b)}"><b>${esc(b)}</b><small>${ok}/${L.length} ${acik ? "▲" : "▼"}</small>
+        <div class="nk">${L.map(x => `<i class="${NEDEN[x.d][2]}" data-kam="${x.i}" title="${esc(x.ad)} · ${NEDEN[x.d][0]}"></i>`).join("")}</div>
+        ${boz.length && !acik ? `<div class="bk-ar">${boz.map(x => `<span class="${x.d === "kablo" ? "" : "w"}" data-kam="${x.i}">✕ ${esc(kisaAd(x, b))}</span>`).join("")}</div>` : ""}
+        ${acik ? `<div class="bk-tum">${[...L].sort((p, q) => (p.d === "ok") - (q.d === "ok")).map(x => `<div data-kam="${x.i}"><i class="${NEDEN[x.d][2]}"></i><b>${esc(kisaAd(x, b))}</b>${x.d !== "ok" ? `<span class="rozet ${NEDEN[x.d][1]}" style="margin-left:auto">${NEDEN[x.d][0]}</span>` : ""}</div>`).join("")}</div>` : ""}</div>`; }).join("")}</div></div>`;
   const O = olaylar(A);
   const akis = `<div class="card"><h2>Son 24 saatte ne oldu</h2>${O.E.length || O.oynak.length ? `
     ${O.oynak.length ? `<div class="uyari warn" style="margin:0 0 8px"><span style="font-size:20px">〰️</span><div><b>Ara ara düşen ${O.oynak.length} kamera</b><small>${O.oynak.slice(0, 6).map(o => esc(o.x.ad) + ` (${o.oy} saat)`).join(" · ")}${O.oynak.length > 6 ? " …" : ""} · Gevşek konnektör ya da zayıf PoE olabilir.</small></div></div>` : ""}
@@ -500,6 +514,8 @@ document.addEventListener("click", e => {
   const ti = e.target.closest("[data-topluiptal]"); if (ti){ const A = analiz(); iptalEt(A.filter(x => ST.sec.has(x.i)), ti.dataset.topluiptal === "geri"); return; }
   if (e.target.closest("[data-arizametin]")){ const m = arizaMetni(analiz().filter(x => !x.iptal));
     if (navigator.share) navigator.share({text: m}).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(m).then(() => toast("Arıza listesi kopyalandı")).catch(() => eskiKopya(m)); else { eskiKopya(m); toast("Arıza listesi kopyalandı"); } return; }
+  const bk = e.target.closest("[data-blok]");
+  if (bk && !e.target.closest("[data-kam]")){ ST.acikBlok = ST.acikBlok === bk.dataset.blok ? null : bk.dataset.blok; ciz(); return; }
   const r = e.target.closest("[data-kam]");
   if (r && ST.sec && r.closest("#liste")){ const i = +r.dataset.kam; const x = analiz().find(y => y.i === i); if (x && !nvrMi(x)){ ST.sec.has(i) ? ST.sec.delete(i) : ST.sec.add(i); ciz(); } return; }
   if (r) detay(+r.dataset.kam);
