@@ -87,6 +87,20 @@ button,input,select{font:inherit;color:inherit}
 .gun30{display:flex;gap:2px;align-items:flex-end;height:46px;margin:6px 0 2px}
 .gun30 i{flex:1;border-radius:3px;min-height:3px}
 .gun30 i.yok{background:var(--line,#2a3550);opacity:.5;height:8%!important}
+.oz2{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media (max-width:900px){.oz2{grid-template-columns:minmax(0,1fr)}}
+.is-g{margin:12px 0 4px;font-size:13px;font-weight:800;display:flex;align-items:center;gap:8px}
+.is-g em{font-style:normal;font-weight:700;font-size:12px;border-radius:999px;padding:1px 8px}
+.is{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);cursor:pointer;margin-top:6px}
+.is:hover{border-color:var(--accent)}.is .ic{flex:1;min-width:0}.is .ad{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.is .sure{font-weight:800;font-size:13px;white-space:nowrap}.is small{display:block;color:var(--muted);font-size:12px}
+.blk{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.blk>div{border:1px solid var(--line);border-radius:12px;padding:9px 10px;background:var(--panel2)}
+.blk>div.kotu{border-color:rgba(214,58,53,.5);background:var(--badbg)}.blk>div.orta{border-color:rgba(217,133,27,.45);background:var(--warnbg)}
+.blk b{font-size:14px}.blk small{float:right;color:var(--muted);font-weight:700;font-size:12px;margin-top:2px}
+.nk{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.nk i{width:13px;height:13px;border-radius:4px;cursor:pointer}
+.ola{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:13.5px;cursor:pointer}.ola:last-child{border-bottom:0}
+.ola time{font:700 12.5px ui-monospace,Consolas,monospace;color:var(--muted);min-width:44px}.ola b{flex:1;font-weight:600}
 .test{border-radius:14px;padding:12px;margin-top:10px;background:var(--panel2);border:1px solid var(--line);font-size:14px}
 .bar{height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;border-radius:99px}
 table.t{width:100%;border-collapse:collapse;font-size:14px}table.t th,table.t td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}table.t th{font-size:12px;color:var(--muted);font-weight:700}
@@ -132,7 +146,7 @@ table.t .sag{text-align:right}
 const SUNUCU = "https://bizimevler1bildirim.teknisyenzeynel91.workers.dev";
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
-const ST = { sec:null, veri:null, ts:0, hata:"", sekme:"canli", q:"", filtre:"ALL", grup:"ALL", ayIdx:0, gecmisTs:0 };
+const ST = { sec:null, veri:null, ts:0, hata:"", sekme:"ozet", q:"", filtre:"ALL", grup:"ALL", ayIdx:0, gecmisTs:0 };
 let API = null;   // {oku(gecmis), test(c), testOku(no), ariza(kayitlar), rehber(liste)}
 function toast(t){ const d = document.createElement("div"); d.className = "toast"; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 3200); }
 
@@ -186,6 +200,64 @@ function saatlikDizi(i){ const S = (ST.veri && ST.veri.saatlik) || {}, r = rehbe
     const b = S[gun] && S[gun][ss], ok = b && b.pv === pv && b.n > 0;
     L.push({ss, o: ok ? 1 - (parseInt(String(b.d || "").split(",")[i]) || 0) / b.n : null}); }
   return L; }
+/* ---------- Özet: tek bakışta ne bozuk, ne zamandır, nerede, ne yapılmalı ---------- */
+const DUSUK = .5;   // bir saatin yarısından çoğunda cevap yoksa o saat "kapalı" sayılır
+function kapaliSure(x){   // {txt, dk}: yaklaşık ne zamandır kapalı
+  const H = saatlikDizi(x.i); let k = H.length - 1; while (k >= 0 && H[k].o == null) k--;
+  const gunle = () => { const gn = gecmisGunler(); if (!gn.length) return null; let n = 0;
+    for (let j = gn.length - 1; j >= 0; j--){ const o = gn[j].n ? 1 - (gn[j].d[x.i] || 0) / gn[j].n : 1; if (o < DUSUK) n++; else break; }
+    return n; };
+  if (k >= 0){
+    if (H[k].o >= DUSUK) return {txt:"az önce düştü", dk:30};
+    let b = k; while (b > 0 && H[b - 1].o != null && H[b - 1].o < DUSUK) b--;
+    if (b > 0 || H[0].o == null){ const sa = H.length - b; return {txt: sa <= 1 ? "1 saattir" : sa + " saattir", dk: sa * 60}; }
+    const g = gunle(); return g && g > 1 ? {txt: g + " gündür", dk: g * 1440} : {txt:"24 saattir", dk:1440};
+  }
+  const g = gunle(); if (g == null) return {txt:"", dk:0};
+  return g <= 1 ? {txt:"bugünden beri", dk:600} : {txt: g + " gündür", dk: g * 1440};
+}
+function olaylar(A){   // son 24 saatte düşen / geri gelen kameralar (saatlik kutulardan)
+  const E = [], oynak = [];
+  A.filter(x => !nvrMi(x)).forEach(x => { const H = saatlikDizi(x.i); let son = null, oy = 0;
+    H.forEach((h, j) => { if (h.o == null) return; const up = h.o >= DUSUK; if (h.o > .05 && h.o < .95) oy++;
+      if (son != null && up !== son) E.push({j, ss:h.ss, x, up}); son = up; });
+    if (oy >= 3) oynak.push({x, oy}); });
+  return {E: E.sort((a, b) => b.j - a.j), oynak: oynak.sort((a, b) => b.oy - a.oy)};
+}
+function siteSaatlik(A){ const K = A.filter(x => !nvrMi(x)), H = K.length ? saatlikDizi(K[0].i).map(h => ({ss:h.ss, t:0, n:0})) : [];
+  K.forEach(x => saatlikDizi(x.i).forEach((h, j) => { if (h.o != null){ H[j].t += h.o; H[j].n++; } }));
+  return H.map(h => ({ss:h.ss, o: h.n ? h.t / h.n : null})); }
+const ISLER = [["kablo", "🪜 Sahaya gidilecek", "Ağda cevap yok: kablo, PoE, elektrik ya da kamera"], ["ayar", "💻 Bilgisayardan çözülür", "Ağda var, kayıt cihazı göremiyor: şifre / IP / kanal"],
+  ["nvr", "🗄️ Kayıt cihazına bakılacak", "Bağlı olduğu kayıt cihazına ulaşılamıyor"], ["bil", "❔ Bilgi gelmiyor", "Köprüden taze bilgi yok"]];
+function arizaMetni(A){ const S = A.filter(x => x.d !== "ok" && !nvrMi(x)), t = new Date();
+  let m = `📹 Kamera arızaları · ${t.toLocaleDateString("tr-TR")} ${t.toTimeString().slice(0, 5)}\n${S.length} kamera çalışmıyor\n`;
+  ISLER.forEach(([k, b]) => { const L = S.filter(x => x.d === k).map(x => ({x, s:kapaliSure(x)})).sort((a, c) => c.s.dk - a.s.dk); if (!L.length) return;
+    m += `\n${b} (${L.length})\n` + L.map(({x, s}) => `• ${x.ad}${x.blok ? " · " + x.blok : ""}${s.txt ? " · " + s.txt : ""}`).join("\n") + "\n"; });
+  return m; }
+function ozetHtml(A){
+  const kam = A.filter(x => !nvrMi(x)), S = kam.filter(x => x.d !== "ok").map(x => ({x, s:kapaliSure(x)}));
+  const SS = siteSaatlik(A), varS = SS.filter(h => h.o != null);
+  const renk = o => o > .98 ? "var(--ok)" : o > .9 ? "var(--warn)" : "var(--bad)";
+  const trend = `<div class="card"><h2>Site geneli · son 24 saat <span class="mut" style="font-weight:500">${varS.length ? `· ortalama ${yuzde(varS.reduce((a, h) => a + h.o, 0) / varS.length)}` : "· saatlik kayıt postacı 6.15 ile başlar"}</span></h2>
+    <div class="gun30" style="height:54px">${SS.map(h => h.o == null ? `<i class="yok" title="${h.ss}:00 · kayıt yok"></i>` : `<i title="${h.ss}:00 · ${yuzde(h.o)} çalışıyordu" style="height:${Math.max(8, Math.pow(h.o, 4) * 100)}%;background:${renk(h.o)}"></i>`).join("")}</div>
+    ${SS.length ? `<div class="mut" style="display:flex;justify-content:space-between;font-size:11px"><span>${SS[0].ss}:00</span><span>${SS[12].ss}:00</span><span>şimdi</span></div>` : ""}</div>`;
+  const isler = `<div class="card"><h2 style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>Yapılacaklar <span class="mut" style="font-weight:500">· ${S.length ? S.length + " kamera" : "yok"}</span></span>
+      ${S.length ? `<button class="btn gh sm" data-arizametin style="margin-left:auto">📋 Listeyi kopyala / gönder</button>` : ""}</h2>
+    ${S.length ? ISLER.map(([k, b, a]) => { const L = S.filter(y => y.x.d === k).sort((p, q) => q.s.dk - p.s.dk); if (!L.length) return "";
+      return `<div class="is-g">${b} <em class="${NEDEN[k][1]}">${L.length}</em><span class="mut" style="font-weight:500;font-size:12px">${a}</span></div>`
+        + L.slice(0, 40).map(({x, s}) => `<div class="is" data-kam="${x.i}"><i class="nok ${NEDEN[k][2]}" style="width:10px;height:10px;border-radius:50%"></i><div class="ic"><div class="ad">${esc(x.ad)}</div><small>${esc(x.blok || grupKisa(x.g))} · ${esc(x.ch)}</small></div><span class="sure" style="color:${s.dk >= 1440 ? "var(--bad)" : "var(--muted)"}">${esc(s.txt)}</span></div>`).join(""); }).join("")
+      : `<div class="bos" style="padding:18px">✅ Bütün kameralar çalışıyor.</div>`}</div>`;
+  const B = {}; kam.forEach(x => (B[x.blok || "Diğer"] = B[x.blok || "Diğer"] || []).push(x));
+  const bloklar = `<div class="card"><h2>Bloklar <span class="mut" style="font-weight:500">· her kare bir kamera, dokunun</span></h2><div class="blk">${Object.keys(B).sort((a, b) => a === "Diğer" ? 1 : b === "Diğer" ? -1 : a.localeCompare(b, "tr", {numeric:true})).map(b => {
+      const L = B[b], ok = L.filter(x => x.d === "ok").length, oran = ok / L.length;
+      return `<div class="${oran < .75 ? "kotu" : oran < 1 ? "orta" : ""}"><b>${esc(b)}</b><small>${ok}/${L.length}</small><div class="nk">${L.map(x => `<i class="${NEDEN[x.d][2]}" data-kam="${x.i}" title="${esc(x.ad)} · ${NEDEN[x.d][0]}"></i>`).join("")}</div></div>`; }).join("")}</div></div>`;
+  const O = olaylar(A);
+  const akis = `<div class="card"><h2>Son 24 saatte ne oldu</h2>${O.E.length || O.oynak.length ? `
+    ${O.oynak.length ? `<div class="uyari warn" style="margin:0 0 8px"><span style="font-size:20px">〰️</span><div><b>Ara ara düşen ${O.oynak.length} kamera</b><small>${O.oynak.slice(0, 6).map(o => esc(o.x.ad) + ` (${o.oy} saat)`).join(" · ")}${O.oynak.length > 6 ? " …" : ""} · Gevşek konnektör ya da zayıf PoE olabilir.</small></div></div>` : ""}
+    ${O.E.slice(0, 40).map(e => `<div class="ola" data-kam="${e.x.i}"><time>${e.ss}:00</time><b>${esc(e.x.ad)}</b><span style="font-weight:800;color:${e.up ? "var(--ok)" : "var(--bad)"}">${e.up ? "geri geldi" : "düştü"}</span></div>`).join("")}`
+    : `<div class="mut" style="font-size:13.5px">${varS.length ? "Son 24 saatte durum değişikliği olmadı." : "Saatlik kayıt başladığında (postacı 6.15) burada düşen ve geri gelen kameralar saat saat listelenir."}</div>`}</div>`;
+  return trend + `<div class="oz2"><div>${isler}</div><div>${bloklar}${akis}</div></div>`;
+}
 function istatistik(i, gunler){ let n = 0, d = 0, f = 0; gunler.forEach(g => { n += g.n; d += g.d[i] || 0; f += g.f[i] || 0; }); return {oran: n ? 1 - d / n : null, dk: d * 5, f}; }
 const yuzde = x => x == null ? "—" : (x >= 0.9995 ? "%100" : "%" + (x * 100).toFixed(1).replace(".", ","));
 const sureYaz = dk => dk < 60 ? dk + " dk" : dk < 1440 ? (dk / 60).toFixed(1).replace(".", ",") + " sa" : (dk / 1440).toFixed(1).replace(".", ",") + " gün";
@@ -203,13 +275,13 @@ function ciz(){
   $("#kpis").innerHTML = K.map(([k, s, t, c]) => `<button class="kpi ${c} ${ST.filtre === k && ST.sekme === "canli" ? "sec" : ""}" data-kpi="${k}"><b>${s}</b><span>${t}</span></button>`).join("")
     + `<div class="kpi" style="cursor:default"><b>${yuzde(oran)}</b><span>Bugün çalışma oranı</span></div>`;
   $("#uyarilar").innerHTML = teshis(A);
-  const T = [["canli", "📋 Canlı liste"], ["sorunlu", "📉 En sorunlu"], ["rapor", "🗓️ Aylık rapor"], ["rehber", "📥 Rehber"]].filter(t => !ST.izle || t[0] !== "rehber");
+  const T = [["ozet", "🧭 Özet"], ["canli", "📋 Canlı liste"], ["sorunlu", "📉 En sorunlu"], ["rapor", "🗓️ Aylık rapor"], ["rehber", "📥 Rehber"]].filter(t => !ST.izle || t[0] !== "rehber");
   if (ST.izle && ST.sekme === "rehber") ST.sekme = "canli";
   $("#tabs").innerHTML = T.map(([k, t]) => `<button class="tab ${ST.sekme === k ? "on" : ""}" data-sekme="${k}">${t}</button>`).join("");
   const ic = $("#icerik");
   if (!rehber() && ST.izle){ ic.innerHTML = `<div class="card bos">Kamera listesi henüz hazır değil.</div>`; return; }
   if (!rehber()){ ic.innerHTML = ST.sekme === "rehber" ? rehberHtml() : `<div class="card bos">IP rehberi henüz yüklenmedi.<br><br><button class="btn" data-sekme="rehber">📥 Rehberi yükle</button></div>`; bagla(); return; }
-  ic.innerHTML = ST.sekme === "canli" ? canliHtml(ST.filtre === "iptal" ? T0.filter(x => x.iptal) : A) : ST.sekme === "sorunlu" ? sorunluHtml(A) : ST.sekme === "rapor" ? raporHtml(A) : rehberHtml();
+  ic.innerHTML = ST.sekme === "ozet" ? ozetHtml(A) : ST.sekme === "canli" ? canliHtml(ST.filtre === "iptal" ? T0.filter(x => x.iptal) : A) : ST.sekme === "sorunlu" ? sorunluHtml(A) : ST.sekme === "rapor" ? raporHtml(A) : rehberHtml();
   bagla();
 }
 // Kök sebep: aynı blokta birden çok kamera aynı anda ağdan düştüyse tek uyarı
@@ -300,6 +372,7 @@ function detay(i){
     <div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><h3>${nvrMi(x) ? "🗄️ " : "📹 "}${esc(x.ad)}</h3><div class="mut" style="font-size:13px">${esc(x.ch)} · ${esc(grupKisa(x.g))}${x.blok ? " · " + x.blok + " Blok" : ""}</div></div><button class="btn gh sm" data-kapat="1">✕</button></div>
     <div class="uyari ${x.d === "ok" ? "acc" : x.d === "ayar" ? "warn" : "bad"}" style="margin:12px 0 4px"><span class="rozet ${N[1]}" style="margin:0">${N[0]}</span><div><small style="color:inherit">${x.d === "ok" ? "Kayıt cihazı görüyor, kamera çalışıyor." : esc(N[3])}</small></div></div>
     ${ST.izle ? "" : `<div class="satir"><span class="mut">IP adresi</span><span><b class="mono">${esc(x.ip)}</b>${x.port ? `<span class="mut"> : ${esc(x.port)}</span>` : ""} <button class="btn gh sm" data-kopya="${esc(x.ip)}" style="margin-left:6px">Kopyala</button></span></div>`}
+    ${x.d !== "ok" && !nvrMi(x) && kapaliSure(x).txt ? `<div class="satir"><span class="mut">Ne zamandır</span><b style="color:var(--bad)">${esc(kapaliSure(x).txt)} çalışmıyor</b></div>` : ""}
     <div class="satir"><span class="mut">Son ping</span><b>${x.p === "1" ? "✅ cevap veriyor" : x.p === "0" ? "❌ cevap yok" : "—"}</b></div>
     ${nvrMi(x) ? "" : `<div class="satir"><span class="mut">Kayıt cihazı</span><b>${kanal}</b></div>`}
     ${x.tel && !ST.izle ? `<div class="satir"><span class="mut">Telefon statik IP</span><span class="mono">${esc(x.tel)} <span class="mut">/ geçit ${esc(x.tel.replace(/\.\d+$/, ".1"))}</span></span></div>` : ""}
@@ -425,6 +498,8 @@ document.addEventListener("click", e => {
   const ip = e.target.closest("[data-iptal]"); if (ip){ const x = analiz().find(y => y.i === +ip.dataset.iptal); if (x) iptalEt([x], !!ip.dataset.kaldir); return; }
   if (e.target.closest("[data-secmod]")){ ST.sec = ST.sec ? null : new Set(); ciz(); return; }
   const ti = e.target.closest("[data-topluiptal]"); if (ti){ const A = analiz(); iptalEt(A.filter(x => ST.sec.has(x.i)), ti.dataset.topluiptal === "geri"); return; }
+  if (e.target.closest("[data-arizametin]")){ const m = arizaMetni(analiz().filter(x => !x.iptal));
+    if (navigator.share) navigator.share({text: m}).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(m).then(() => toast("Arıza listesi kopyalandı")).catch(() => eskiKopya(m)); else { eskiKopya(m); toast("Arıza listesi kopyalandı"); } return; }
   const r = e.target.closest("[data-kam]");
   if (r && ST.sec && r.closest("#liste")){ const i = +r.dataset.kam; const x = analiz().find(y => y.i === i); if (x && !nvrMi(x)){ ST.sec.has(i) ? ST.sec.delete(i) : ST.sec.add(i); ciz(); } return; }
   if (r) detay(+r.dataset.kam);
