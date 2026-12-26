@@ -1410,11 +1410,30 @@ async function sakinTalep(env, sa, g, ip) {
   let bek = []; try { bek = await fsSorgu(sa, "sakinTalep", [["tel", "EQUAL", tel], ["durum", "EQUAL", "bekliyor"]], ["ts"], "muhasebe/veri"); } catch (e) {}
   if (bek.length >= 2) return { hata: "Bu numarayla onay bekleyen başvurunuz var. Yönetim kısa sürede dönecek.", kod: 409 };
   const daire = adDaireId(blok, no), d = await fsOku(sa, "muhasebe/veri/daireler/" + encodeURIComponent(daire));
-  const eslesme = !d ? "daire-yok" : [d.tel, ...(d.kisiler || []).map(k => k.tel)].map(skTel).includes(tel) ? "telefon" : "yok";
+  let eslesme = !d ? "daire-yok" : [d.tel, ...(d.kisiler || []).map(k => k.tel)].map(skTel).includes(tel) ? "telefon" : "yok";
+  /* 6.14.0: Listeyle otomatik giriş. Yönetimin daire listesindeki (muhasebe) numara + soyadı + blok/daire birlikte tutarsa
+     kod ve onay beklemeden oturum açılır; rol sakinin seçtiğinden değil listeden alınır. Aynı numara başka bir cihazda
+     zaten açıksa otomatik açılmaz (birinin başkası adına girmesine karşı): başvuru yönetim onayına düşer. */
+  const saat = Math.floor(Date.now() / 36e5), hk = "tg" + ip + "_" + saat;
+  if ((SK_HATA.get(hk) || 0) >= 5 && !x.tek) return { hata: "Bilgiler çok kez eşleşmedi. Bir saat sonra tekrar deneyin ya da yönetime başvurun.", kod: 429 };
+  if (d && eslesme === "telefon") {
+    const sade = t => String(t || "").toLocaleLowerCase("tr").replace(/[^a-zçğıöşü\s]/g, " ").trim().split(/\s+/).filter(Boolean);
+    const kisi = [{ ad: d.ad, tel: d.tel, rol: "Malik" }, ...(d.kisiler || [])].find(k => skTel(k.tel) === tel) || {};
+    const yaz = sade(ad), lst = sade(kisi.ad), soyadTutar = yaz.length >= 2 && lst.length >= 1 && yaz[yaz.length - 1] === lst[lst.length - 1];
+    const lRol = /kirac/i.test(kisi.rol || "") ? "Kiracı" : /malik/i.test(kisi.rol || "") || skTel(d.tel) === tel ? "Malik" : "Hane üyesi";
+    if (soyadTutar) {
+      let acik = [1]; try { acik = (await fsSorgu(sa, "sakinOturum", [["tel", "EQUAL", tel]], ["daire", "iptal"], "muhasebe/veri")).filter(o => !o.iptal && o.daire === d.id); } catch (e) {}   // sorgu olmazsa otomatik açma
+      if (!acik.length) {
+        const oturum = await sakinOturumAc(sa, d, { ad: kmTemiz(kisi.ad || ad, 40), rol: lRol, tel, kaynak: "liste" });
+        return { ok: true, otomatik: true, oturum };
+      }
+      eslesme = "ikinci-cihaz";
+    } else { eslesme = "soyad-tutmadi"; SK_HATA.set(hk, (SK_HATA.get(hk) || 0) + 1); }
+  } else if (d) SK_HATA.set(hk, (SK_HATA.get(hk) || 0) + 1);
   const id = "T" + skRast(9), gizli = skRast(24, "abcdefghijkmnopqrstuvwxyz23456789"), ts = Date.now();
   await fsYama(sa, "muhasebe/veri/sakinTalep/" + id, { blok, no, daire, ad, rol, tel, gizli, durum: "bekliyor", eslesme, ts, uid: x.yuk.sub });
   try { const T = (await telefonlar(sa)).filter(k => k.rol === "teknisyen");
-    await gonder(env, sa, T, { title: `🏠 Sakin başvurusu · ${blok}/${no}`, body: kisa(`${ad} · ${rol}${eslesme === "telefon" ? " · numara kayıtlı ✓" : eslesme === "daire-yok" ? " · daire muhasebede yok" : " · numara kayıtlı değil"}`, 160), tag: "sakin-" + id }, "muhasebe.html#daire"); } catch (e) {}
+    await gonder(env, sa, T, { title: `🏠 Sakin başvurusu · ${blok}/${no}`, body: kisa(`${ad} · ${rol}${eslesme === "telefon" ? " · numara kayıtlı ✓" : eslesme === "ikinci-cihaz" ? " · ⚠️ numara başka telefonda zaten açık" : eslesme === "soyad-tutmadi" ? " · numara kayıtlı, soyad tutmadı" : eslesme === "daire-yok" ? " · daire muhasebede yok" : " · numara kayıtlı değil"}`, 160), tag: "sakin-" + id }, "muhasebe.html#daire"); } catch (e) {}
   return { ok: true, id, gizli, no: id.slice(1, 5) };
 }
 async function sakinDurum(env, sa, g, ip) {
@@ -1682,7 +1701,7 @@ export default {
       try { const k = await kesintiBul(env); return new Response(JSON.stringify({ kaynak: "BEDAŞ", toplamKayit: k.toplam, avcilarKayit: k.avcilar, mahalleFiltresi: k.mah, bizimIcin: k.bizim.map(kesintiYazi), avcilarOrnek: k.avcOrnek, ornekHam: k.bizim[0] || k.ornek || null }, null, 2), { headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
       catch (e) { return new Response(JSON.stringify({ hata: String(e.message || e) }), { status: 502, headers: { "content-type": "application/json; charset=utf-8", ...CORS } }); }
     }
-    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.13.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi, kamera merkezi izleyici kodu)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
+    if (req.method === "GET") return new Response("Bizimevler 1 bildirim postacısı çalışıyor ✓ (sürüm 6.14.0: mesai, bakım, arıza notu, yedek, telegram, kesinti, borsa, halı saha + tenis, otobüs, kamera sağlığı, buzlanma, arıza yazışması, aidat ödeme, sakin girişi, yangın santrali izleme + yazıcı köprüsü, kamera merkezi: ping, test, geçmiş, oto-kapatma, toplu düşüş bildirimi, araç plaka başvurusu, tek kamera ekle/düzenle/sil, sakin foto, duyuru bildirimi, taşınma kapanış hatırlatması, toplu kamera düşüşünde otomatik arıza kaydı, plaka kamerası → giriş kontrol, sakinden misafir ön bildirimi, kamera merkezi izleyici kodu, sakin listeyle otomatik giriş)", { headers: { "content-type": "text/plain; charset=utf-8", ...CORS } });
     if (req.method !== "POST") return new Response("", { status: 405, headers: CORS });
     let g; try { g = JSON.parse(await req.text()); } catch (e) { return new Response("{}", { status: 400, headers: CORS }); }
     const tur = String(g.tur || ""), id = String(g.id || "");

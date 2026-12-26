@@ -481,7 +481,7 @@ const API = {
   async talepDurum(t){ if (!CANLI() || !t || !t.id) return null; return await postaci({tur:"sakinDurum", id:t.id, gizli:t.gizli}); },
   /* Misafir ön bildirimi: daire oturumdan (sunucuda) alınır; yalnız malik / kiracı bildirebilir */
   async misafir(islem, v = {}){ return await postaci({tur:"misafir", islem, token: (V.oturum || {}).token || "", ...v}); },
-  async talep(v){ if (CANLI()){ const j = await postaci({tur:"sakinTalep", blok:v.blok, no:v.daire, ad:v.ad, rol:v.rol, tel:v.tel}); return {ok:true, no:j.no, id:j.id, gizli:j.gizli}; }
+  async talep(v){ if (CANLI()){ const j = await postaci({tur:"sakinTalep", blok:v.blok, no:v.daire, ad:v.ad, rol:v.rol, tel:v.tel}); if (j.oturum) return {ok:true, oturum:j.oturum}; return {ok:true, no:j.no, id:j.id, gizli:j.gizli}; }
     await this.bekle(800); return {ok:true, no:"T-" + Math.floor(1000 + Math.random()*9000)}; }
 };
 
@@ -550,18 +550,18 @@ G.hos = () => `<div class="giris">${URL_GIT ? `<div class="ust"><a class="geri" 
    <div class="logo">${ic("building")}</div><b>Bizimevler 1</b><span>Site sakinleri uygulaması</span>
    <div class="ozellik">
      <div><i>${ic("users",1)}</i><span><b style="color:var(--ink)">Misafirlerinizi önceden bildirin.</b> Kapıda bekleme olmaz, geldiğinde haberiniz olur.</span></div>
-     ${CANLI() ? `<div><i>${ic("shield",1)}</i><span><b style="color:var(--ink)">Yalnızca dairenizin sahibi ve kiracısı.</b> Giriş, yönetimin verdiği aktivasyon kodu ya da onayıyla yapılır.</span></div>
+     ${CANLI() ? `<div><i>${ic("shield",1)}</i><span><b style="color:var(--ink)">Yalnızca dairenizin sahibi ve kiracısı.</b> Yönetimdeki listede kayıtlı numaranız, adınız ve daireniz tutarsa hemen girersiniz.</span></div>
      <div><i>${ic("package",1)}</i><span><b style="color:var(--ink)">Yakında:</b> kargo, araç ve arıza bildirimi.</span></div>` : `<div><i>${ic("package",1)}</i><span><b style="color:var(--ink)">Kargonuz gelince bildirim alın.</b> Teslim koduyla güvenle teslim alın.</span></div>
      <div><i>${ic("car",1)}</i><span><b style="color:var(--ink)">Aracınızı tanıtın.</b> Bariyer sizi tanır.</span></div>`}
    </div></div>
    <div class="alt-alan">
-     ${CANLI() ? `<button class="bt" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>
-     <button class="bt ikincil" data-g="tel">${ic("phone",1)} Kodum yok, başvur</button>` : `<button class="bt" data-g="tel">${ic("phone",1)} Telefon numarasıyla giriş</button>
+     ${CANLI() ? `<button class="bt" data-g="tel">${ic("phone",1)} Telefon numaramla gir</button>
+     <button class="bt ikincil" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>` : `<button class="bt" data-g="tel">${ic("phone",1)} Telefon numarasıyla giriş</button>
      <button class="bt ikincil" data-g="akt">${ic("key",1)} Daire aktivasyon kodum var</button>`}
      <p class="kvkk">Devam ederek <a href="#" data-kvkk>Kişisel Verilerin Korunması Aydınlatma Metni</a>'ni okuduğunuzu kabul edersiniz.</p>
    </div></div>`;
 G.tel = () => `<div class="giris"><div class="ust"><button class="geri" data-g="hos" aria-label="Geri">${ic("back")}</button></div>
-   <h1>Telefon numaranız</h1><p class="alt">${CANLI() ? "Numaranızı yazın, ardından daire bilgilerinizi gönderin. Yönetim onaylayınca uygulama açılır. Daha hızlısı: yönetimin verdiği aktivasyon koduyla hemen girebilirsiniz." : "Yönetimde kayıtlı numaranızı yazın. Size 6 haneli bir doğrulama kodu göndereceğiz."}</p>
+   <h1>Telefon numaranız</h1><p class="alt">${CANLI() ? "Yönetimde kayıtlı cep numaranızı yazın. Sonra dairenizi ve adınızı soyadınızı girin; listeyle tutarsa uygulama hemen açılır, tutmazsa yönetim onaylar." : "Yönetimde kayıtlı numaranızı yazın. Size 6 haneli bir doğrulama kodu göndereceğiz."}</p>
    <form id="telForm"><label class="alan"><span>Cep telefonu</span><div class="girdi"><span class="on">+90</span><input id="telIn" inputmode="numeric" autocomplete="tel-national" placeholder="5XX XXX XX XX" value="${esc(telBicim(g().tel))}"></div></label>
    <p class="hatayazi" id="hata">${esc(g().hata)}</p>
    <div class="alt-alan" style="padding-top:8px"><button class="bt" id="telBt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':CANLI()?"Devam":"Kod gönder"}</button>
@@ -585,12 +585,12 @@ G.akt = () => `<div class="giris"><div class="ust"><button class="geri" data-g="
    <div class="alt-alan" style="padding-top:8px"><button class="bt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':"Daireme bağlan"}</button></div></form>
    ${CANLI() ? `<p class="not" style="margin-top:16px">Kodunuz yoksa yönetimden isteyin ya da <a href="#" data-g="tel" style="color:var(--acc,#4f46e5);font-weight:700">telefonla başvurun</a>.</p>` : `<div class="kart ic" style="margin-top:20px;box-shadow:none;background:var(--sunk)"><div class="not"><b style="color:var(--ink2)">Deneme kodu:</b> B1A3-12KX</div></div>`}</div>`;
 G.talep = () => `<div class="giris"><div class="ust"><button class="geri" data-g="${CANLI() ? "tel" : "kod"}" aria-label="Geri">${ic("back")}</button></div>
-   <h1>Kayıt talebi</h1><p class="alt">Bilgilerinizi yönetime gönderin. Onaylandığında bu numarayla giriş yapabilirsiniz.</p>
+   <h1>${CANLI() ? "Daire bilgileriniz" : "Kayıt talebi"}</h1><p class="alt">${CANLI() ? "Bilgileriniz yönetimin listesiyle tutarsa hemen girersiniz. Tutmazsa başvurunuz yönetime gider, onaylanınca açılır." : "Bilgilerinizi yönetime gönderin. Onaylandığında bu numarayla giriş yapabilirsiniz."}</p>
    <form id="talepForm"><div class="iki"><label class="alan"><span>Blok</span><div class="girdi"><select id="tBlok">${BLOKLAR.map(b=>`<option>${b}</option>`).join("")}</select></div></label><label class="alan"><span>Daire no</span><div class="girdi"><input id="tDaire" inputmode="numeric" placeholder="12" required></div></label></div>
    <label class="alan"><span>Ad soyad</span><div class="girdi"><input id="tAd" placeholder="Adınız soyadınız" required autocomplete="name"></div></label>
    <label class="alan"><span>Durumunuz</span></label><div class="secim" id="tRol" style="margin:-8px 0 16px"><button type="button" data-rol="Malik" aria-pressed="true">Malik</button><button type="button" data-rol="Kiracı" aria-pressed="false">Kiracı</button><button type="button" data-rol="Hane üyesi" aria-pressed="false">Hane üyesi</button></div>
    <label class="alan"><span>Telefon</span><div class="girdi"><span class="on">+90</span><input value="${esc(telBicim(g().tel))}" disabled></div></label>
-   <div class="alt-alan" style="padding-top:8px"><button class="bt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':"Yönetime gönder"}</button></div></form></div>`;
+   <div class="alt-alan" style="padding-top:8px"><button class="bt" ${g().yukleniyor?"disabled":""}>${g().yukleniyor?'<span class="sp"></span>':CANLI() ? "Giriş yap" : "Yönetime gönder"}</button></div></form></div>`;
 G.bekliyor = () => { const t = V.talep || {}; return `<div class="giris"><div class="marka" style="margin-top:10vh">
    <div class="logo" style="background:linear-gradient(145deg,#d97706,#92400e);box-shadow:0 18px 40px -16px #d97706">${ic("clock")}</div><b>Onay bekleniyor</b><span>Talebiniz yönetime iletildi</span>
    <div class="kart ic" style="margin-top:28px;width:100%;text-align:left;box-shadow:none"><div class="satir" style="padding:4px 0;border:0"><span class="ik sari">${ic("building",1)}</span><div class="m"><b>${esc(t.blok||"")} Blok · Daire ${esc(t.daire||"")}</b><small>${esc(t.ad||"")} · ${esc(t.rol||"")}</small></div><span class="rozet r-sari">${esc(t.no||"")}</span></div></div>
@@ -634,6 +634,7 @@ document.addEventListener("submit", async e => {
     g().yukleniyor = false; girisCiz(); return; }
   if (f.id === "talepForm"){ const rol = $("#tRol [aria-pressed=true]").dataset.rol; const v = {blok:$("#tBlok").value, daire:$("#tDaire").value.replace(/\D/g,""), ad:$("#tAd").value.trim(), rol, tel:g().tel};
     if (!v.daire || !v.ad) return; g().yukleniyor = true; g().hata = ""; girisCiz(); let r; try { r = await API.talep(v); } catch(err){ g().yukleniyor = false; g().hata = err.message; girisCiz(); toast(err.message, "info"); return; } g().yukleniyor = false;
+    if (r.oturum){ g().bulunan = r.oturum; g().adim = "onay"; girisCiz(); return; }   // listeyle eşleşti: hemen giriş
     V.talep = {...v, no:r.no, id:r.id, gizli:r.gizli, ts:Date.now()}; yerel("bz1-sakin-talep", V.talep); g().adim = "bekliyor"; girisCiz(); return; }
   return uygSubmit(e);
 });
