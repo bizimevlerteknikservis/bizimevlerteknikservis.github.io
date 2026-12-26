@@ -271,8 +271,8 @@ function ozetHtml(A){
     ${O.E.slice(0, 40).map(e => `<div class="ola" data-kam="${e.x.i}"><time>${e.ss}:00</time><b>${esc(e.x.ad)}</b><span style="font-weight:800;color:${e.up ? "var(--ok)" : "var(--bad)"}">${e.up ? "geri geldi" : "düştü"}</span></div>`).join("")}`
     : `<div class="mut" style="font-size:13.5px">${varS.length ? "Son 24 saatte durum değişikliği olmadı." : "Saatlik kayıt başladığında (postacı 6.15) burada düşen ve geri gelen kameralar saat saat listelenir."}</div>`}</div>`;
   const TM = tamirler(A, gecmisGunler()).slice(0, 12);
-  const tamir = `<div class="card"><h2>🔧 Son tamir edilenler <span class="mut" style="font-weight:500">· çalışmaya dönen kameralar</span></h2>
-    ${TM.length ? TM.map(r => `<div class="ola" data-kam="${r.x.i}"><time>${esc(r.gel.slice(8))}.${esc(r.gel.slice(5, 7))}</time><b>${esc(r.x.ad)}</b><span class="mut" style="font-size:12.5px;white-space:nowrap">${sureYaz(r.dk)} kapalıydı</span></div>`).join("")
+  const tamir = `<div class="card"><h2 data-tamiraç style="cursor:pointer;display:flex;align-items:center;gap:8px;margin:0${ST.tamirAcik ? " 0 10px" : ""}"><span style="flex:1">🔧 Son tamir edilenler <span class="mut" style="font-weight:500">· ${TM.length ? TM.length + " kamera" + (ST.tamirAcik ? "" : ` · son: ${esc(TM[0].gel.slice(8))}.${esc(TM[0].gel.slice(5, 7))} ${esc(TM[0].x.ad)}`) : "yok"}</span></span>${TM.length ? `<span class="btn gh sm">${ST.tamirAcik ? "Gizle ▲" : "Göster ▼"}</span>` : ""}</h2>
+    ${!ST.tamirAcik ? "" : TM.length ? TM.map(r => `<div class="ola" data-kam="${r.x.i}"><time>${esc(r.gel.slice(8))}.${esc(r.gel.slice(5, 7))}</time><b>${esc(r.x.ad)}</b><span class="mut" style="font-size:12.5px;white-space:nowrap">${sureYaz(r.dk)} kapalıydı</span></div>`).join("")
       + `<p class="mut" style="font-size:12px;margin:8px 0 0">Aylık listenin tamamı ve yazdırılabilir hâli: 🗓️ Aylık rapor.</p>`
       : `<div class="mut" style="font-size:13.5px">Son ${gecmisGunler().length} günde en az bir gün kapalı kalıp geri gelen kamera yok.</div>`}</div>`;
   return trend + `<div class="oz2"><div>${isler}${tamir}</div><div>${bloklar}${akis}</div></div>`;
@@ -545,6 +545,7 @@ document.addEventListener("click", e => {
   const ti = e.target.closest("[data-topluiptal]"); if (ti){ const A = analiz(); iptalEt(A.filter(x => ST.sec.has(x.i)), ti.dataset.topluiptal === "geri"); return; }
   if (e.target.closest("[data-arizametin]")){ const m = arizaMetni(analiz().filter(x => !x.iptal));
     if (navigator.share) navigator.share({text: m}).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(m).then(() => toast("Arıza listesi kopyalandı")).catch(() => eskiKopya(m)); else { eskiKopya(m); toast("Arıza listesi kopyalandı"); } return; }
+  if (e.target.closest("[data-tamiraç]")){ ST.tamirAcik = !ST.tamirAcik; ciz(); return; }
   const bk = e.target.closest("[data-blok]");
   if (bk && !e.target.closest("[data-kam]")){ ST.acikBlok = ST.acikBlok === bk.dataset.blok ? null : bk.dataset.blok; ciz(); return; }
   const r = e.target.closest("[data-kam]");
