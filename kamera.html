@@ -214,7 +214,7 @@ function kapaliSure(x){   // {txt, dk}: yaklaşık ne zamandır kapalı
     const g = gunle(); return g && g > 1 ? {txt: g + " gündür", dk: g * 1440} : {txt:"24 saattir", dk:1440};
   }
   const g = gunle(); if (g == null) return {txt:"", dk:0};
-  return g <= 1 ? {txt:"bugünden beri", dk:600} : {txt: g + " gündür", dk: g * 1440};
+  return g <= 1 ? {txt:"bugün düştü", dk:600} : {txt: g + " gündür", dk: g * 1440};
 }
 function olaylar(A){   // son 24 saatte düşen / geri gelen kameralar (saatlik kutulardan)
   const E = [], oynak = [];
