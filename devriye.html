@@ -5978,6 +5978,7 @@ function vSitem(){
     <div class="st-izg">
       ${A("#randevu", "alert", "kirmizi", "Arıza bildir", "Dairenizdeki ya da ortak alandaki arızayı bildirin")}
       ${A("#randevularim", "clip", "mavi", "Bildirimlerim", "Arızanızın durumu ve teknisyen notları")}
+      ${A("sakin.html?git=misafir", "users", "mor", "Misafir bildir", "Misafirinizi önceden güvenliğe bildirin · yalnız daire sahibi ve kiracı")}
       <a class="st-k canli turuncu" href="#duyurular"><i>${ic("bell")}</i><b>Duyurular</b><small>${esc(DUYURULAR[0] ? DUYURULAR[0].baslik : "Site yönetiminin duyuruları")}</small><em>${DUYURULAR.length ? "YENİ" : "AÇIK"}</em></a>
       <a class="st-k canli lacivert" href="hosgeldin.html"><i>${ic("home")}</i><b>Site rehberi</b><small>Kurallar, önemli numaralar, yeni taşınanlar için yapılacaklar</small><em>AÇIK</em></a>
       <a class="st-k canli lacivert" href="#aracbasvuru"><i>${ik("araba")}</i><b>Araç kaydı</b><small>Plakanızı plaka tanıma sistemine kaydettirin</small><em>AÇIK</em></a>
@@ -5987,7 +5988,6 @@ function vSitem(){
     </div>
     <p class="st-bol">Yakında</p>
     <div class="st-izg">
-      ${Y("qr", "mor", "Misafir davet", "Misafirinize QR davet gönderin, kapıda bekletilmesin")}
       ${Y("kutu", "altin", "Kargo takibi", "Kargonuz güvenliğe gelince haber alın")}
       ${Y("top", "yesil", "Rezervasyon", "Halı saha ve tenis kortu saatleri")}
       ${Y("anket", "camgobegi", "Anketler", "Site kararlarında fikrinizi bildirin")}

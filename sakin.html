@@ -546,7 +546,7 @@ const telBicim = d => { d = d.replace(/\D/g,"").slice(0,10); return [d.slice(0,3
 const telGizle = t => `0${t.slice(0,3)} ••• •• ${t.slice(8,10)}`;
 function g(){ return V.g; }
 const G = {};
-G.hos = () => `<div class="giris"><div class="marka">
+G.hos = () => `<div class="giris">${URL_GIT ? `<div class="ust"><a class="geri" href="index.html#sitem" aria-label="Siteye dön" style="display:inline-flex;align-items:center;justify-content:center">${ic("back")}</a></div>` : ""}<div class="marka">
    <div class="logo">${ic("building")}</div><b>Bizimevler 1</b><span>Site sakinleri uygulaması</span>
    <div class="ozellik">
      <div><i>${ic("users",1)}</i><span><b style="color:var(--ink)">Misafirlerinizi önceden bildirin.</b> Kapıda bekleme olmaz, geldiğinde haberiniz olur.</span></div>
@@ -618,7 +618,7 @@ async function kodIste(){ const t = g().tel; if (!/^5\d{9}$/.test(t)){ g().hata 
   g().yukleniyor = true; girisCiz();
   try { await API.kodGonder(t); g().adim = "kod"; sayacBaslat(); } catch(e){ g().hata = e.message; }
   g().yukleniyor = false; girisCiz(); }
-function oturumAc(o){ $("#sms").classList.remove("g"); V.oturum = {...o, cihaz:Date.now()}; yerel("bz1-sakin-oturum", V.oturum); ortakCek(false); V.sayfa = "ana"; toast(`Hoş geldiniz, ${o.ad.split(" ")[0]}`); if (MIS_CANLI()){ V.misafir = []; misafirYukle(); } uygCiz(); }
+function oturumAc(o){ $("#sms").classList.remove("g"); V.oturum = {...o, cihaz:Date.now()}; yerel("bz1-sakin-oturum", V.oturum); ortakCek(false); V.sayfa = URL_GIT || "ana"; toast(`Hoş geldiniz, ${o.ad.split(" ")[0]}`); if (MIS_CANLI()){ V.misafir = []; misafirYukle(); } uygCiz(); }
 
 document.addEventListener("submit", async e => {
   e.preventDefault(); const f = e.target;
@@ -1126,10 +1126,11 @@ function uygSubmit(e){ const f = e.target;
 document.addEventListener("scroll", () => { const u = document.querySelector(".ust-bar"); if (u) u.classList.toggle("golge", scrollY > 4); }, {passive:true});
 { const t = yerel("bz1-sakin-tema"); if (t) document.documentElement.dataset.theme = t; }
 
+const URL_GIT = /[?&]git=misafir\b/.test(location.search) ? "misafir" : "";   // ana sitedeki "Misafir bildir" kartından gelindi
 const URL_AKT = (() => { try { const k = new URLSearchParams(location.search).get("akt"); return k ? k.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8) : ""; } catch(e){ return ""; } })();
 function baslat(){ $("#kilit").hidden = true; $("#uyg").hidden = false;
   if (!V.oturum && URL_AKT){ V.g.adim = "akt"; girisCiz(); const i = $("#aktIn"); if (i){ i.value = URL_AKT.replace(/^(.{4})(.{4})$/, "$1-$2"); const a = $("#aktAd"); if (a) a.focus(); } return; }
-  if (V.oturum){ if (MIS_CANLI()){ V.misafir = []; misafirYukle(); } ortakCek(false); uygCiz(); } else { if (V.talep){ V.g.adim = "bekliyor"; setTimeout(() => talepKontrol(false), 300); } girisCiz(); } }
+  if (V.oturum){ if (URL_GIT) V.sayfa = URL_GIT; if (MIS_CANLI()){ V.misafir = []; misafirYukle(); } ortakCek(false); uygCiz(); } else { if (V.talep){ V.g.adim = "bekliyor"; setTimeout(() => talepKontrol(false), 300); } girisCiz(); } }
 async function talepKontrol(elle){
   const t = V.talep; if (!t || !t.id || !CANLI()) return;
   try { const r = await API.talepDurum(t); if (!r) return;
